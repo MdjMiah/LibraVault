@@ -4,11 +4,11 @@
  * - Studio Tools: Daily Reading Goal Ring & Streak, Quick Citation Builder,
  *   API Cache Manager, Zero-Cloud JSON Backup Export/Import, Theme & Auto-Play Settings.
  */
-import { libraryStore } from '../store/libraryStore.js?v=20261218l';
-import { clearApiCache } from '../services/archiveApi.js?v=20261218l';
-import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon } from '../utils/format.js?v=20261218l';
-import { updatePageSeo } from '../utils/seo.js?v=20261218l';
-import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261218l';
+import { libraryStore } from '../store/libraryStore.js?v=20261218m';
+import { clearApiCache } from '../services/archiveApi.js?v=20261218m';
+import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon } from '../utils/format.js?v=20261218m';
+import { updatePageSeo } from '../utils/seo.js?v=20261218m';
+import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261218m';
 
 export function renderLibraryPage({ root, query }) {
   let activeTab = query.get('tab') || 'bookmarks';
@@ -107,6 +107,14 @@ export function renderToolsSettingsPage({ root, mode = 'tools' }) {
     const deg = Math.round((pct / 100) * 360);
 
     root.innerHTML = `
+      <style>
+        /* Mobile (Section D audit): 13px checkboxes -> 20px, taller rows */
+        #pref-autoplay,#pref-visualizer{width:20px;height:20px;flex-shrink:0;accent-color:var(--brand-gold);margin:0}
+        @media (max-width:430px){
+          .tools-backup-row .btn-gold,.tools-backup-row .btn-glass{flex:1 1 140px;justify-content:center}
+          #goal-target-sel{max-width:100%}
+        }
+      </style>
       <div class="section-head" style="margin-top:4px">
         <div>
           <div class="section-eyebrow">Zero-Cloud Utility Atelier</div>
@@ -144,7 +152,7 @@ export function renderToolsSettingsPage({ root, mode = 'tools' }) {
           <p style="margin:0 0 14px;font-size:0.88rem;color:var(--text-secondary);line-height:1.6">
             Move your Bookmarks (${st.bookmarks.length}), Watch Later (${st.watchLater.length}), Following (${st.followedCreators.length}), and Reading Goals across devices without any cloud account.
           </p>
-          <div style="display:flex;flex-wrap:wrap;gap:10px">
+          <div class="tools-backup-row" style="display:flex;flex-wrap:wrap;gap:10px">
             <button type="button" class="btn-gold" id="btn-export-json">${icon('download', 18)} Export Backup (.json)</button>
             <label class="btn-glass" style="cursor:pointer">
               ${icon('files', 18)} Import Backup

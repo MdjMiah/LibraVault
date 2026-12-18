@@ -3,16 +3,16 @@
  * Hero Spotlight Carousel, Continue Rail (localStorage), 4 Live Curated Shelves,
  * and Subject Collections Grid.
  */
-import { searchArchive } from '../services/archiveApi.js?v=20261218l';
-import { libraryStore } from '../store/libraryStore.js?v=20261218l';
-import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261218l';
-import { updatePageSeo } from '../utils/seo.js?v=20261218l';
+import { searchArchive } from '../services/archiveApi.js?v=20261218m';
+import { libraryStore } from '../store/libraryStore.js?v=20261218m';
+import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261218m';
+import { updatePageSeo } from '../utils/seo.js?v=20261218m';
 import {
   renderMediaCard,
   renderSkeletonCards,
   bindImageFallbacks,
   getItemRoute
-} from '../components/ui.js?v=20261218l';
+} from '../components/ui.js?v=20261218m';
 
 const SUBJECT_COLLECTIONS = [
   { title: 'Science Fiction', query: 'subject:"science fiction"', sub: 'Classic futures & pulp', type: 'texts' },
@@ -61,7 +61,7 @@ export async function renderExplorePage({ root, navigate }) {
           </div>
           <a href="/library?tab=history" class="section-more" data-nav>History ${icon('chevronRight', 16)}</a>
         </div>
-        <div class="pill-strip" style="gap:12px">
+        <div class="pill-strip continue-strip" style="gap:12px">
           ${history.slice(0, 8).map((item) => {
             const meta = mediaTypeMeta(item.mediatype);
             return `
@@ -178,7 +178,26 @@ export async function renderExplorePage({ root, navigate }) {
 
   const renderHero = () => {
     const slot = root.querySelector('#explore-hero-slot');
-    if (!slot || !heroItems.length) return;
+    if (!slot) return;
+    if (!heroItems.length) {
+      // All shelves failed: replace the skeleton with a usable hero instead
+      // of leaving it shimmering forever (shelves below show their own
+      // retry states).
+      slot.innerHTML = `
+        <div class="hero-spotlight fade-in-up">
+          <div class="hero-copy">
+            <span class="hero-pill">Open Archive • Free Forever</span>
+            <h1 class="hero-title">Open Books, Audio &amp; Cinema</h1>
+            <p class="hero-meta">Explore millions of public domain works streamed directly from the Internet Archive.</p>
+            <div class="hero-actions">
+              <a href="/books" class="btn-gold" data-nav>${icon('books', 18)} Browse Books</a>
+              <a href="/search" class="btn-glass" data-nav>${icon('search', 18)} Search Archives</a>
+            </div>
+          </div>
+        </div>
+      `;
+      return;
+    }
     const item = heroItems[activeSlide];
     const meta = mediaTypeMeta(item.mediatype);
     const primaryLabel = item.mediatype === 'movies' ? 'Watch Now' : item.mediatype === 'audio' ? 'Listen Now' : 'Open Work';

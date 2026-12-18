@@ -7,15 +7,15 @@
  * - Conditional Multi-Episode Playlist (NEVER shown for same-video quality variants!)
  * - 4-Tier Up Next Discovery + 5-Second Auto-Play Next Countdown
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218l';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218m';
 import {
   getVideoQualityLabel,
   getShortQualityTag,
   getCleanFormatLabel,
   isBrowserPlayableVideo
-} from '../utils/fileGrouper.js?v=20261218l';
-import { libraryStore } from '../store/libraryStore.js?v=20261218l';
-import { audioEngine } from '../components/audioEngine.js?v=20261218l';
+} from '../utils/fileGrouper.js?v=20261218m';
+import { libraryStore } from '../store/libraryStore.js?v=20261218m';
+import { audioEngine } from '../components/audioEngine.js?v=20261218m';
 import {
   escapeHtml,
   formatTimecode,
@@ -24,9 +24,9 @@ import {
   limitCreatorName,
   deterministicFollowerCount,
   icon
-} from '../utils/format.js?v=20261218l';
-import { updatePageSeo } from '../utils/seo.js?v=20261218l';
-import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261218l';
+} from '../utils/format.js?v=20261218m';
+import { updatePageSeo } from '../utils/seo.js?v=20261218m';
+import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261218m';
 
 const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const ASPECTS = [

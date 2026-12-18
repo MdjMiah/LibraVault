@@ -3,14 +3,14 @@
  * Local accounts only (see js/store/authStore.js) — all data shown here
  * comes from this browser: libraryStore + local auth users + app data files.
  */
-import { authStore } from '../store/authStore.js?v=20261218l';
-import { libraryStore } from '../store/libraryStore.js?v=20261218l';
-import { escapeHtml, icon, formatTimecode } from '../utils/format.js?v=20261218l';
-import { updatePageSeo } from '../utils/seo.js?v=20261218l';
-import { getItemRoute, showToast } from '../components/ui.js?v=20261218l';
-import { APP_VERSION, UPDATES } from '../data/updates.js?v=20261218l';
-import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261218l';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261218l';
+import { authStore } from '../store/authStore.js?v=20261218m';
+import { libraryStore } from '../store/libraryStore.js?v=20261218m';
+import { escapeHtml, icon, formatTimecode } from '../utils/format.js?v=20261218m';
+import { updatePageSeo } from '../utils/seo.js?v=20261218m';
+import { getItemRoute, showToast } from '../components/ui.js?v=20261218m';
+import { APP_VERSION, UPDATES } from '../data/updates.js?v=20261218m';
+import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261218m';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261218m';
 
 const fmtDate = (ts) => ts
   ? new Date(ts).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
@@ -193,10 +193,10 @@ export function renderAdminPage({ root, navigate }) {
   const userRows = users.map((u) => `
     <tr>
       <td><b>${escapeHtml(u.name)}</b>${u.id === user.id ? ' (you)' : ''}<br/>${escapeHtml(u.email)}</td>
-      <td><span class="dash-role" style="margin-left:0">${escapeHtml(u.role)}</span></td>
-      <td>${fmtDate(u.createdAt)}</td>
-      <td>${u.lastLoginAt ? fmtDate(u.lastLoginAt) : '—'}</td>
-      <td>
+      <td data-label="Role"><span class="dash-role" style="margin-left:0">${escapeHtml(u.role)}</span></td>
+      <td data-label="Created">${fmtDate(u.createdAt)}</td>
+      <td data-label="Last login">${u.lastLoginAt ? fmtDate(u.lastLoginAt) : '—'}</td>
+      <td data-label="Actions">
         ${u.id === user.id ? '<span style="color:var(--text-muted)">—</span>' : `
           <button type="button" class="adm-mini" data-role="${u.id}" data-next="${u.role === 'admin' ? 'user' : 'admin'}">
             ${u.role === 'admin' ? 'Demote' : 'Make admin'}</button>

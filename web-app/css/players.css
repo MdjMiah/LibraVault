@@ -882,3 +882,107 @@
   .cinema-play-main { width: 50px; height: 50px; }
   .cinema-center-controls { gap: 12px; }
 }
+
+/* ==========================================================================
+   Audio hub + player mobile audit fix (2026-12-18, section B)
+   1) CRITICAL overflow: a long chapter title (.text-truncate = nowrap) set
+      the min-content width of the 1fr grid column, blowing the whole player
+      to ~921px on a 390px phone — stage overflow:hidden then clipped the
+      artwork, counter, scrubber and transport off-screen. minmax(0, …) +
+      min-width:0 lets titles ellipsize instead. Desktop proportions same.
+   2) Artwork spin: slow (48s/rev, was 22s) and ONLY while audio is truly
+      playing — .playing is now driven by the engine's isActuallyPlaying
+      (playing event, cleared on pause/ended/waiting/stalled/seeking/error),
+      so it pauses in place when paused/ended/buffering. Hub card thumbs and
+      the mini-player thumb never rotate.
+   3) Reduced motion: tokens.css only shrinks animation-duration to 0.01ms
+      while iteration stays infinite, which made the disc flicker-spin at
+      full speed for reduced-motion users. Kill the animation outright.
+   ========================================================================== */
+.studio-audio-page { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); }
+.studio-audio-stage, .audio-chapters-panel, .chapter-list { min-width: 0; }
+.chapter-row { min-width: 0; width: 100%; }
+.chapter-row > div { min-width: 0; }
+.vinyl-disc { animation-duration: 48s; animation-play-state: paused; }
+.vinyl-disc.playing { animation-play-state: running; }
+.media-card.is-audio .media-thumb-img,
+.mini-thumb { animation: none; }
+/* Scrubber rail was white-on-light-card (invisible in light theme) */
+.studio-audio-stage .cinema-scrubber-rail { background: var(--pill-bg-hover); }
+.audio-track-title { overflow-wrap: anywhere; }
+.audio-creator-link { display: block; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  .vinyl-disc, .vinyl-disc.playing, .eq-bars i { animation: none !important; }
+}
+@media (max-width: 1024px) {
+  .studio-audio-page { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .studio-audio-stage { padding: 16px 14px 20px; gap: 14px; }
+  /* Top strip: 4 buttons + counter must share ~260px at 320px wide */
+  .studio-top-strip { gap: 6px; }
+  .studio-top-strip .icon-btn { min-width: 38px; min-height: 38px; width: 38px; height: 38px; flex: 0 0 auto; }
+  .studio-top-strip > span {
+    flex: 1 1 auto; min-width: 0; text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 0.68rem !important; letter-spacing: 0.08em !important;
+  }
+  .audio-track-title { font-size: clamp(1.12rem, 5.4vw, 1.35rem) !important; }
+  .audio-controls-row { gap: 6px; }
+  /* Secondary pills: wrap 2x2 instead of hiding Details off a scroll strip */
+  .studio-audio-stage .pill-strip { flex-wrap: wrap; overflow-x: visible; justify-content: center; }
+  .studio-audio-stage .pill-strip .chip-pill { flex: 1 1 40%; justify-content: center; padding: 0 10px; }
+  /* Tracklist: bounded scroll region, not 61 rows of page */
+  .audio-chapters-panel { padding: 16px 12px; }
+  .chapter-list { max-height: 52dvh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .chapter-row { min-height: 52px; padding: 9px 10px; gap: 10px; }
+  .chapter-num { width: 28px; height: 28px; }
+}
+/* Mini-player sub-line ellipsizes instead of wrapping out of the fixed bar */
+.mini-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 380px) {
+  /* Keep the track count readable at 320px; drop the label, not the number */
+  .aud-counter-label { display: none; }
+}
+
+/* ==========================================================================
+   Video / Images / Software mobile audit fix (2026-12-18, section C)
+   1) CRITICAL lightbox: the Studio Responsive Layer re-declared
+      .lightbox-layout two-column AFTER the max-width:1024px single-column
+      rule (same root cause as the watch-grid fix above), so on phones the
+      340px metadata aside took the whole row and the image stage collapsed
+      to ~2px wide — image, thumbs and zoom toolbar were unusable at every
+      width <=1024px. Single column restated last; desktop untouched.
+   2) Lightbox stage gets a definite height so tall images fit inside it
+      (was min-height:52dvh with img max-height:62dvh = cropped by stage),
+      toolbar fits one row at 320px, creator chip ellipsizes, and the stage
+      no longer traps page scroll (touch-action:none moved to zoomed state,
+      toggled in imageLightboxPage.js applyTransform).
+   3) Watch settings overlay capped at 300px right-aligned on phones
+      (was full stage width, 414px at 430px viewport).
+   ========================================================================== */
+.lightbox-stage { touch-action: pan-y; }
+@media (max-width: 1024px) {
+  .lightbox-layout { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 16px; }
+  .lightbox-layout > div, .lightbox-layout > aside { min-width: 0; width: 100%; }
+}
+@media (max-width: 767px) {
+  .lightbox-stage { height: 54dvh; min-height: 300px; }
+  .lightbox-img { max-width: 100%; max-height: 100%; padding: 10px; }
+  .lightbox-toolbar { gap: 4px; padding: 6px 8px; bottom: 10px; flex-wrap: nowrap; }
+  .lightbox-toolbar .cinema-mini-btn { min-width: 36px; min-height: 36px; flex: 0 0 auto; }
+  .lightbox-thumbs { scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; padding-bottom: 4px; scroll-snap-type: x proximity; }
+  .lightbox-thumbs::-webkit-scrollbar { display: none; }
+  .lightbox-thumb-btn { scroll-snap-align: start; }
+  .lightbox-layout .creator-chip { max-width: 100%; }
+  .lightbox-layout .creator-chip > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lightbox-layout .creator-chip svg { flex: 0 0 auto; }
+  .lightbox-layout aside h1 { overflow-wrap: break-word; }
+  .lightbox-layout aside .btn-glass, .lightbox-layout aside .btn-gold { min-width: 0; padding: 0 10px; }
+  .player-settings-overlay { left: auto; right: 8px; width: min(300px, calc(100% - 16px)); }
+  .autonext-overlay { padding: 14px; gap: 8px; }
+  .autonext-overlay h3 { font-size: 1rem; }
+}
+@media (max-height: 500px) and (max-width: 950px) {
+  .lightbox-stage { height: calc(100dvh - 140px); min-height: 0; }
+}

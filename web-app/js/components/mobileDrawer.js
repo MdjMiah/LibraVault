@@ -15,10 +15,10 @@
  * personalNav() / appNav() in js/app.js because those are not
  * exported. Keep the two in sync when routes change.
  */
-import { authStore } from '../store/authStore.js?v=20261218l';
-import { libraryStore } from '../store/libraryStore.js?v=20261218l';
-import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261218l';
-import { APP_VERSION } from '../data/updates.js?v=20261218l';
+import { authStore } from '../store/authStore.js?v=20261218m';
+import { libraryStore } from '../store/libraryStore.js?v=20261218m';
+import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261218m';
+import { APP_VERSION } from '../data/updates.js?v=20261218m';
 
 const ARCHIVE_NAV = [
   { href: '/', label: 'Explore', icon: 'explore', match: (p) => p === '/' },
@@ -95,7 +95,7 @@ function ensureStyles() {
     .lv-drawer-user-meta{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.25}
     .lv-drawer-user-name{font-family:var(--font-display);font-weight:700;font-size:.94rem;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .lv-drawer-user-sub{font-size:.74rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .lv-drawer-user-action{flex-shrink:0;min-height:38px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--brand-gold-border);border-radius:var(--radius-pill);font-family:var(--font-display);font-weight:700;font-size:.85rem;color:var(--brand-gold);background:var(--brand-gold-soft);cursor:pointer;transition:background var(--transition-fast),color var(--transition-fast)}
+    .lv-drawer-user-action{flex-shrink:0;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--brand-gold-border);border-radius:var(--radius-pill);font-family:var(--font-display);font-weight:700;font-size:.85rem;color:var(--brand-gold);background:var(--brand-gold-soft);cursor:pointer;transition:background var(--transition-fast),color var(--transition-fast)}
     .lv-drawer-user-action svg{flex-shrink:0}
     .lv-drawer-user-action:hover,.lv-drawer-user-action:focus-visible,.lv-drawer-user-action.active{background:var(--brand-gold-soft);color:var(--brand-gold);outline:none}
     button.lv-drawer-user-action{border-color:var(--divider-subtle);color:var(--text-secondary);background:var(--pill-bg)}button.lv-drawer-user-action:hover,button.lv-drawer-user-action:focus-visible{background:rgba(242,104,119,.12);color:var(--brand-crimson);border-color:rgba(242,104,119,.35)}`;

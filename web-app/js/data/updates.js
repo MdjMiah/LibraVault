@@ -11,9 +11,21 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.6.7';
+export const APP_VERSION = '1.7.0';
 
 export const UPDATES = [
+  {
+    version: '1.7.0',
+    date: '2026-12-18',
+    time: 'Night IST',
+    title: 'Every screen mobile-checked',
+    summary: 'All sections tested at 320/360/390/430 in both themes — audio player, lightbox, reader and more fixed.',
+    items: [
+      { tag: 'Fixed', text: 'Audio player no longer overflows the phone screen; artwork spins only while sound is really playing, slowly.' },
+      { tag: 'Fixed', text: 'Image lightbox, book reader bar and admin table rebuilt for mobile.' },
+      { tag: 'Improved', text: 'Home, hubs, search, library, login and dashboard adjusted at every small width; no dead-end skeletons.' }
+    ]
+  },
   {
     version: '1.6.7',
     date: '2026-12-18',

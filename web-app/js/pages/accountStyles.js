@@ -242,4 +242,43 @@ export const ACCOUNT_CSS = `
   .dash-actions{width:100%}
   .dash-actions .dash-btn{flex:1;justify-content:center}
 }
+
+/* ===== Section D mobile audit (2026-12-18) ===== */
+@media (max-width:560px){
+  /* Stats were one-per-row at 320px; two compact columns instead */
+  .dash-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .dash-stat{padding:14px}
+  .dash-stat .n{font-size:1.45rem}
+  .dash-stat .l{font-size:.8rem}
+  /* Equal-height 2-col actions (Admin Dashboard wrapped taller) */
+  .dash-actions{display:grid;grid-template-columns:1fr 1fr}
+  .dash-actions .dash-btn{justify-content:center;text-align:center;min-height:44px}
+  .dash-btn{min-height:44px}
+  .dash-item{padding:11px;gap:11px}
+  .auth-forgot{min-height:40px;padding:8px 2px}
+  .auth-switch a{display:inline-block;padding:8px 2px}
+  .auth-check{min-height:40px}
+  .auth-eye{width:40px;height:40px;right:6px}
+}
+@media (max-width:360px){
+  .auth-social{gap:6px}
+  .auth-social-btn{font-size:.78rem;gap:5px;padding:10px 2px}
+  .auth-social-btn svg{width:17px;height:17px}
+}
+/* Admin users table: 706px wide inside a 282px phone column meant
+   Role/Created/Actions were hidden behind horizontal scroll.
+   Stack each user as a labelled card instead. */
+@media (max-width:640px){
+  .adm-table-wrap{overflow:visible;border:0;border-radius:0}
+  .adm-table{min-width:0;background:none}
+  .adm-table thead{display:none}
+  .adm-table,.adm-table tbody,.adm-table tr,.adm-table td{display:block;width:100%}
+  .adm-table tr{border:1px solid var(--card-border);border-radius:16px;margin-bottom:12px;
+    padding:6px 14px;background:linear-gradient(160deg,var(--card-top),var(--card-bottom))}
+  .adm-table td{padding:9px 0;overflow-wrap:anywhere}
+  .adm-table td[data-label]::before{content:attr(data-label);display:block;
+    font-size:.66rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--text-muted);margin-bottom:4px}
+  .adm-mini{min-height:40px;padding:8px 14px;margin:0 6px 4px 0}
+}
 `;

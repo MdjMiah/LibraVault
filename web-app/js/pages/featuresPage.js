@@ -3,9 +3,9 @@
  * Available-now features + clearly marked upcoming/planned features.
  * Content lives in js/data/features.js — append there, not here.
  */
-import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261218l';
-import { escapeHtml, icon } from '../utils/format.js?v=20261218l';
-import { updatePageSeo } from '../utils/seo.js?v=20261218l';
+import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261218m';
+import { escapeHtml, icon } from '../utils/format.js?v=20261218m';
+import { updatePageSeo } from '../utils/seo.js?v=20261218m';
 
 const card = (f, upcoming = false) => `
   <article class="feat-card${upcoming ? ' feat-soon' : ''}">
@@ -57,6 +57,8 @@ export function renderFeaturesPage({ root }) {
     .feat-foot{text-align:center;color:var(--text-muted);margin:36px auto 10px;font-size:.9rem}
     .feat-foot a{color:var(--brand-gold)}
     @media (max-width:480px){.feat-card{padding:15px}.feat-icon{flex-basis:40px;width:40px;height:40px}}
+    /* Section D: "Try it" was a 22px tap target */
+    @media (max-width:767px){.feat-try{min-height:40px;padding:8px 2px}.feat-foot a{display:inline-block;padding:8px 2px}}
   </style>
   <section class="feat-hero fade-in-up">
     <div class="eyebrow">LibraVault Features</div>

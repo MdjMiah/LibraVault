@@ -3,11 +3,11 @@
  * Wheel/button/double-click zoom, drag pan, multi-image navigation + arrow keys,
  * EXIF/metadata panel, and direct high-resolution download.
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218l';
-import { libraryStore } from '../store/libraryStore.js?v=20261218l';
-import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261218l';
-import { updatePageSeo } from '../utils/seo.js?v=20261218l';
-import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261218l';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218m';
+import { libraryStore } from '../store/libraryStore.js?v=20261218m';
+import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261218m';
+import { updatePageSeo } from '../utils/seo.js?v=20261218m';
+import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261218m';
 
 export async function renderImageLightboxPage({ root, params }) {
   const id = params.id;
@@ -56,7 +56,7 @@ export async function renderImageLightboxPage({ root, params }) {
           <div class="lightbox-toolbar">
             ${gallery.length > 1 ? `<button type="button" class="cinema-mini-btn" id="lb-prev" aria-label="Previous image">${icon('back', 19)}</button>` : ''}
             <button type="button" class="cinema-mini-btn" id="lb-zoom-out" aria-label="Zoom out">${icon('zoomOut', 19)}</button>
-            <span class="mono-tabular" id="lb-zoom-lbl" style="font-size:0.76rem;color:#F3EFE6;min-width:44px;text-align:center">100%</span>
+            <span class="mono-tabular" id="lb-zoom-lbl" style="font-size:0.76rem;color:#F3EFE6;min-width:40px;text-align:center">100%</span>
             <button type="button" class="cinema-mini-btn" id="lb-zoom-in" aria-label="Zoom in">${icon('zoomIn', 19)}</button>
             <button type="button" class="cinema-mini-btn" id="lb-reset" aria-label="Reset zoom" style="font-size:0.72rem;font-family:var(--font-mono)">1:1</button>
             ${gallery.length > 1 ? `<button type="button" class="cinema-mini-btn" id="lb-next" aria-label="Next image">${icon('chevronRight', 19)}</button>` : ''}
@@ -109,6 +109,9 @@ export async function renderImageLightboxPage({ root, params }) {
   const applyTransform = () => {
     imgEl.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
     zoomLbl.textContent = `${Math.round(scale * 100)}%`;
+    // Only trap touch gestures while zoomed (drag-pan); at 1:1 the stage
+    // must let the page scroll vertically on phones.
+    stage.style.touchAction = scale > 1 ? 'none' : 'pan-y';
   };
 
   const selectImage = (idx) => {

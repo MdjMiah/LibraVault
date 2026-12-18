@@ -4,9 +4,9 @@
  * manages the Floating Mini Audio Player, Web Audio AnalyserNode (with graceful
  * synthetic fallback), Sleep Timer, Resume Position, and Media Session API.
  */
-import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261218l';
-import { libraryStore } from '../store/libraryStore.js?v=20261218l';
-import { showToast } from './ui.js?v=20261218l';
+import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261218m';
+import { libraryStore } from '../store/libraryStore.js?v=20261218m';
+import { showToast } from './ui.js?v=20261218m';
 
 class GlobalAudioEngine {
   constructor() {
@@ -24,6 +24,11 @@ class GlobalAudioEngine {
     this.sourceNode = null;
     this.freqData = null;
     this.listeners = new Set();
+    // True only while sound is actually coming out (set by the media
+    // 'playing' event, cleared on pause/ended/waiting/stalled/seeking/
+    // error). Drives the artwork rotation so it never spins while paused,
+    // ended, or buffering — unlike !audio.paused, which stays true then.
+    this.isActuallyPlaying = false;
     this.lastSavedSec = 0;
     this.navigateFn = null;
   }
@@ -50,7 +55,23 @@ class GlobalAudioEngine {
       this.emit();
     });
 
+    this.audio.addEventListener('playing', () => {
+      this.isActuallyPlaying = true;
+      this.emit();
+    });
+
+    // Buffering / seeking / stall: not actually playing, stop the spin.
+    ['waiting', 'stalled', 'seeking'].forEach((evt) => {
+      this.audio.addEventListener(evt, () => {
+        if (this.isActuallyPlaying) {
+          this.isActuallyPlaying = false;
+          this.emit();
+        }
+      });
+    });
+
     this.audio.addEventListener('pause', () => {
+      this.isActuallyPlaying = false;
       this.updateMediaSession();
       this.renderMiniPlayer();
       this.emit();
@@ -62,6 +83,7 @@ class GlobalAudioEngine {
     });
 
     this.audio.addEventListener('ended', () => {
+      this.isActuallyPlaying = false;
       if (this.sleepEndOfTrack) {
         this.sleepEndOfTrack = false;
         showToast('Sleep timer stopped at end of chapter');
@@ -76,6 +98,7 @@ class GlobalAudioEngine {
     });
 
     this.audio.addEventListener('error', () => {
+      this.isActuallyPlaying = false;
       showToast('Unable to stream this audio format — try another track');
       this.emit();
     });
@@ -100,6 +123,7 @@ class GlobalAudioEngine {
       trackIndex: this.trackIndex,
       currentTrack: curTrack,
       isPlaying: Boolean(this.audio && !this.audio.paused),
+      isActuallyPlaying: Boolean(this.isActuallyPlaying && this.audio && !this.audio.paused && !this.audio.ended),
       currentTime: this.audio?.currentTime || 0,
       duration: Number.isFinite(this.audio?.duration) ? this.audio.duration : (curTrack?.defaultFile?.durationSec || 0),
       speed: this.speed,
@@ -184,6 +208,7 @@ class GlobalAudioEngine {
 
   playTrack(index, autoPlay = true, seekToSec = 0) {
     if (!this.audio || !this.tracks[index]) return;
+    this.isActuallyPlaying = false;
     this.trackIndex = index;
     const track = this.tracks[index];
     const url = track.defaultFile.url;
@@ -283,6 +308,7 @@ class GlobalAudioEngine {
   }
 
   stopAndClose() {
+    this.isActuallyPlaying = false;
     if (this.audio) {
       this.audio.pause();
       this.audio.removeAttribute('src');

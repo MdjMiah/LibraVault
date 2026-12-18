@@ -3,11 +3,11 @@
  * Debounced instant query, Media Type filter tabs, Language/Year/Sort filter drawer,
  * Recent Search pills, and rich paginated results.
  */
-import { searchArchive } from '../services/archiveApi.js?v=20261218l';
-import { libraryStore } from '../store/libraryStore.js?v=20261218l';
-import { escapeHtml, icon } from '../utils/format.js?v=20261218l';
-import { updatePageSeo } from '../utils/seo.js?v=20261218l';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks, openModal } from '../components/ui.js?v=20261218l';
+import { searchArchive } from '../services/archiveApi.js?v=20261218m';
+import { libraryStore } from '../store/libraryStore.js?v=20261218m';
+import { escapeHtml, icon } from '../utils/format.js?v=20261218m';
+import { updatePageSeo } from '../utils/seo.js?v=20261218m';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks, openModal } from '../components/ui.js?v=20261218m';
 
 const MEDIA_TABS = [
   { id: 'all', label: 'All Archives' },
@@ -46,8 +46,17 @@ export async function renderSearchPage({ root, query, navigate }) {
   };
 
   root.innerHTML = `
+    <style>
+      /* Mobile (Section D audit): input first full-width, Filters below it —
+         previously Filters wrapped ABOVE the input at 320px. */
+      @media (max-width:560px){
+        .search-head-row .topbar-search-form{flex:1 1 100% !important;min-width:0 !important;order:1}
+        .search-head-row #search-filter-btn{order:2;min-height:44px}
+      }
+      #search-status{overflow-wrap:anywhere}
+    </style>
     <div class="surface-card fade-in-up">
-      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px">
+      <div class="search-head-row" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px">
         <div class="topbar-search-form" style="max-width:none;flex:1;min-width:220px">
           <span class="topbar-search-icon">${icon('search', 18)}</span>
           <input id="search-page-input" type="search" class="topbar-search-input" value="${escapeHtml(q)}" placeholder="Search books, authors, films, LibriVox, NASA…" aria-label="Search Internet Archive" />

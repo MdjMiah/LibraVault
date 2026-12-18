@@ -3,9 +3,9 @@
  * Public timeline (line-map) of every release. Data: js/data/updates.js —
  * append one entry there and this page updates itself.
  */
-import { UPDATES, APP_VERSION } from '../data/updates.js?v=20261218l';
-import { escapeHtml } from '../utils/format.js?v=20261218l';
-import { updatePageSeo } from '../utils/seo.js?v=20261218l';
+import { UPDATES, APP_VERSION } from '../data/updates.js?v=20261218m';
+import { escapeHtml } from '../utils/format.js?v=20261218m';
+import { updatePageSeo } from '../utils/seo.js?v=20261218m';
 
 const TAG_CLASS = { New: 'is-new', Improved: 'is-improved', Fixed: 'is-fixed' };
 
@@ -61,6 +61,7 @@ export function renderUpdatesPage({ root }) {
       .upd-tag.is-fixed{color:#7dd87d;border-color:rgba(125,216,125,.4)}
       .upd-tag.is-improved{color:#8ab8ff;border-color:rgba(138,184,255,.4)}
       @media (max-width:560px){.upd-timeline{padding-left:26px}.upd-dot{left:-24px}.upd-card{padding:16px}.upd-date{margin-left:0;width:100%}}
+      .upd-items li>span:last-child{min-width:0;overflow-wrap:anywhere}
     </style>
     <div class="upd-wrap">
       <div class="upd-hero">

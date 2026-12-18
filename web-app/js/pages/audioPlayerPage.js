@@ -3,17 +3,19 @@
  * Connects directly to persistent global audioEngine so audio stays alive when navigating away!
  * Features:
  * - Frosted top bar: Minimize, NOW PLAYING • X/Y, Voice-Reactive Wave Toggle, Download, Share
- * - Rotating Vinyl/Cover Art + Real-Time Circular Voice-Reactive Canvas Visualizer
+ * - Cover art rotates very slowly (48s/rev) ONLY while audio is actually
+ *   playing; paused/ended/buffering/reduced-motion = perfectly still
+ * - Real-Time Circular Voice-Reactive Canvas Visualizer
  * - Scrubber, -10s, Prev, Play/Pause, Next, +10s, Speed Selector, Sleep Timer Modal
  * - High-Craft Cleaned Chapters & Tracks Drawer
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218l';
-import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261218l';
-import { audioEngine } from '../components/audioEngine.js?v=20261218l';
-import { libraryStore } from '../store/libraryStore.js?v=20261218l';
-import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261218l';
-import { updatePageSeo } from '../utils/seo.js?v=20261218l';
-import { openModal, shareItem, showToast } from '../components/ui.js?v=20261218l';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218m';
+import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261218m';
+import { audioEngine } from '../components/audioEngine.js?v=20261218m';
+import { libraryStore } from '../store/libraryStore.js?v=20261218m';
+import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261218m';
+import { updatePageSeo } from '../utils/seo.js?v=20261218m';
+import { openModal, shareItem, showToast } from '../components/ui.js?v=20261218m';
 
 const AUDIO_SPEEDS = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 
@@ -107,8 +109,8 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
         </div>
 
         <div style="text-align:center;max-width:460px;z-index:2;width:100%">
-          <h1 id="aud-track-title" class="line-clamp-2" style="margin:0 0 6px;font-family:var(--font-editorial);font-size:1.35rem;line-height:1.25"></h1>
-          <a href="/creator/${encodeURIComponent(item.creator)}" data-nav style="color:var(--brand-gold);font-family:var(--font-display);font-weight:600;font-size:0.9rem">
+          <h1 id="aud-track-title" class="line-clamp-2 audio-track-title" style="margin:0 0 6px;font-family:var(--font-editorial);font-size:1.35rem;line-height:1.25"></h1>
+          <a href="/creator/${encodeURIComponent(item.creator)}" data-nav class="audio-creator-link" style="color:var(--brand-gold);font-family:var(--font-display);font-weight:600;font-size:0.9rem">
             ${escapeHtml(item.creator)} • ${escapeHtml(item.title)}
           </a>
         </div>
@@ -187,7 +189,7 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
               ${escapeHtml(getCleanFormatLabel(t.defaultFile))}${t.defaultFile.durationSec ? ` • ${formatTimecode(t.defaultFile.durationSec)}` : ''}
             </div>
           </div>
-          ${isActive && snap.isPlaying ? '<span class="eq-bars"><i></i><i></i><i></i></span>' : icon('play', 16)}
+          ${isActive && snap.isActuallyPlaying ? '<span class="eq-bars"><i></i><i></i><i></i></span>' : icon('play', 16)}
         </button>
       `;
     }).join('');
@@ -204,11 +206,12 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
 
   const syncUi = (snap) => {
     if (!snap.item || snap.item.identifier !== item.identifier) return;
-    counterEl.textContent = `NOW PLAYING • ${snap.trackIndex + 1}/${tracks.length}`;
+    counterEl.innerHTML = `<span class="aud-counter-label">NOW PLAYING • </span>${snap.trackIndex + 1}/${tracks.length}`;
     trackTitleEl.textContent = snap.currentTrack ? snap.currentTrack.displayName : item.title;
     if (snap.currentTrack) dlBtn.href = snap.currentTrack.defaultFile.url;
 
-    vinyl.classList.toggle('playing', snap.isPlaying);
+    // Spin only while sound is actually playing (not paused/ended/buffering)
+    vinyl.classList.toggle('playing', snap.isActuallyPlaying);
     playBtn.innerHTML = icon(snap.isPlaying ? 'pause' : 'play', 26);
     waveBtn.classList.toggle('active', snap.visualizerEnabled);
     speedBtn.textContent = `${snap.speed}x Speed`;
@@ -225,18 +228,20 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
     playBar.style.width = `${pct}%`;
     scrubber.value = String(Math.round((pct / 100) * 1000));
 
-    if (lastRenderedTrackIdx !== snap.trackIndex || lastPlayingState !== snap.isPlaying) {
+    if (lastRenderedTrackIdx !== snap.trackIndex || lastPlayingState !== snap.isActuallyPlaying) {
       lastRenderedTrackIdx = snap.trackIndex;
-      lastPlayingState = snap.isPlaying;
+      lastPlayingState = snap.isActuallyPlaying;
       renderChapters(snap);
     }
   };
 
-  // Real-time circular Voice-Reactive Visualizer around vinyl art
+  // Real-time circular Voice-Reactive Visualizer around the cover art.
+  // No motion at all for reduced-motion users, and only while truly playing.
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const drawVisualizer = () => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const snap = audioEngine.getSnapshot();
-    if (snap.visualizerEnabled && snap.isPlaying && snap.item?.identifier === item.identifier) {
+    if (!reducedMotion.matches && snap.visualizerEnabled && snap.isActuallyPlaying && snap.item?.identifier === item.identifier) {
       const bars = 40;
       const levels = audioEngine.sampleVisualizerLevels(bars);
       const cx = canvas.width / 2;

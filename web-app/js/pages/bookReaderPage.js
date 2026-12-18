@@ -4,11 +4,11 @@
  * Fallback Mode: Direct PDF view & plain-text archival reader (.txt)
  * Tracks daily reading minutes live toward the user's Reading Goal!
  */
-import { getItemMetadata, getBookEmbedUrl, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218l';
-import { libraryStore } from '../store/libraryStore.js?v=20261218l';
-import { escapeHtml, icon } from '../utils/format.js?v=20261218l';
-import { updatePageSeo } from '../utils/seo.js?v=20261218l';
-import { showToast } from '../components/ui.js?v=20261218l';
+import { getItemMetadata, getBookEmbedUrl, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218m';
+import { libraryStore } from '../store/libraryStore.js?v=20261218m';
+import { escapeHtml, icon } from '../utils/format.js?v=20261218m';
+import { updatePageSeo } from '../utils/seo.js?v=20261218m';
+import { showToast } from '../components/ui.js?v=20261218m';
 
 export async function renderBookReaderPage({ root, params, navigate }) {
   const id = params.id;
@@ -44,17 +44,32 @@ export async function renderBookReaderPage({ root, params, navigate }) {
   let sessionMinutes = 0;
 
   root.innerHTML = `
+    <style>
+      /* Mobile reader bar (Section D audit): the one-row bar squeezed the
+         title/timer to zero width and overlapped the mode pills at
+         320–430px. Two rows instead: back+title, then controls. */
+      @media (max-width:767px){
+        .reader-shell{height:calc(100dvh - 52px);padding-bottom:calc(var(--mobile-nav-height) + 18px + var(--safe-bottom))}
+        .reader-bar{flex-wrap:wrap;row-gap:8px;padding:8px 12px}
+        .reader-title-row{flex:1 1 100%;min-width:0}
+        .reader-controls{flex:1 1 100%;flex-wrap:wrap !important;min-width:0}
+        .reader-controls .pill-strip{flex:1 1 100%;min-width:0;padding-bottom:2px}
+        .reader-controls .icon-btn{flex-shrink:0;min-width:40px;min-height:40px;width:40px;height:40px}
+        .reader-download{flex-shrink:0;padding:0 12px !important}
+        .reader-text-view{overflow-wrap:anywhere}
+      }
+    </style>
     <div class="reader-shell" id="reader-shell">
       <div class="reader-bar">
-        <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1">
-          <button type="button" class="icon-btn" id="reader-back-btn" aria-label="Back to item details">${icon('back', 20)}</button>
-          <div style="min-width:0">
+        <div class="reader-title-row" style="display:flex;align-items:center;gap:10px;min-width:0;flex:1">
+          <button type="button" class="icon-btn" id="reader-back-btn" style="flex-shrink:0" aria-label="Back to item details">${icon('back', 20)}</button>
+          <div style="min-width:0;flex:1">
             <div class="text-truncate" style="font-family:var(--font-editorial);font-weight:700;font-size:1rem">${escapeHtml(item.title)}</div>
-            <div class="mono-tabular" style="font-size:0.72rem;color:var(--brand-gold)" id="reader-timer-lbl">Reading Goal Active • 0m this session</div>
+            <div class="mono-tabular text-truncate" style="font-size:0.72rem;color:var(--brand-gold)" id="reader-timer-lbl">Reading Goal Active • 0m this session</div>
           </div>
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">
+        <div class="reader-controls" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">
           <div class="pill-strip" style="padding:0" id="reader-mode-pills">
             <button type="button" class="chip-pill active" data-mode="embed" >BookReader</button>
             ${pdfFile ? `<button type="button" class="chip-pill" data-mode="pdf" >Direct PDF</button>` : ''}
@@ -63,7 +78,7 @@ export async function renderBookReaderPage({ root, params, navigate }) {
 
           <button type="button" class="icon-btn" id="reader-ambiance-btn" title="Switch Ambiance (Night / Sepia / Light)" aria-label="Switch reading ambiance">${icon('sun', 18)}</button>
           <button type="button" class="icon-btn" id="reader-fs-btn" title="Toggle Fullscreen" aria-label="Toggle fullscreen">${icon('fullscreen', 18)}</button>
-          <a class="btn-glass" style="min-height:40px;padding:0 14px;font-size:0.82rem" href="${escapeHtml(pdfFile?.url || epubFile?.url || getArchiveDetailsUrl(item.identifier))}" target="_blank" rel="noopener noreferrer" ${pdfFile || epubFile ? 'download' : ''}>
+          <a class="btn-glass reader-download" style="min-height:40px;padding:0 14px;font-size:0.82rem" href="${escapeHtml(pdfFile?.url || epubFile?.url || getArchiveDetailsUrl(item.identifier))}" target="_blank" rel="noopener noreferrer" ${pdfFile || epubFile ? 'download' : ''}>
             ${icon('download', 16)} ${pdfFile ? 'PDF' : epubFile ? 'EPUB' : 'Archive'}
           </a>
         </div>

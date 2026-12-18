@@ -2,10 +2,10 @@
  * Dedicated 5 Media Hubs (/books, /audio, /video, /images, /software)
  * Domain accent styling, curated sub-topic chips, Sort selector, and Load More pagination.
  */
-import { searchArchive } from '../services/archiveApi.js?v=20261218l';
-import { escapeHtml, icon } from '../utils/format.js?v=20261218l';
-import { updatePageSeo } from '../utils/seo.js?v=20261218l';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261218l';
+import { searchArchive } from '../services/archiveApi.js?v=20261218m';
+import { escapeHtml, icon } from '../utils/format.js?v=20261218m';
+import { updatePageSeo } from '../utils/seo.js?v=20261218m';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261218m';
 
 const HUB_CONFIG = {
   books: {
@@ -110,7 +110,7 @@ export async function renderHubPage({ root, hubKey }) {
     <section class="hub-banner fade-in-up" style="--hub-accent:${cfg.accent}">
       <div>
         <div class="section-eyebrow" style="color:${cfg.accent}">Media Hub • Direct Archive.org</div>
-        <h1 class="section-title" style="font-size:clamp(1.5rem, 2.8vw, 2.1rem)">${escapeHtml(cfg.title)}</h1>
+        <h1 class="section-title" style="font-size:clamp(1.34rem, 2.8vw, 2.1rem)">${escapeHtml(cfg.title)}</h1>
         <p style="margin:6px 0 0;color:var(--text-secondary);max-width:620px;font-size:0.92rem">${escapeHtml(cfg.subtitle)}</p>
       </div>
       <div style="display:flex;align-items:center;gap:10px">

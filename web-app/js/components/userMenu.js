@@ -9,10 +9,10 @@
  * authStore.currentUser()). Links carry data-nav for the router's global
  * interception; Log Out uses authStore and the navigate callback passed in.
  */
-import { authStore } from '../store/authStore.js?v=20261218l';
-import { libraryStore } from '../store/libraryStore.js?v=20261218l';
-import { icon, escapeHtml } from '../utils/format.js?v=20261218l';
-import { APP_VERSION } from '../data/updates.js?v=20261218l';
+import { authStore } from '../store/authStore.js?v=20261218m';
+import { libraryStore } from '../store/libraryStore.js?v=20261218m';
+import { icon, escapeHtml } from '../utils/format.js?v=20261218m';
+import { APP_VERSION } from '../data/updates.js?v=20261218m';
 
 // Logout glyph in the same stroke style as utils/format.js icon()
 // (no logout glyph exists there, and that file is outside this ownership).
@@ -70,7 +70,7 @@ function ensureStyles() {
     .user-menu-theme-label{display:flex;align-items:center;gap:11px;font-size:0.9rem;font-weight:600;margin-bottom:8px}
     .user-menu-theme-label svg{color:var(--text-secondary)}
     .user-menu-theme-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-    .user-menu-theme-opt{min-height:38px;padding:6px 4px;border:1px solid var(--card-border);border-radius:10px;background:var(--pill-bg);color:var(--text-secondary);font-size:0.8rem;font-weight:700;cursor:pointer}
+    .user-menu-theme-opt{min-height:44px;padding:6px 4px;border:1px solid var(--card-border);border-radius:10px;background:var(--pill-bg);color:var(--text-secondary);font-size:0.8rem;font-weight:700;cursor:pointer}
     .user-menu-theme-opt:hover{color:var(--brand-gold);border-color:var(--brand-gold-border)}
     .user-menu-theme-opt[aria-checked="true"]{background:var(--brand-gold-soft);border-color:var(--brand-gold-border);color:var(--brand-gold)}`;
   document.head.appendChild(style);
