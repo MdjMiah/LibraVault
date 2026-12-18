@@ -4,9 +4,9 @@
  * manages the Floating Mini Audio Player, Web Audio AnalyserNode (with graceful
  * synthetic fallback), Sleep Timer, Resume Position, and Media Session API.
  */
-import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261218v';
-import { libraryStore } from '../store/libraryStore.js?v=20261218v';
-import { showToast } from './ui.js?v=20261218v';
+import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261218w';
+import { libraryStore } from '../store/libraryStore.js?v=20261218w';
+import { showToast } from './ui.js?v=20261218w';
 
 class GlobalAudioEngine {
   constructor() {
@@ -39,6 +39,10 @@ class GlobalAudioEngine {
     if (!this.audio) return;
 
     this.audio.addEventListener('timeupdate', () => {
+      if (!this.audio.paused && !this.audio.ended) {
+        clearTimeout(this._stallTimer);
+        if (!this.isActuallyPlaying) this.isActuallyPlaying = true;
+      }
       this.syncMiniProgress();
       const cur = Math.floor(this.audio.currentTime || 0);
       if (this.item && Math.abs(cur - this.lastSavedSec) >= 5) {
@@ -49,6 +53,7 @@ class GlobalAudioEngine {
     });
 
     this.audio.addEventListener('play', () => {
+      this.isActuallyPlaying = true;
       this.ensureAnalyser();
       this.updateMediaSession();
       this.renderMiniPlayer();
@@ -56,17 +61,21 @@ class GlobalAudioEngine {
     });
 
     this.audio.addEventListener('playing', () => {
+      clearTimeout(this._stallTimer);
       this.isActuallyPlaying = true;
       this.emit();
     });
 
-    // Buffering / seeking / stall: not actually playing, stop the spin.
-    ['waiting', 'stalled', 'seeking'].forEach((evt) => {
+    // Buffering/seeking: keep spinning briefly — archive.org streams fire
+    // waiting/stalled often and 'playing' may not refire after a seek, which
+    // froze the disc mid-playback. Only a long stall (>4s) stops the spin;
+    // any timeupdate/playing clears the timer.
+    ['waiting', 'stalled'].forEach((evt) => {
       this.audio.addEventListener(evt, () => {
-        if (this.isActuallyPlaying) {
-          this.isActuallyPlaying = false;
-          this.emit();
-        }
+        clearTimeout(this._stallTimer);
+        this._stallTimer = setTimeout(() => {
+          if (this.isActuallyPlaying) { this.isActuallyPlaying = false; this.emit(); }
+        }, 4000);
       });
     });
 

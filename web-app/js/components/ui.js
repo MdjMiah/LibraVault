@@ -11,8 +11,8 @@ import {
   buildCitations,
   licenseLabel,
   icon
-} from '../utils/format.js?v=20261218v';
-import { APP_VERSION } from '../data/updates.js?v=20261218v';
+} from '../utils/format.js?v=20261218w';
+import { APP_VERSION } from '../data/updates.js?v=20261218w';
 
 export function showToast(message) {
   const root = document.getElementById('toast-root');

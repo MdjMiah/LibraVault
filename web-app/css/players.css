@@ -1189,3 +1189,56 @@
   .cinema-volume-range::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -6.5px; }
   .cinema-scrubber-range::-webkit-slider-thumb { width: 18px; height: 18px; }
 }
+
+/* ==========================================================================
+   CD/vinyl artwork spin — high quality (2026-12-19)
+   48s/rev was nearly invisible (7.5deg/s) so it looked stopped. Now 14s/rev
+   visible CD rotation, animation-play-state only (no restart jump), grooves
+   + sheen + centre label/hole rotating with the disc, tonearm swings in
+   while playing. Reduced-motion: no spin, no tonearm move.
+   ========================================================================== */
+.vinyl-disc{
+  animation: lvSpin 14s linear infinite;
+  animation-play-state: paused;
+  will-change: transform;
+  box-shadow: 0 22px 50px rgba(0,0,0,.55), 0 4px 14px rgba(0,0,0,.35), inset 0 0 0 2px rgba(255,255,255,.08);
+}
+.vinyl-disc.playing{ animation-play-state: running; }
+.vinyl-disc img{ border-radius:50%; }
+/* Grooves + light sheen over the artwork, rotating with the disc */
+.vinyl-disc::before{
+  content:""; position:absolute; inset:0; border-radius:50%; pointer-events:none; z-index:2;
+  background:
+    conic-gradient(from 210deg, transparent 0deg, rgba(255,255,255,.20) 24deg, transparent 58deg, transparent 180deg, rgba(255,255,255,.12) 205deg, transparent 240deg),
+    repeating-radial-gradient(circle at 50% 50%, rgba(0,0,0,.16) 0 1px, transparent 1px 4px),
+    radial-gradient(circle at 50% 50%, transparent 58%, rgba(0,0,0,.35) 88%, rgba(0,0,0,.55) 100%);
+}
+/* Centre label + spindle hole */
+.vinyl-disc::after{
+  content:""; position:absolute; left:50%; top:50%; width:26%; height:26%;
+  transform:translate(-50%,-50%); border-radius:50%; pointer-events:none; z-index:3;
+  background:
+    radial-gradient(circle at 50% 50%, #111 0 18%, rgba(255,255,255,.85) 19% 24%, transparent 25%),
+    radial-gradient(circle at 35% 30%, #f6d488, var(--brand-gold) 55%, #9a6b14 100%);
+  box-shadow: 0 2px 10px rgba(0,0,0,.45), inset 0 0 0 2px rgba(0,0,0,.18);
+}
+/* Tonearm: rests off-disc, swings onto the record while playing */
+.vinyl-visualizer-stage::after{
+  content:""; position:absolute; top:2%; right:4%; width:44%; height:10px; z-index:4;
+  border-radius:999px; pointer-events:none;
+  background: linear-gradient(180deg,#e8e8ec,#9aa0aa 55%,#6d737d);
+  box-shadow: 0 4px 10px rgba(0,0,0,.4);
+  transform-origin: 92% 50%; transform: rotate(-24deg);
+  transition: transform 1.1s cubic-bezier(.22,.9,.3,1);
+}
+.vinyl-visualizer-stage::before{
+  content:""; position:absolute; top:-1%; right:1%; width:34px; height:34px; z-index:5;
+  border-radius:50%; pointer-events:none;
+  background: radial-gradient(circle at 35% 30%, #f2f2f5, #a7adb8 60%, #6d737d);
+  box-shadow: 0 4px 12px rgba(0,0,0,.45), inset 0 0 0 3px rgba(0,0,0,.15);
+}
+.vinyl-visualizer-stage:has(.vinyl-disc.playing)::after{ transform: rotate(14deg); }
+@media (prefers-reduced-motion: reduce){
+  .vinyl-disc, .vinyl-disc.playing{ animation:none !important; }
+  .vinyl-visualizer-stage::after{ transition:none; }
+}

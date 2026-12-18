@@ -11,9 +11,20 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.7.9';
+export const APP_VERSION = '1.8.0';
 
 export const UPDATES = [
+  {
+    version: '1.8.0',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'CD artwork spins while playing',
+    summary: 'Audio artwork now rotates like a CD with grooves, sheen and tonearm while sound plays.',
+    items: [
+      { tag: 'Fixed', text: 'Vinyl disc spin visible again (14s per turn), pauses in place, buffering no longer freezes it.' },
+      { tag: 'Improved', text: 'High-quality CD look — groove rings, light sheen, gold label and tonearm that swings onto the record.' }
+    ]
+  },
   {
     version: '1.7.9',
     date: '2026-12-19',
