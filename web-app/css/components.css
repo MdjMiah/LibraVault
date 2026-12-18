@@ -1139,3 +1139,26 @@
 html[data-theme="dark"] .license-badge.is-cc{color:#3fd9ae}
 html[data-theme="dark"] .license-badge.is-pd{color:#8db4f2}
 a.license-badge{text-decoration:none}
+
+/* Card license icon (top-right) + tooltip panel — replaces bottom badge on cards.
+   Item page keeps .license-badge above. */
+.media-card{container-type:inline-size}
+.license-tip-wrap{position:absolute;top:8px;right:8px;z-index:6}
+.license-icon-btn{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;cursor:pointer;color:#F3EFE6;background:rgba(10,13,20,.55);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(8px) saturate(1.4);-webkit-backdrop-filter:blur(8px) saturate(1.4);box-shadow:0 2px 10px rgba(0,0,0,.35);transition:transform 160ms ease,background 160ms ease}
+.license-icon-btn:hover,.license-icon-btn:focus-visible{transform:scale(1.08);outline:none}
+.license-icon-btn:focus-visible{box-shadow:0 0 0 2px var(--brand-gold,#d4a017),0 2px 10px rgba(0,0,0,.35)}
+.license-icon-btn.is-cc{color:#7df0c8;border-color:rgba(63,217,174,.65)}
+.license-icon-btn.is-pd{color:#a9c8ff;border-color:rgba(141,180,242,.65)}
+.license-tip{position:absolute;top:calc(100% + 7px);right:0;width:160px;width:min(188px,calc(100cqw - 16px));box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:rgba(12,16,26,.82);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);box-shadow:0 10px 28px rgba(0,0,0,.45);color:#F3EFE6;opacity:0;visibility:hidden;transform:translateY(-4px);pointer-events:none;transition:opacity 180ms ease,transform 180ms ease,visibility 180ms}
+.license-tip-wrap.open .license-tip{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+@media (hover:hover){
+  .license-tip-wrap:hover .license-tip,.license-tip-wrap:focus-within .license-tip{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+}
+.license-tip-kicker{font-family:var(--font-mono);font-size:.6rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(243,239,230,.62)}
+.license-tip-name{font-size:.9rem;font-weight:800;line-height:1.25}
+.license-tip-desc{font-size:.74rem;line-height:1.4;color:rgba(243,239,230,.82)}
+.license-tip-link{display:inline-flex;align-items:center;gap:4px;margin-top:5px;font-size:.74rem;font-weight:700;color:var(--brand-gold,#e8b93e);cursor:pointer}
+.license-tip-link:hover{text-decoration:underline}
+@media (prefers-reduced-motion:reduce){
+  .license-icon-btn,.license-tip{transition:none}
+}

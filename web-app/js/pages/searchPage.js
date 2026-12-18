@@ -5,11 +5,11 @@
  * removable active-filter chips, and a right-side filter drawer
  * (license / sort / language / year) so everything is at hand.
  */
-import { searchArchive } from '../services/archiveApi.js?v=20261218s';
-import { libraryStore } from '../store/libraryStore.js?v=20261218s';
-import { escapeHtml, icon } from '../utils/format.js?v=20261218s';
-import { updatePageSeo } from '../utils/seo.js?v=20261218s';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261218s';
+import { searchArchive } from '../services/archiveApi.js?v=20261218t';
+import { libraryStore } from '../store/libraryStore.js?v=20261218t';
+import { escapeHtml, icon } from '../utils/format.js?v=20261218t';
+import { updatePageSeo } from '../utils/seo.js?v=20261218t';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261218t';
 
 const MEDIA_TABS = [
   { id: 'all', label: 'All', icon: 'explore' },
@@ -70,12 +70,12 @@ export async function renderSearchPage({ root, query, navigate }) {
       #search-filter-btn{flex:0 0 auto;min-height:44px;position:relative;white-space:nowrap}
       .filter-count-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--brand-gold);color:var(--text-inverse);font-size:.72rem;font-weight:700;line-height:1}
       .filter-count-badge[hidden]{display:none}
-      .search-chip-row{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 6px;margin-top:10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+      .search-chip-row{display:flex;flex-wrap:nowrap;gap:8px;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;padding:2px 14px 6px 2px;margin-top:10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y;cursor:grab;scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
       .search-chip-row::-webkit-scrollbar{display:none}
-      .search-chip-row .chip-pill{flex:0 0 auto;white-space:nowrap;min-height:38px;padding:0 13px;gap:6px}
-      .search-chip-row .chip-pill svg{flex:0 0 auto}
+      .search-chip-row.dragging{cursor:grabbing;scroll-snap-type:none}
+      .search-chip-row .chip-pill{flex:0 0 auto;white-space:nowrap;min-height:38px;padding:0 13px;gap:6px;touch-action:pan-x pan-y;scroll-snap-align:start;-webkit-user-drag:none;user-select:none}
+      .search-chip-row .chip-pill svg{flex:0 0 auto;pointer-events:none}
       .search-license-row{margin-top:2px;align-items:center}
-      .search-row-label{flex:0 0 auto;font-size:.68rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;padding-right:2px}
       #search-active-filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
       #search-active-filters:empty{display:none}
       .active-filter-chip{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 8px 0 12px;border-radius:999px;border:1px solid var(--brand-gold-border);background:var(--brand-gold-soft);color:var(--text-primary);font-size:.82rem;cursor:pointer}
@@ -99,7 +99,7 @@ export async function renderSearchPage({ root, query, navigate }) {
       .filter-drawer select,.filter-drawer input[type="text"],.filter-drawer input[type="number"]{width:100%;min-height:44px;box-sizing:border-box}
       .filter-year-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
       .filter-drawer-foot{display:flex;gap:10px;padding:14px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--divider-subtle)}
-      .filter-drawer-foot .btn-glass,.filter-drawer-foot .btn-gold{flex:1;min-height:46px;justify-content:center}
+      .filter-drawer-foot .btn-glass,.filter-drawer-foot .btn-gold{flex:1 1 0;min-width:0;min-height:48px;padding:0 18px;justify-content:center;white-space:nowrap}
       @media (prefers-reduced-motion:reduce){.filter-drawer,.filter-drawer-backdrop{transition:none}}
     </style>
     <div class="surface-card search-panel fade-in-up">
@@ -116,8 +116,7 @@ export async function renderSearchPage({ root, query, navigate }) {
       </div>
 
       <div class="search-chip-row search-license-row" id="search-license-tabs" role="group" aria-label="License filter">
-        <span class="search-row-label">License</span>
-        ${LICENSE_OPTS.map((o) => `<button type="button" class="chip-pill ${o.id === license ? 'active' : ''}" data-license="${o.id}" title="${o.full}">${icon('lock', 14)} ${o.label}</button>`).join('')}
+        ${LICENSE_OPTS.map((o) => `<button type="button" class="chip-pill ${o.id === license ? 'active' : ''}" data-license="${o.id}" title="${o.full}" aria-label="License: ${o.full}">${icon('lock', 14)} ${o.label}</button>`).join('')}
       </div>
 
       <div id="search-active-filters" aria-label="Active filters"></div>
@@ -315,6 +314,41 @@ export async function renderSearchPage({ root, query, navigate }) {
       q = input.value;
       runSearch(true);
     }, 380);
+  });
+
+  /* Chip rows: native touch swipe (touch-action pan-x) + mouse drag-to-scroll
+     + vertical wheel translated sideways, so the rows scroll everywhere
+     (real phone, desktop, Device Preview iframe). Click after a real drag
+     is suppressed so dragging never triggers a chip. */
+  root.querySelectorAll('.search-chip-row').forEach((row) => {
+    let down = false, startX = 0, startScroll = 0, dragged = false;
+    row.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      down = true; dragged = false; startX = e.clientX; startScroll = row.scrollLeft;
+    });
+    row.addEventListener('pointermove', (e) => {
+      if (!down) return;
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 6) { dragged = true; row.classList.add('dragging'); }
+      if (dragged) row.scrollLeft = startScroll - dx;
+    });
+    const endDrag = () => { down = false; row.classList.remove('dragging'); };
+    row.addEventListener('pointerup', endDrag);
+    row.addEventListener('pointercancel', endDrag);
+    row.addEventListener('pointerleave', endDrag);
+    row.addEventListener('click', (e) => {
+      if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; }
+    }, true);
+    row.addEventListener('wheel', (e) => {
+      if (row.scrollWidth <= row.clientWidth) return;
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (!delta) return;
+      const atStart = row.scrollLeft <= 0 && delta < 0;
+      const atEnd = row.scrollLeft >= row.scrollWidth - row.clientWidth - 1 && delta > 0;
+      if (atStart || atEnd) return;
+      e.preventDefault();
+      row.scrollLeft += delta;
+    }, { passive: false });
   });
 
   root.querySelectorAll('#search-type-tabs button').forEach((btn) => {

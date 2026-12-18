@@ -11,8 +11,8 @@ import {
   buildCitations,
   licenseLabel,
   icon
-} from '../utils/format.js?v=20261218s';
-import { APP_VERSION } from '../data/updates.js?v=20261218s';
+} from '../utils/format.js?v=20261218t';
+import { APP_VERSION } from '../data/updates.js?v=20261218t';
 
 export function showToast(message) {
   const root = document.getElementById('toast-root');
@@ -51,11 +51,55 @@ export function getItemRoute(item) {
   return `/book/${id}`;
 }
 
+/* Card license icon + tooltip: one delegated handler for all cards.
+   Capture phase so the router's data-nav click handler never sees
+   icon/tooltip taps (the whole card is an <a>). */
+let licenseTipBound = false;
+function bindLicenseTips() {
+  if (licenseTipBound || typeof document === 'undefined') return;
+  licenseTipBound = true;
+  const closeAll = (except) => document.querySelectorAll('.license-tip-wrap.open')
+    .forEach((w) => { if (w !== except) w.classList.remove('open'); });
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('.license-tip-link');
+    if (link) {
+      e.preventDefault(); e.stopPropagation();
+      const url = link.dataset.licenseUrl;
+      if (/^https?:\/\//i.test(url || '')) window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    const btn = e.target.closest('.license-icon-btn');
+    if (btn) {
+      e.preventDefault(); e.stopPropagation();
+      const wrap = btn.closest('.license-tip-wrap');
+      const willOpen = !wrap.classList.contains('open');
+      closeAll(wrap);
+      wrap.classList.toggle('open', willOpen);
+      btn.setAttribute('aria-expanded', String(willOpen));
+      return;
+    }
+    if (e.target.closest('.license-tip')) { e.preventDefault(); e.stopPropagation(); return; }
+    closeAll(null);
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeAll(null); return; }
+    const btn = e.target.closest?.('.license-icon-btn');
+    if (btn && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault(); e.stopPropagation();
+      btn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    }
+  }, true);
+}
+
 export function renderMediaCard(item, { forceDetails = false } = {}) {
   const meta = mediaTypeMeta(item.mediatype);
   const lic = licenseLabel(item.licenseUrl);
   const href = forceDetails ? `/item/${encodeURIComponent(item.identifier)}` : getItemRoute(item);
   const thumb = item.thumbnail || `https://archive.org/services/img/${encodeURIComponent(item.identifier)}`;
+  if (lic) bindLicenseTips();
+  const licDesc = lic
+    ? (lic.kind === 'pd' ? 'Free to use — public domain.' : 'Shared under a Creative Commons license.')
+    : '';
 
   return `
     <a class="media-card ${meta.cardClass} fade-in-up" href="${href}" data-nav>
@@ -74,6 +118,17 @@ export function renderMediaCard(item, { forceDetails = false } = {}) {
         <span class="media-type-badge" style="border-left:3px solid ${meta.accent}">${escapeHtml(meta.label)}</span>
         ${item.runtime ? `<span class="media-duration-badge">${escapeHtml(item.runtime)}</span>` : ''}
       </div>
+      ${lic ? `
+      <span class="license-tip-wrap">
+        <span class="license-icon-btn is-${lic.kind}" role="button" tabindex="0" aria-expanded="false"
+          aria-label="License: ${escapeHtml(lic.text)}. Tap for details" title="License: ${escapeHtml(lic.text)}">${icon('lock', 14)}</span>
+        <span class="license-tip" role="tooltip">
+          <span class="license-tip-kicker">License</span>
+          <span class="license-tip-name">${escapeHtml(lic.text)}</span>
+          <span class="license-tip-desc">${licDesc}</span>
+          ${/^https?:\/\//i.test(item.licenseUrl || '') ? `<span class="license-tip-link" role="link" tabindex="0" data-license-url="${escapeHtml(item.licenseUrl)}">View license ${icon('external', 11)}</span>` : ''}
+        </span>
+      </span>` : ''}
       <div class="media-card-body">
         <h3 class="media-card-title line-clamp-2">${escapeHtml(item.title)}</h3>
         <div class="media-card-creator text-truncate">${escapeHtml(item.creator || 'Internet Archive')}</div>
@@ -81,7 +136,6 @@ export function renderMediaCard(item, { forceDetails = false } = {}) {
           <span>${escapeHtml(item.year || 'Archive')}</span>
           ${item.downloads ? `<span>${formatCount(item.downloads)} views</span>` : ''}
         </div>
-        ${lic ? `<span class="license-badge is-${lic.kind}" title="License: ${escapeHtml(lic.text)}">${escapeHtml(lic.text)}</span>` : ''}
       </div>
     </a>
   `;

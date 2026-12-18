@@ -11,9 +11,20 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.7.6';
+export const APP_VERSION = '1.7.7';
 
 export const UPDATES = [
+  {
+    version: '1.7.7',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'Scrollable chips, license icon on cards',
+    summary: 'Search chip rows swipe sideways properly, and cards show a license icon with tooltip instead of a bottom badge.',
+    items: [
+      { tag: 'Fixed', text: 'Media and license chip rows now scroll by touch, drag and wheel; Apply Filters stays on one line.' },
+      { tag: 'Improved', text: 'License icon at card top-right — tap it to see which license the work is under.' }
+    ]
+  },
   {
     version: '1.7.6',
     date: '2026-12-19',
