@@ -3,16 +3,16 @@
  * Hero Spotlight Carousel, Continue Rail (localStorage), 4 Live Curated Shelves,
  * and Subject Collections Grid.
  */
-import { searchArchive } from '../services/archiveApi.js?v=20261218g';
-import { libraryStore } from '../store/libraryStore.js?v=20261218g';
-import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261218g';
-import { updatePageSeo } from '../utils/seo.js?v=20261218g';
+import { searchArchive } from '../services/archiveApi.js?v=20261218h';
+import { libraryStore } from '../store/libraryStore.js?v=20261218h';
+import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261218h';
+import { updatePageSeo } from '../utils/seo.js?v=20261218h';
 import {
   renderMediaCard,
   renderSkeletonCards,
   bindImageFallbacks,
   getItemRoute
-} from '../components/ui.js?v=20261218g';
+} from '../components/ui.js?v=20261218h';
 
 const SUBJECT_COLLECTIONS = [
   { title: 'Science Fiction', query: 'subject:"science fiction"', sub: 'Classic futures & pulp', type: 'texts' },
@@ -163,7 +163,7 @@ export async function renderExplorePage({ root, navigate }) {
       bindImageFallbacks(el);
       return settled.value.docs;
     }
-    el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><p>Could not load this shelf from Internet Archive right now.</p></div>`;
+    el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><p>Could not load this shelf from Internet Archive right now.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn-gold" onclick="location.reload()">Retry</button><a href="/search" class="btn-glass" data-nav>Search Archives</a></div></div>`;
     return [];
   };
 

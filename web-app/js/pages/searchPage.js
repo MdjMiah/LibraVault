@@ -3,11 +3,11 @@
  * Debounced instant query, Media Type filter tabs, Language/Year/Sort filter drawer,
  * Recent Search pills, and rich paginated results.
  */
-import { searchArchive } from '../services/archiveApi.js?v=20261218g';
-import { libraryStore } from '../store/libraryStore.js?v=20261218g';
-import { escapeHtml, icon } from '../utils/format.js?v=20261218g';
-import { updatePageSeo } from '../utils/seo.js?v=20261218g';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks, openModal } from '../components/ui.js?v=20261218g';
+import { searchArchive } from '../services/archiveApi.js?v=20261218h';
+import { libraryStore } from '../store/libraryStore.js?v=20261218h';
+import { escapeHtml, icon } from '../utils/format.js?v=20261218h';
+import { updatePageSeo } from '../utils/seo.js?v=20261218h';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks, openModal } from '../components/ui.js?v=20261218h';
 
 const MEDIA_TABS = [
   { id: 'all', label: 'All Archives' },
@@ -137,6 +137,10 @@ export async function renderSearchPage({ root, query, navigate }) {
           <div class="empty-state" style="grid-column:1/-1">
             <h3>No matching archive items</h3>
             <p>Try broader keywords, switch media type to All Archives, or clear year/language filters.</p>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px">
+              <a href="/search" class="btn-gold" data-nav>Clear Search</a>
+              <a href="/" class="btn-glass" data-nav>Explore Archives</a>
+            </div>
           </div>
         `;
       } else {
@@ -154,7 +158,8 @@ export async function renderSearchPage({ root, query, navigate }) {
       }
     } catch {
       if (reset) {
-        resultsEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><h3>Search unavailable</h3><p>Could not query archive.org right now.</p></div>`;
+        resultsEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><h3>Search unavailable</h3><p>Could not query archive.org right now.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn-gold" id="search-retry-btn">Retry Search</button><a href="/" class="btn-glass" data-nav>Explore Archives</a></div></div>`;
+        resultsEl.querySelector('#search-retry-btn')?.addEventListener('click', () => runSearch(true));
       }
     }
   };

@@ -9,10 +9,10 @@
  * authStore.currentUser()). Links carry data-nav for the router's global
  * interception; Log Out uses authStore and the navigate callback passed in.
  */
-import { authStore } from '../store/authStore.js?v=20261218g';
-import { libraryStore } from '../store/libraryStore.js?v=20261218g';
-import { icon, escapeHtml } from '../utils/format.js?v=20261218g';
-import { APP_VERSION } from '../data/updates.js?v=20261218g';
+import { authStore } from '../store/authStore.js?v=20261218h';
+import { libraryStore } from '../store/libraryStore.js?v=20261218h';
+import { icon, escapeHtml } from '../utils/format.js?v=20261218h';
+import { APP_VERSION } from '../data/updates.js?v=20261218h';
 
 // Logout glyph in the same stroke style as utils/format.js icon()
 // (no logout glyph exists there, and that file is outside this ownership).

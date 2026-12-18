@@ -3,7 +3,7 @@
  * Direct 1:1 port of Android ArchiveFileGrouper so duplicate quality/format
  * variants collapse cleanly and NEVER create fake duplicate playlists.
  */
-import { parseDurationSeconds, cleanTrackTitle } from './format.js?v=20261218g';
+import { parseDurationSeconds, cleanTrackTitle } from './format.js?v=20261218h';
 
 const TRAILING_QUALITY_REGEX = /([_.\-\s]+|\()(?:ia|archive|vbr|abr|hq|lq|hi|lo|high|low|med|medium|small|large|full|mobile|web|stream|hd|sd|fhd|uhd|4k|2k|2160p|1440p|1080p|720p|540p|480p|360p|240p|\d{2,5}k(?:b|bps)?|\d+(?:\.\d+)?mbps|h\.?26[45]|x26[45]|hevc|mpeg[124]?|mp4|webm|ogv|vp[89]|av1|divx|xvid|quicktime|spectrogram|waveform|text|djvu|ocr|chp|thumb|itemimage)\)?$/i;
 
@@ -13,7 +13,7 @@ export function detectFileCategory(file) {
   const name = String(file.name || '').toLowerCase();
   const fmt = String(file.format || '').toLowerCase();
 
-  if (/\.(mp4|webm|ogv|mkv|mov|avi|m4v|mpeg|mpg)$/.test(name) || /h\.?264|mpeg4|webm|ogg video|matroska|quicktime/.test(fmt)) {
+  if (/\.(mp4|webm|ogv|mkv|mov|avi|m4v|mpeg|mpg|mp2|mpe|flv|f4v|wmv|asf|divx|rm|rmvb|3gp|3g2|ts|mts|m2ts|vob|swf)$/.test(name) || /h\.?264|h\.?265|hevc|mpeg[124]|webm|ogg video|matroska|quicktime|windows media|flash video|divx|xvid|real ?media|cinepak|sorenson|indeo|3gp|av1|vp[89]/.test(fmt)) {
     return 'VIDEO';
   }
   if (/\.(mp3|ogg|oga|flac|wav|m4a|m4b|aac|opus)$/.test(name) || /mp3|ogg vorbis|flac|wave|m4a|m4b|audio/.test(fmt)) {
@@ -300,7 +300,11 @@ export function groupArchiveFiles(identifier, rawFiles = []) {
 
 export function isBrowserPlayableVideo(file) {
   const n = String(file.name || '').toLowerCase();
-  return n.endsWith('.mp4') || n.endsWith('.webm') || n.endsWith('.ogv') || n.endsWith('.m4v');
+  const fmt = String(file.format || '').toLowerCase();
+  if (/\.(mp4|webm|ogv|m4v|mov)$/.test(n)) return true;
+  // h.264/MPEG4 derivatives sometimes carry odd names; container must still be mp4-family
+  if (/h\.?264|mpeg4|512kb/.test(fmt) && /\.(mp4|m4v|mov|3gp)$/.test(n)) return true;
+  return false;
 }
 
 export function isBrowserPlayableAudio(file) {

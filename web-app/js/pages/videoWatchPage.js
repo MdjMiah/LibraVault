@@ -7,15 +7,15 @@
  * - Conditional Multi-Episode Playlist (NEVER shown for same-video quality variants!)
  * - 4-Tier Up Next Discovery + 5-Second Auto-Play Next Countdown
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218g';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218h';
 import {
   getVideoQualityLabel,
   getShortQualityTag,
   getCleanFormatLabel,
   isBrowserPlayableVideo
-} from '../utils/fileGrouper.js?v=20261218g';
-import { libraryStore } from '../store/libraryStore.js?v=20261218g';
-import { audioEngine } from '../components/audioEngine.js?v=20261218g';
+} from '../utils/fileGrouper.js?v=20261218h';
+import { libraryStore } from '../store/libraryStore.js?v=20261218h';
+import { audioEngine } from '../components/audioEngine.js?v=20261218h';
 import {
   escapeHtml,
   formatTimecode,
@@ -24,9 +24,9 @@ import {
   limitCreatorName,
   deterministicFollowerCount,
   icon
-} from '../utils/format.js?v=20261218g';
-import { updatePageSeo } from '../utils/seo.js?v=20261218g';
-import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261218g';
+} from '../utils/format.js?v=20261218h';
+import { updatePageSeo } from '../utils/seo.js?v=20261218h';
+import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261218h';
 
 const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const ASPECTS = [
@@ -86,14 +86,23 @@ export async function renderVideoWatchPage({ root, params, navigate }) {
     })
     .filter((g) => g.variants.length > 0);
 
-  if (!groupedVideos.length) {
+  const hasPlayable = groupedVideos.some((g) => g.variants.some(isBrowserPlayableVideo));
+  if (!groupedVideos.length || !hasPlayable) {
+    // No dead ends: archive.org's own embed player handles formats the
+    // browser cannot stream directly (mkv/avi/wmv/flv-only items etc.)
+    libraryStore.recordHistory(item, 'Video');
+    updatePageSeo({ title: `${item.title} — Watch`, description: item.description || `Watch ${item.title} on LibraVault.`, image: item.thumbnail, type: 'video.other' });
     root.innerHTML = `
-      <div class="empty-state">
-        <h3>No browser-playable video stream found</h3>
-        <p>This archive item does not expose an MP4, WebM, or OGV stream. You can inspect its files or view it directly on Internet Archive.</p>
-        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <div style="max-width:960px;margin:0 auto">
+        <div class="cinema-stage" style="aspect-ratio:16/9;background:#000;border-radius:18px;overflow:hidden">
+          <iframe src="https://archive.org/embed/${encodeURIComponent(item.identifier)}" title="${escapeHtml(item.title)}" style="width:100%;height:100%;border:0" allowfullscreen loading="eager"></iframe>
+        </div>
+        <h1 style="font-family:var(--font-editorial);font-size:1.4rem;margin:18px 0 6px">${escapeHtml(item.title)}</h1>
+        <p style="color:var(--text-muted);margin:0 0 16px">Playing via the Internet Archive player — this item's files are not in a directly streamable format.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
           <a href="/item/${encodeURIComponent(item.identifier)}" class="btn-gold" data-nav>Open Item Details</a>
           <a href="${getArchiveDetailsUrl(item.identifier)}" target="_blank" rel="noopener noreferrer" class="btn-glass">View on Archive.org</a>
+          <a href="/video" class="btn-glass" data-nav>Browse Cinema</a>
         </div>
       </div>
     `;
@@ -157,7 +166,6 @@ export async function renderVideoWatchPage({ root, params, navigate }) {
               playsinline
               preload="metadata"
               poster="${escapeHtml(item.thumbnail)}"
-              crossorigin="anonymous"
             ></video>
 
             <div class="cinema-hud" id="cinema-hud">

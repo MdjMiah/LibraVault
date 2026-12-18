@@ -3,11 +3,11 @@
  * Gradient initials avatar, deterministic follower count, synced + Follow/Following toggle,
  * media-type filter chips, and live Archive.org works catalog.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261218g';
-import { libraryStore } from '../store/libraryStore.js?v=20261218g';
-import { escapeHtml, getInitials, deterministicFollowerCount } from '../utils/format.js?v=20261218g';
-import { updatePageSeo } from '../utils/seo.js?v=20261218g';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks, showToast } from '../components/ui.js?v=20261218g';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261218h';
+import { libraryStore } from '../store/libraryStore.js?v=20261218h';
+import { escapeHtml, getInitials, deterministicFollowerCount } from '../utils/format.js?v=20261218h';
+import { updatePageSeo } from '../utils/seo.js?v=20261218h';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks, showToast } from '../components/ui.js?v=20261218h';
 
 const CREATOR_TABS = [
   { id: 'all', label: 'All Works' },
@@ -100,7 +100,8 @@ export async function renderCreatorPage({ root, params }) {
       }
     } catch {
       if (reset) {
-        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><h3>Could not load creator catalog</h3></div>`;
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><h3>Could not load creator catalog</h3><p>Connection to archive.org was interrupted.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn-gold" id="creator-retry-btn">Retry</button><a href="/" class="btn-glass" data-nav>Explore Archives</a></div></div>`;
+        grid.querySelector('#creator-retry-btn')?.addEventListener('click', () => fetchCatalog(true));
       }
     }
   };

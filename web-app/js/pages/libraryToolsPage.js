@@ -4,11 +4,11 @@
  * - Studio Tools: Daily Reading Goal Ring & Streak, Quick Citation Builder,
  *   API Cache Manager, Zero-Cloud JSON Backup Export/Import, Theme & Auto-Play Settings.
  */
-import { libraryStore } from '../store/libraryStore.js?v=20261218g';
-import { clearApiCache } from '../services/archiveApi.js?v=20261218g';
-import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon } from '../utils/format.js?v=20261218g';
-import { updatePageSeo } from '../utils/seo.js?v=20261218g';
-import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261218g';
+import { libraryStore } from '../store/libraryStore.js?v=20261218h';
+import { clearApiCache } from '../services/archiveApi.js?v=20261218h';
+import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon } from '../utils/format.js?v=20261218h';
+import { updatePageSeo } from '../utils/seo.js?v=20261218h';
+import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261218h';
 
 export function renderLibraryPage({ root, query }) {
   let activeTab = query.get('tab') || 'bookmarks';
@@ -58,7 +58,7 @@ export function renderLibraryPage({ root, query }) {
           </div>
           <div class="media-grid">${st.history.map((d) => renderMediaCard(d)).join('')}</div>
         `
-        : `<div class="empty-state"><h3>No recent history</h3><p>Works you open, read, listen to, or watch appear here automatically.</p></div>`;
+        : `<div class="empty-state"><h3>No recent history</h3><p>Works you open, read, listen to, or watch appear here automatically.</p><a href="/" class="btn-gold" data-nav>Explore Archives</a></div>`;
     }
 
     root.innerHTML = `

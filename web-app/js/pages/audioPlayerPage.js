@@ -7,13 +7,13 @@
  * - Scrubber, -10s, Prev, Play/Pause, Next, +10s, Speed Selector, Sleep Timer Modal
  * - High-Craft Cleaned Chapters & Tracks Drawer
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218g';
-import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261218g';
-import { audioEngine } from '../components/audioEngine.js?v=20261218g';
-import { libraryStore } from '../store/libraryStore.js?v=20261218g';
-import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261218g';
-import { updatePageSeo } from '../utils/seo.js?v=20261218g';
-import { openModal, shareItem, showToast } from '../components/ui.js?v=20261218g';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218h';
+import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261218h';
+import { audioEngine } from '../components/audioEngine.js?v=20261218h';
+import { libraryStore } from '../store/libraryStore.js?v=20261218h';
+import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261218h';
+import { updatePageSeo } from '../utils/seo.js?v=20261218h';
+import { openModal, shareItem, showToast } from '../components/ui.js?v=20261218h';
 
 const AUDIO_SPEEDS = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 
@@ -31,7 +31,10 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
     return;
   }
 
-  const tracks = item.audios
+  // Whole-book .m4b duplicates (no duration, octet-stream) sit ahead of
+  // chapter MP3s and do not play — drop when chapter tracks exist.
+  const chapterGroups = item.audios.filter((g) => !g.variants.every((f) => /\.m4b$/i.test(f.name || '')));
+  const tracks = (chapterGroups.length ? chapterGroups : item.audios)
     .map((g) => {
       const playable = g.variants.filter(isBrowserPlayableAudio);
       return {
@@ -45,10 +48,17 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
   if (!tracks.length) {
     root.classList.remove('full-bleed');
     root.innerHTML = `
-      <div class="empty-state" style="margin:32px auto;max-width:520px">
-        <h3>No playable audio tracks found</h3>
-        <p>Inspect item files or visit Internet Archive directly.</p>
-        <a href="/item/${encodeURIComponent(item.identifier)}" class="btn-gold" data-nav>Open Item Details</a>
+      <div style="max-width:760px;margin:0 auto">
+        <div style="border-radius:18px;overflow:hidden;background:#000;aspect-ratio:16/9">
+          <iframe src="https://archive.org/embed/${encodeURIComponent(item.identifier)}" title="${escapeHtml(item.title)}" style="width:100%;height:100%;border:0" allowfullscreen loading="eager"></iframe>
+        </div>
+        <h1 style="font-family:var(--font-editorial);font-size:1.35rem;margin:18px 0 6px">${escapeHtml(item.title)}</h1>
+        <p style="color:var(--text-muted);margin:0 0 16px">Playing via the Internet Archive player — no directly streamable tracks were found.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <a href="/item/${encodeURIComponent(item.identifier)}" class="btn-gold" data-nav>Open Item Details</a>
+          <a href="${getArchiveDetailsUrl(item.identifier)}" target="_blank" rel="noopener noreferrer" class="btn-glass">View on Archive.org</a>
+          <a href="/audio" class="btn-glass" data-nav>Browse Audio</a>
+        </div>
       </div>
     `;
     return;

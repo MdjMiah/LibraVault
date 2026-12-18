@@ -11,9 +11,21 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.6.2';
+export const APP_VERSION = '1.6.3';
 
 export const UPDATES = [
+  {
+    version: '1.6.3',
+    date: '2026-12-18',
+    time: 'Night IST',
+    title: 'No dead ends: fallback player everywhere',
+    summary: 'Films and audiobooks that cannot stream directly now play through the archive.org player instead of a dead-end message.',
+    items: [
+      { tag: 'Fixed', text: 'Video detection broadened to many more archive formats; unplayable items embed the archive.org player.' },
+      { tag: 'Fixed', text: 'Audiobooks without playable tracks get the same embed fallback; duplicate whole-book track filter restored.' },
+      { tag: 'Improved', text: 'Search, creator and shelf failures now offer Retry and Explore — no broken links or dead ends anywhere.' }
+    ]
+  },
   {
     version: '1.6.2',
     date: '2026-12-18',
