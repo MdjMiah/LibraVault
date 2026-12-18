@@ -129,8 +129,8 @@ export function renderToolsSettingsPage({ root, mode = 'tools' }) {
               <div style="font-family:var(--font-display);font-weight:700;font-size:1.05rem">${goal.todayMinutes.toFixed(0)} / ${goal.dailyMinutesTarget} min</div>
               <p style="margin:4px 0 8px;font-size:0.82rem;color:var(--text-secondary)">Total lifetime reading tracked: ${goal.totalMinutes.toFixed(0)} min</p>
               <div style="display:flex;gap:6px;flex-wrap:wrap">
-                <button type="button" class="chip-pill" id="goal-add-5" style="min-height:34px">+5 min</button>
-                <select id="goal-target-sel" class="hub-sort-select" style="min-height:34px;font-size:0.8rem">
+                <button type="button" class="chip-pill" id="goal-add-5" style="">+5 min</button>
+                <select id="goal-target-sel" class="hub-sort-select" style="font-size:0.8rem">
                   ${[10, 15, 20, 30, 45, 60].map((m) => `<option value="${m}" ${goal.dailyMinutesTarget === m ? 'selected' : ''}>Target: ${m}m/day</option>`).join('')}
                 </select>
               </div>

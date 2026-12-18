@@ -909,3 +909,86 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Studio Responsive Layer (2026-12-18)
+   ========================================================================== */
+.chip-pill, .section-more, .creator-chip { min-height: var(--tap); }
+.format-chip { min-height: 38px; padding: 0 12px; }
+.overflow-menu-item { min-height: 46px; }
+.tools-grid { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.continue-card { min-width: min(264px, 84vw); }
+.media-card-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hero-title { font-size: clamp(1.45rem, 1.1rem + 2.6vw, 2.5rem); }
+.detail-title { font-size: clamp(1.35rem, 1.05rem + 2vw, 2.25rem); }
+.section-title { font-size: clamp(1.18rem, 1.02rem + 1.2vw, 1.65rem); }
+.section-eyebrow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill-strip, .shelf-rail { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.hub-banner { padding: clamp(18px, 3.5vw, 26px); }
+.surface-card { padding: clamp(16px, 3vw, 22px); }
+.file-row { flex-wrap: wrap; }
+.goal-ring-wrap { flex-wrap: wrap; }
+
+@media (max-width: 1100px) {
+  .hero-spotlight { grid-template-columns: 1.2fr 0.8fr; padding: clamp(20px, 3.5vw, 32px); }
+  .hero-cover-frame { width: clamp(150px, 22vw, 205px); }
+  .detail-hero { grid-template-columns: 190px 1fr; gap: 22px; padding: 22px; }
+}
+@media (max-width: 767px) {
+  .hero-spotlight { grid-template-columns: 1fr auto; gap: 16px; padding: 20px 18px; min-height: 0; border-radius: var(--radius-lg); }
+  .hero-visual { display: flex; align-items: flex-start; }
+  .hero-cover-frame { width: clamp(92px, 27vw, 128px); }
+  .hero-actions .btn-gold, .hero-actions .btn-glass { flex: 1 1 auto; }
+  .hero-dots { right: 16px; bottom: 12px; }
+  .hero-dot { width: 22px; height: 22px; background: transparent; position: relative; }
+  .hero-dot::after { content: ""; position: absolute; inset: 7px; border-radius: 999px; background: rgba(255,255,255,0.3); }
+  .hero-dot.active { width: 34px; background: transparent; }
+  .hero-dot.active::after { background: var(--brand-gold); }
+  .shelf-rail { grid-auto-columns: minmax(138px, 42vw); gap: 12px; margin: 0 calc(var(--gutter) * -1); padding-left: var(--gutter); padding-right: var(--gutter); }
+  .shelf-rail.landscape-rail { grid-auto-columns: minmax(220px, 78vw); }
+  .media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .media-grid.video-grid { grid-template-columns: 1fr; }
+  .media-card-body { padding: 10px 11px 12px; }
+  .media-card-title { font-size: 0.88rem; }
+  .subject-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .subject-tile { padding: 14px; min-height: 84px; }
+  .detail-hero { grid-template-columns: 118px 1fr; gap: 16px; padding: 18px 16px; border-radius: var(--radius-lg); }
+  .detail-cover-box { max-width: none; margin: 0; }
+  .detail-primary-row .btn-gold, .detail-primary-row .btn-glass { flex: 1 1 100%; }
+  .quick-tiles-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .quick-tile { min-height: 62px; font-size: 0.72rem; padding: 8px 4px; }
+  .section-head { margin: 24px 0 14px; align-items: center; }
+  .hub-banner { flex-direction: column; align-items: stretch; }
+  .hub-sort-select { width: 100%; min-height: 48px; }
+  .empty-state { padding: 36px 16px; }
+}
+@media (max-width: 430px) {
+  .hero-spotlight { grid-template-columns: 1fr; }
+  .hero-visual { display: none; }
+  .detail-hero { grid-template-columns: 104px 1fr; }
+  .quick-tiles-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quick-tile { min-height: 56px; flex-direction: row; font-size: 0.8rem; }
+}
+@media (min-width: 560px) and (max-width: 767px) {
+  .media-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .media-grid.video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .subject-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .media-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+  .media-grid.video-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+}
+.format-chip{min-height:44px}
+.file-row{min-height:52px}
+.overflow-menu{max-width:calc(100vw - 24px)}
+@media (max-width:767px){.hero-spotlight{padding-bottom:44px}.hero-dots{left:16px;right:auto}}
+/* Cards audit fixes: badge collisions, fluid card type */
+.media-card .procedural-cover-kicker{display:none}
+.procedural-cover{padding-top:40px}
+.procedural-cover-creator{padding-right:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.procedural-cover-title{font-size:clamp(0.86rem,3vw,0.98rem)}
+.media-card-title{font-size:clamp(0.84rem,2.6vw,0.94rem);min-height:2.6em}
+.media-card-creator{font-size:clamp(0.74rem,2.2vw,0.8rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.section-title,.hero-title,.detail-title{text-wrap:balance}
+.media-thumb-wrap{background:linear-gradient(110deg,var(--shimmer-base) 30%,var(--shimmer-highlight) 50%,var(--shimmer-base) 70%)}
+@media(max-width:430px){.section-more{font-size:0.8rem;padding:0 8px}}

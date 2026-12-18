@@ -97,7 +97,7 @@ function renderShell(activePath = '/') {
   const mobileNav = document.getElementById('mobile-nav');
   if (mobileNav) {
     mobileNav.innerHTML = PRIMARY_NAV.map((item) => `
-      <a href="${item.href}" class="mobile-nav-item ${item.match(activePath) ? 'active' : ''}" data-nav>
+      <a href="${item.href}" class="mobile-nav-item ${item.match(activePath) ? 'active' : ''}" ${item.match(activePath) ? 'aria-current="page"' : ''} data-nav>
         ${icon(item.icon, 21)}
         <span>${item.label}</span>
       </a>
@@ -122,7 +122,7 @@ function renderTopbar() {
         id="global-search-input"
         type="search"
         class="topbar-search-input"
-        placeholder="Search books, audiobooks, films, NASA, creators…"
+        placeholder="Search books, audio, films…"
         aria-label="Global archive search"
       />
     </form>
@@ -194,3 +194,8 @@ router.start((pathname) => {
   renderShell(pathname);
   audioEngine.renderMiniPlayer();
 });
+
+// PWA: register service worker (app shell only)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}

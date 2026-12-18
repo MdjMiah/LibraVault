@@ -123,6 +123,7 @@ export function openModal(title, bodyHtml, onBind = null) {
   if (!root) return;
   root.classList.remove('hidden');
   root.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
   root.innerHTML = `
     <div class="modal-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
       <div class="modal-header">
@@ -135,6 +136,8 @@ export function openModal(title, bodyHtml, onBind = null) {
   const close = () => closeModal();
   root.querySelector('#modal-close-btn')?.addEventListener('click', close);
   root.onclick = (e) => { if (e.target === root) close(); };
+  root.querySelector('#modal-close-btn')?.focus();
+  root.onkeydown = (e) => { if (e.key === 'Escape') close(); };
   if (onBind) onBind(root, close);
 }
 
@@ -144,6 +147,7 @@ export function closeModal() {
   root.classList.add('hidden');
   root.setAttribute('aria-hidden', 'true');
   root.innerHTML = '';
+  document.body.style.overflow = '';
 }
 
 export function openCitationModal(item) {

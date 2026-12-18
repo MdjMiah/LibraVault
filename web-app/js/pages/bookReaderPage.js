@@ -56,9 +56,9 @@ export async function renderBookReaderPage({ root, params, navigate }) {
 
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">
           <div class="pill-strip" style="padding:0" id="reader-mode-pills">
-            <button type="button" class="chip-pill active" data-mode="embed" style="min-height:36px">BookReader</button>
-            ${pdfFile ? `<button type="button" class="chip-pill" data-mode="pdf" style="min-height:36px">Direct PDF</button>` : ''}
-            ${txtFile ? `<button type="button" class="chip-pill" data-mode="txt" style="min-height:36px">Plain Text</button>` : ''}
+            <button type="button" class="chip-pill active" data-mode="embed" >BookReader</button>
+            ${pdfFile ? `<button type="button" class="chip-pill" data-mode="pdf" >Direct PDF</button>` : ''}
+            ${txtFile ? `<button type="button" class="chip-pill" data-mode="txt" >Plain Text</button>` : ''}
           </div>
 
           <button type="button" class="icon-btn" id="reader-ambiance-btn" title="Switch Ambiance (Night / Sepia / Light)" aria-label="Switch reading ambiance">${icon('sun', 18)}</button>

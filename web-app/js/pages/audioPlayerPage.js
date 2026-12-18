@@ -127,7 +127,7 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
         </div>
 
         <!-- Secondary Studio Strip: Speed, Sleep Timer, Bookmark, Item Details -->
-        <div class="pill-strip" style="z-index:2;justify-content:center;width:100%">
+        <div class="pill-strip" style="z-index:2;width:100%">
           <button type="button" class="chip-pill mono-tabular" id="aud-speed-btn">1.0x Speed</button>
           <button type="button" class="chip-pill" id="aud-sleep-btn">${icon('clock', 15)} <span id="aud-sleep-lbl">Sleep Timer</span></button>
           <button type="button" class="chip-pill ${isSaved ? 'active' : ''}" id="aud-save-btn">${icon(isSaved ? 'bookmarkFill' : 'bookmark', 15)} <span id="aud-save-lbl">${isSaved ? 'Saved' : 'Save'}</span></button>

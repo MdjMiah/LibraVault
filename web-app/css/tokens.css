@@ -79,11 +79,11 @@
   /* Typography Ink */
   --text-primary: #1A1510;
   --text-secondary: #5D5344;
-  --text-muted: #7C705E;
+  --text-muted: #6E6152;
   --text-inverse: #FFFDF9;
 
   /* Royal Gold & Archival Accents */
-  --brand-gold: #C26C08;
+  --brand-gold: #A85A06;
   --brand-gold-highlight: #F0A22E;
   --brand-gold-deep: #8C4900;
   --brand-gold-soft: rgba(194, 108, 8, 0.12);
@@ -302,4 +302,43 @@ img {
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(245, 183, 73, 0.45);
+}
+
+/* ==========================================================================
+   Studio Responsive Layer (2026-12-18) — fluid scale, touch, safe areas
+   ========================================================================== */
+:root {
+  --tap: 44px;
+  --gutter: clamp(14px, 4vw, 24px);
+  --fs-body: clamp(0.92rem, 0.88rem + 0.2vw, 1rem);
+  --fs-small: clamp(0.78rem, 0.76rem + 0.12vw, 0.85rem);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+html { overflow-x: clip; }
+body {
+  font-size: var(--fs-body);
+  overflow-x: clip;
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+img, video, iframe, canvas, svg { max-width: 100%; }
+button, a, input, select, textarea { touch-action: manipulation; }
+@media (max-width: 767px) {
+  /* 16px inputs stop iOS Safari auto-zoom on focus */
+  input, select, textarea { font-size: 16px !important; }
+}
+@media (hover: none) {
+  .media-card:hover, .subject-tile:hover, .btn-gold:hover { transform: none; }
+  .media-card:active { transform: scale(0.985); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  html { scroll-behavior: auto; }
+}
+.skip-link{position:fixed;left:12px;top:-60px;z-index:120;background:var(--brand-gold);color:#0B0E16;font-weight:700;padding:12px 18px;border-radius:999px;transition:top var(--transition-fast)}
+.skip-link:focus{top:12px}
+@media (max-width:480px){
+  .topbar,.mobile-nav,.mini-audio-bar,.modal-root{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 }

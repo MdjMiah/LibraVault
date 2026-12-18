@@ -211,7 +211,7 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
       ${item.subjects.length ? `
         <div class="pill-strip" style="margin-top:16px">
           ${item.subjects.slice(0, 12).map((s) => `
-            <a href="/search?q=${encodeURIComponent(`subject:"${s}"`)}" class="chip-pill" style="min-height:34px;font-size:0.78rem" data-nav>#${escapeHtml(s)}</a>
+            <a href="/search?q=${encodeURIComponent(`subject:"${s}"`)}" class="chip-pill" style="font-size:0.78rem" data-nav>#${escapeHtml(s)}</a>
           `).join('')}
         </div>
       ` : ''}
