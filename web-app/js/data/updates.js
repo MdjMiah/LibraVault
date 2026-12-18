@@ -11,9 +11,19 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.8.5';
+export const APP_VERSION = '1.8.6';
 
 export const UPDATES = [
+  {
+    version: '1.8.6',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'Downloads actually download',
+    summary: 'After the waiting countdown the file now downloads directly instead of opening in the browser.',
+    items: [
+      { tag: 'Fixed', text: 'Files are served as attachments through our download path, with resume/range support.' }
+    ]
+  },
   {
     version: '1.8.5',
     date: '2026-12-19',

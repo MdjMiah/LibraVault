@@ -7,8 +7,8 @@
  * SECURITY: only https://archive.org/download/... URLs are accepted;
  * anything else shows an error (no open redirect).
  */
-import { escapeHtml, formatBytes, icon, isArchiveDownloadUrl } from '../utils/format.js?v=20261219b';
-import { updatePageSeo } from '../utils/seo.js?v=20261219b';
+import { escapeHtml, formatBytes, icon, isArchiveDownloadUrl } from '../utils/format.js?v=20261219c';
+import { updatePageSeo } from '../utils/seo.js?v=20261219c';
 
 const WAIT_SECONDS = 10;
 const RING_C = 2 * Math.PI * 54;
@@ -28,6 +28,17 @@ export function renderDownloadPage({ root, query, navigate }) {
     catch { fileName = 'file'; }
   }
   const sizeBytes = Number(query.get('size')) || 0;
+  // Same-origin force-download proxy (/dl/<id>/<file>): archive.org serves
+  // files inline, so navigating there OPENS the file; the proxy adds
+  // Content-Disposition: attachment so the download actually starts.
+  let proxyUrl = '';
+  if (valid) {
+    try {
+      const parts = new URL(rawUrl).pathname.split('/').filter(Boolean).slice(1); // after 'download'
+      proxyUrl = '/dl/' + parts.map((seg) => encodeURIComponent(decodeURIComponent(seg))).join('/');
+    } catch { proxyUrl = ''; }
+  }
+  const targetUrl = proxyUrl || rawUrl;
 
   updatePageSeo({
     title: valid ? `Downloading ${fileName} | LibraVault` : 'Download | LibraVault',
@@ -103,10 +114,11 @@ export function renderDownloadPage({ root, query, navigate }) {
           <div class="dlw-bar" aria-hidden="true"><i id="dlw-bar-fill"></i></div>
           <p class="dlw-status" id="dlw-status" aria-live="polite">Your download will start in ${WAIT_SECONDS} seconds…</p>
           <div class="dlw-actions">
-            <a class="btn-gold dlw-now" id="dlw-now" href="${escapeHtml(rawUrl)}" aria-disabled="true" tabindex="-1">${icon('download', 19)} Download now</a>
+            <a class="btn-gold dlw-now" id="dlw-now" href="${escapeHtml(targetUrl)}" aria-disabled="true" tabindex="-1">${icon('download', 19)} Download now</a>
             <a class="btn-glass dlw-cancel" href="/" data-nav id="dlw-cancel">Cancel</a>
           </div>
-          <p class="dlw-note">Please keep this tab open. The file is served by archive.org — LibraVault never hosts or modifies it.</p>
+          <p class="dlw-note">Please keep this tab open. The file is served by archive.org — LibraVault never hosts or modifies it.<br>
+            Download not starting? <a href="${escapeHtml(rawUrl)}" target="_blank" rel="noopener">Open the direct archive.org file</a>.</p>
         ` : `
           <div class="dlw-error-icon">${icon('download', 28)}</div>
           <h1 class="dlw-file">This download link is not valid</h1>
@@ -141,7 +153,7 @@ export function renderDownloadPage({ root, query, navigate }) {
     done = true;
     if (timer) clearInterval(timer);
     statusEl.textContent = 'Starting your download…';
-    window.location.href = rawUrl;
+    window.location.href = targetUrl;
   };
 
   const paint = () => {
