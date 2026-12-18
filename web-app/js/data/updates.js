@@ -11,9 +11,20 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.6.5';
+export const APP_VERSION = '1.6.6';
 
 export const UPDATES = [
+  {
+    version: '1.6.6',
+    date: '2026-12-18',
+    time: 'Night IST',
+    title: 'Watch page: player first, theme-true panels',
+    summary: 'Up Next no longer covers the player on mobile or turns white in dark theme.',
+    items: [
+      { tag: 'Fixed', text: 'Mobile watch page stacks player, title, then Up Next below — never overlaying the video.' },
+      { tag: 'Fixed', text: 'Watch panels and sidebar keep their theme colour in dark and light; ambient glow softened.' }
+    ]
+  },
   {
     version: '1.6.5',
     date: '2026-12-18',

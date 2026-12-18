@@ -805,3 +805,34 @@
   .mini-audio-bar{bottom:calc(10px + env(safe-area-inset-bottom));left:12px;right:12px}
   .player-settings-overlay{max-height:calc(100% - 56px)}
 }
+
+/* ==========================================================================
+   Watch page professional fix (2026-12-18)
+   Root cause of mobile overlay: the Studio Responsive Layer above re-declared
+   .watch-grid two-column AFTER the max-width:1024px single-column rule, so on
+   phones Up Next stayed squeezed beside/over the player. Restated here last.
+   All surfaces token-based: correct in dark AND light, no white panels.
+   ========================================================================== */
+.watch-shell .surface-card {
+  background: linear-gradient(180deg, var(--card-top), var(--card-bottom));
+  color: var(--text-primary);
+  border: 1px solid var(--card-border);
+}
+.upnext-row { color: var(--text-primary); border: 1px solid transparent; }
+.upnext-row:hover { background: var(--pill-bg); border-color: var(--divider-subtle); }
+.upnext-row.active { background: var(--brand-gold-soft); border-color: var(--brand-gold-border); }
+#watch-autoplay-toggle { accent-color: var(--brand-gold); width: 16px; height: 16px; margin: 0; }
+.watch-ambient-glow { opacity: 0.35; }
+@media (max-width: 1024px) {
+  .watch-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .watch-grid > aside { order: 2; width: 100%; }
+}
+@media (max-width: 767px) {
+  .watch-grid { gap: 14px; }
+  .cinema-stage { position: relative; z-index: 1; }
+  .watch-shell .surface-card { padding: 16px 14px; margin-bottom: 14px; }
+  .upnext-row { grid-template-columns: 128px minmax(0, 1fr); gap: 11px; padding: 7px; }
+}
+@media (max-width: 380px) {
+  .upnext-row { grid-template-columns: 108px minmax(0, 1fr); }
+}

@@ -3,11 +3,11 @@
  * Wheel/button/double-click zoom, drag pan, multi-image navigation + arrow keys,
  * EXIF/metadata panel, and direct high-resolution download.
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218j';
-import { libraryStore } from '../store/libraryStore.js?v=20261218j';
-import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261218j';
-import { updatePageSeo } from '../utils/seo.js?v=20261218j';
-import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261218j';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218k';
+import { libraryStore } from '../store/libraryStore.js?v=20261218k';
+import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261218k';
+import { updatePageSeo } from '../utils/seo.js?v=20261218k';
+import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261218k';
 
 export async function renderImageLightboxPage({ root, params }) {
   const id = params.id;

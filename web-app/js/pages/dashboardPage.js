@@ -3,14 +3,14 @@
  * Local accounts only (see js/store/authStore.js) — all data shown here
  * comes from this browser: libraryStore + local auth users + app data files.
  */
-import { authStore } from '../store/authStore.js?v=20261218j';
-import { libraryStore } from '../store/libraryStore.js?v=20261218j';
-import { escapeHtml, icon, formatTimecode } from '../utils/format.js?v=20261218j';
-import { updatePageSeo } from '../utils/seo.js?v=20261218j';
-import { getItemRoute, showToast } from '../components/ui.js?v=20261218j';
-import { APP_VERSION, UPDATES } from '../data/updates.js?v=20261218j';
-import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261218j';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261218j';
+import { authStore } from '../store/authStore.js?v=20261218k';
+import { libraryStore } from '../store/libraryStore.js?v=20261218k';
+import { escapeHtml, icon, formatTimecode } from '../utils/format.js?v=20261218k';
+import { updatePageSeo } from '../utils/seo.js?v=20261218k';
+import { getItemRoute, showToast } from '../components/ui.js?v=20261218k';
+import { APP_VERSION, UPDATES } from '../data/updates.js?v=20261218k';
+import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261218k';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261218k';
 
 const fmtDate = (ts) => ts
   ? new Date(ts).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
