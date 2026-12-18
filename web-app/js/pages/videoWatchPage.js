@@ -7,15 +7,15 @@
  * - Conditional Multi-Episode Playlist (NEVER shown for same-video quality variants!)
  * - 4-Tier Up Next Discovery + 5-Second Auto-Play Next Countdown
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218m';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218n';
 import {
   getVideoQualityLabel,
   getShortQualityTag,
   getCleanFormatLabel,
   isBrowserPlayableVideo
-} from '../utils/fileGrouper.js?v=20261218m';
-import { libraryStore } from '../store/libraryStore.js?v=20261218m';
-import { audioEngine } from '../components/audioEngine.js?v=20261218m';
+} from '../utils/fileGrouper.js?v=20261218n';
+import { libraryStore } from '../store/libraryStore.js?v=20261218n';
+import { audioEngine } from '../components/audioEngine.js?v=20261218n';
 import {
   escapeHtml,
   formatTimecode,
@@ -24,9 +24,9 @@ import {
   limitCreatorName,
   deterministicFollowerCount,
   icon
-} from '../utils/format.js?v=20261218m';
-import { updatePageSeo } from '../utils/seo.js?v=20261218m';
-import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261218m';
+} from '../utils/format.js?v=20261218n';
+import { updatePageSeo } from '../utils/seo.js?v=20261218n';
+import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261218n';
 
 const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const ASPECTS = [
@@ -169,12 +169,6 @@ export async function renderVideoWatchPage({ root, params, navigate }) {
             ></video>
 
             <div class="cinema-hud" id="cinema-hud">
-              <div class="cinema-top-bar">
-                <span class="cinema-title-inline text-truncate" id="hud-video-title">${escapeHtml(isMultiEpisode ? groupedVideos[0].displayName : item.title)}</span>
-                <span class="mono-tabular" id="hud-quality-chip" style="font-size:0.72rem;padding:4px 9px;border-radius:999px;background:rgba(10,13,20,0.72);border:1px solid rgba(245,183,73,0.38);color:#FFDF9B;flex-shrink:0">
-                  ${escapeHtml(getCleanFormatLabel(activeVariant))} • ${escapeHtml(getShortQualityTag(activeVariant))}
-                </span>
-              </div>
 
               <div class="cinema-center-controls">
                 ${isMultiEpisode ? `<button type="button" class="cinema-ctrl-btn" id="vid-prev-ep" aria-label="Previous video">${icon('prev', 20)}</button>` : ''}
@@ -504,7 +498,6 @@ export async function renderVideoWatchPage({ root, params, navigate }) {
     video.load();
 
     const tag = `${getCleanFormatLabel(variant)} • ${getShortQualityTag(variant)}`;
-    root.querySelector('#hud-quality-chip').textContent = tag;
     root.querySelector('#watch-format-badge').textContent = tag;
     const dl = root.querySelector('#act-download');
     if (dl) dl.href = variant.url;
@@ -547,7 +540,6 @@ export async function renderVideoWatchPage({ root, params, navigate }) {
     autoNextEl.classList.add('hidden');
     episodeIdx = Math.max(0, Math.min(groupedVideos.length - 1, idx));
     const ep = groupedVideos[episodeIdx];
-    root.querySelector('#hud-video-title').textContent = ep.displayName;
     applySource(ep.defaultFile, 0, true);
     renderPlaylist();
   };

@@ -11,9 +11,19 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.7.0';
+export const APP_VERSION = '1.7.1';
 
 export const UPDATES = [
+  {
+    version: '1.7.1',
+    date: '2026-12-18',
+    time: 'Night IST',
+    title: 'Cleaner player: no title overlay',
+    summary: 'Removed the title and quality chip from the top of the video player — the screen stays clean.',
+    items: [
+      { tag: 'Improved', text: 'Player top overlay (title + quality badge) removed on desktop and mobile; details remain below the player.' }
+    ]
+  },
   {
     version: '1.7.0',
     date: '2026-12-18',
