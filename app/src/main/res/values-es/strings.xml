@@ -1,0 +1,164 @@
+<resources>
+    <string name="app_name">LibraVault</string>
+    <string name="app_tagline">Libros, Audio y Archivos Abiertos</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_explore">Explorar</string>
+    <string name="nav_books">Libros</string>
+    <string name="nav_audio">Audio</string>
+    <string name="nav_video">Video</string>
+    <string name="nav_images">Imágenes</string>
+    <string name="nav_search">Buscar</string>
+    <string name="nav_saved">Guardados</string>
+    <string name="nav_bookmarks">Marcadores</string>
+    <string name="nav_downloads">Descargas</string>
+    <string name="nav_tools">Herramientas</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- Drawer -->
+    <string name="drawer_browse_by_media">EXPLORAR POR TIPO</string>
+    <string name="drawer_curated_vaults">COLECCIONES SELECTAS</string>
+    <string name="drawer_tools_preferences">HERRAMIENTAS Y AJUSTES</string>
+    <string name="drawer_open_phone_pdf">Abrir PDF del teléfono</string>
+    <string name="drawer_appearance">Apariencia</string>
+    <string name="drawer_language">Idioma</string>
+    <string name="drawer_media_books">Libros y Textos</string>
+    <string name="drawer_media_audio">Audiolibros y Audio</string>
+    <string name="drawer_media_video">Cine Clásico</string>
+    <string name="drawer_media_images">Fotos Históricas</string>
+    <string name="drawer_media_software">Apps</string>
+    <string name="drawer_media_bangla">Biblioteca Bengalí</string>
+
+    <!-- Home -->
+    <string name="home_search_placeholder">Buscar libros, audio, películas…</string>
+    <string name="home_popular_topics">Temas Populares</string>
+    <string name="home_popular_topics_sub">Accede directo a temas destacados</string>
+    <string name="home_curated_collections">Colecciones Selectas</string>
+    <string name="home_curated_collections_sub">Grandes archivos de acceso libre</string>
+    <string name="home_featured_title">Tesoros Destacados</string>
+    <string name="home_featured_sub">Joyas seleccionadas del archivo abierto</string>
+    <string name="home_recently_viewed">Vistos Recientemente</string>
+    <string name="home_recently_viewed_sub">Retoma donde lo dejaste</string>
+    <string name="home_popular_title">Popular en el Archivo</string>
+    <string name="home_popular_sub">Obras y medios más descargados</string>
+    <string name="home_recent_title">Añadidos Recientemente</string>
+    <string name="home_recent_sub">Nuevas adquisiciones digitales</string>
+    <string name="home_see_all">Ver todo</string>
+    <string name="home_continue_reading">SEGUIR LEYENDO</string>
+    <string name="home_continue_listening">SEGUIR ESCUCHANDO</string>
+    <string name="home_now_playing_audio">REPRODUCIENDO AUDIO</string>
+    <string name="home_resume">Reanudar</string>
+    <string name="home_discovering">Descubriendo colecciones del archivo…</string>
+    <string name="home_shortcut_pdf">PDF Local</string>
+    <string name="home_shortcut_bangla">Bengalí</string>
+
+    <!-- Search -->
+    <string name="search_hint">Buscar en Internet Archive…</string>
+    <string name="search_results_count">%1$d resultados encontrados</string>
+    <string name="no_results">No se encontraron resultados para tu búsqueda.</string>
+
+    <!-- Saved Library -->
+    <string name="saved_title">Biblioteca Guardada</string>
+    <string name="saved_filter_hint">Filtrar elementos guardados…</string>
+    <string name="saved_empty_title">Tu biblioteca está vacía</string>
+    <string name="saved_empty_subtitle">Guarda libros, audiolibros y películas para organizarlos en tus estanterías personales.</string>
+    <string name="saved_explore_archive">Explorar Archivo</string>
+    <string name="saved_new_shelf">Nueva Estantería</string>
+    <string name="saved_create_shelf">Crear Estantería</string>
+    <string name="saved_move_to_shelf">Mover a Estantería</string>
+    <string name="saved_sort_recent">Recientes</string>
+    <string name="saved_sort_az">A–Z</string>
+    <string name="saved_curated_count">%1$d elementos guardados</string>
+
+    <!-- Downloads -->
+    <string name="downloads_title">Descargas</string>
+    <string name="downloads_subtitle">Libros, audio y medios sin conexión</string>
+    <string name="no_downloads">Aún no hay archivos descargados.</string>
+    <string name="no_bookmarks">Aún no has guardado marcadores.</string>
+    <string name="no_history">Aún no hay elementos vistos recientemente.</string>
+    <string name="offline_message">Sin conexión. Mostrando contenido en caché.</string>
+    <string name="error_generic">Algo salió mal. Comprueba tu conexión e inténtalo de nuevo.</string>
+
+    <!-- Tools -->
+    <string name="tools_title">Herramientas</string>
+    <string name="tools_subtitle">Mesa de lectura, metas y notas</string>
+    <string name="tools_pages_read">Páginas leídas</string>
+    <string name="tools_offline">Sin conexión</string>
+    <string name="tools_open_pdf_title">Abrir PDF Local</string>
+    <string name="tools_open_pdf_sub">Lee cualquier archivo local</string>
+    <string name="tools_classics_title">Libros Clásicos</string>
+    <string name="tools_classics_sub">Gutenberg y Bengalí</string>
+    <string name="tools_reading_shelf">Estantería de Lectura</string>
+    <string name="tools_daily_goal">META DIARIA DE LECTURA</string>
+    <string name="tools_goal_completed">¡Meta diaria completada!</string>
+    <string name="tools_goal_left">Faltan %1$d min hoy</string>
+    <string name="tools_pages_today">Páginas hoy</string>
+    <string name="tools_last_7_days">Últimos 7 días</string>
+    <string name="tools_weekly_rhythm">Ritmo de Lectura Semanal</string>
+    <string name="tools_goal_label">Meta:</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_desc">Elige tu idioma preferido para toda la aplicación</string>
+    <string name="settings_language_system">Predeterminado del sistema</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_system">Sistema</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_display_prefs">Pantalla y Preferencias</string>
+    <string name="settings_fullscreen_title">Ocultar barra de estado (Pantalla completa)</string>
+    <string name="settings_fullscreen_desc">Oculta las barras del sistema al navegar para una experiencia inmersiva</string>
+    <string name="settings_wifi_only_title">Descargar solo con Wi-Fi</string>
+    <string name="settings_wifi_only_desc">Evita descargas grandes con datos móviles</string>
+    <string name="settings_autoplay_title">Reproducción automática</string>
+    <string name="settings_autoplay_desc">Iniciar reproducción al abrir el reproductor</string>
+    <string name="settings_storage_cache">Almacenamiento y Caché</string>
+    <string name="settings_clear_cache_title">Borrar caché sin conexión y PDF</string>
+    <string name="settings_clear_history_title">Borrar historial de búsqueda y lectura</string>
+    <string name="settings_clear_btn">Borrar</string>
+    <string name="settings_about_title">Acerca de LibraVault</string>
+    <string name="settings_privacy_legal">Privacidad, Anuncios y Legal</string>
+
+    <!-- Existing Common Keys -->
+    <string name="featured_title">Elementos Destacados</string>
+    <string name="categories_title">Explorar Categorías</string>
+    <string name="popular_title">Elementos Populares</string>
+    <string name="recent_title">Añadidos Recientemente</string>
+    <string name="recently_viewed_title">Vistos Recientemente</string>
+    <string name="btn_read">Leer / Abrir</string>
+    <string name="btn_play">Reproducir</string>
+    <string name="btn_download">Descargar</string>
+    <string name="btn_bookmark">Guardar</string>
+    <string name="btn_share">Compartir</string>
+    <string name="files_title">Archivos Disponibles</string>
+    <string name="details_title">Detalles</string>
+
+    <!-- Dedicated Media Hubs -->
+    <string name="home_media_hubs_title">Espacios por Formato</string>
+    <string name="home_media_hubs_sub">Explora cada formato en su propia pantalla</string>
+    <string name="hub_books_title">Libros y Textos</string>
+    <string name="hub_books_sub">eBooks gratis, PDFs, clásicos y literatura</string>
+    <string name="hub_audio_title">Audio y Audiolibros</string>
+    <string name="hub_audio_sub">Audiolibros, radio clásica, música y charlas</string>
+    <string name="hub_video_title">Cine y Video</string>
+    <string name="hub_video_sub">Cine clásico, documentales y animación</string>
+    <string name="hub_images_title">Fotos y Arte</string>
+    <string name="hub_images_sub">Galerías de museos, fotos históricas y mapas</string>
+    <string name="hub_software_title">Apps</string>
+    <string name="hub_software_sub">APKs de Android y apps móviles abiertas</string>
+    <string name="hub_only_badge">SOLO %1$s</string>
+    <string name="hub_search_in">Buscar en %1$s…</string>
+    <string name="hub_sort_popular">Más descargados</string>
+    <string name="hub_sort_recent">Recientes</string>
+    <string name="hub_sort_newest">Más nuevos</string>
+    <string name="hub_topic_all">Todo</string>
+    <string name="hub_loading">Cargando %1$s…</string>
+    <string name="hub_empty_title">Sin resultados</string>
+    <string name="hub_empty_sub">Prueba otro tema o palabra clave en %1$s.</string>
+    <string name="hub_reset_filters">Restablecer</string>
+    <string name="hub_load_more">Cargar más</string>
+    <string name="hub_items_loaded">%1$d elementos</string>
+</resources>

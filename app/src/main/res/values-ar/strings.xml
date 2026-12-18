@@ -1,0 +1,164 @@
+<resources>
+    <string name="app_name">LibraVault</string>
+    <string name="app_tagline">الكتب والصوتيات والأرشيف المفتوح</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_explore">استكشف</string>
+    <string name="nav_books">الكتب</string>
+    <string name="nav_audio">صوتيات</string>
+    <string name="nav_video">فيديو</string>
+    <string name="nav_images">صور</string>
+    <string name="nav_search">بحث</string>
+    <string name="nav_saved">المحفوظات</string>
+    <string name="nav_bookmarks">الإشارات</string>
+    <string name="nav_downloads">التنزيلات</string>
+    <string name="nav_tools">الأدوات</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <!-- Drawer -->
+    <string name="drawer_browse_by_media">تصفح حسب الوسائط</string>
+    <string name="drawer_curated_vaults">مجموعات مختارة</string>
+    <string name="drawer_tools_preferences">الأدوات والتفضيلات</string>
+    <string name="drawer_open_phone_pdf">فتح ملف PDF من الهاتف</string>
+    <string name="drawer_appearance">المظهر</string>
+    <string name="drawer_language">اللغة</string>
+    <string name="drawer_media_books">الكتب والنصوص</string>
+    <string name="drawer_media_audio">الكتب الصوتية</string>
+    <string name="drawer_media_video">أفلام كلاسيكية</string>
+    <string name="drawer_media_images">صور تاريخية</string>
+    <string name="drawer_media_software">التطبيقات</string>
+    <string name="drawer_media_bangla">المكتبة البنغالية</string>
+
+    <!-- Home -->
+    <string name="home_search_placeholder">ابحث عن الكتب والصوتيات والأفلام…</string>
+    <string name="home_popular_topics">مواضيع شائعة</string>
+    <string name="home_popular_topics_sub">انتقل مباشرة إلى المواضيع المفضلة</string>
+    <string name="home_curated_collections">مجموعات مختارة</string>
+    <string name="home_curated_collections_sub">أشهر الأرشيفات العالمية المفتوحة</string>
+    <string name="home_featured_title">كنوز مميزة</string>
+    <string name="home_featured_sub">اختيارات رائعة من الأرشيف المفتوح</string>
+    <string name="home_recently_viewed">شوهدت مؤخراً</string>
+    <string name="home_recently_viewed_sub">أكمل من حيث توقفت</string>
+    <string name="home_popular_title">الأكثر شيوعاً في الأرشيف</string>
+    <string name="home_popular_sub">أكثر الكتب والوسائط تحميلاً</string>
+    <string name="home_recent_title">أضيف حديثاً</string>
+    <string name="home_recent_sub">إضافات رقمية جديدة</string>
+    <string name="home_see_all">عرض الكل</string>
+    <string name="home_continue_reading">متابعة القراءة</string>
+    <string name="home_continue_listening">متابعة الاستماع</string>
+    <string name="home_now_playing_audio">يُشغَّل الآن</string>
+    <string name="home_resume">متابعة</string>
+    <string name="home_discovering">جاري استكشاف مجموعات الأرشيف…</string>
+    <string name="home_shortcut_pdf">PDF الهاتف</string>
+    <string name="home_shortcut_bangla">بنغالي</string>
+
+    <!-- Search -->
+    <string name="search_hint">ابحث في أرشيف الإنترنت…</string>
+    <string name="search_results_count">تم العثور على %1$d نتيجة</string>
+    <string name="no_results">لم يتم العثور على نتائج لبحثك.</string>
+
+    <!-- Saved Library -->
+    <string name="saved_title">المكتبة المحفوظة</string>
+    <string name="saved_filter_hint">تصفية المحفوظات…</string>
+    <string name="saved_empty_title">مكتبتك فارغة</string>
+    <string name="saved_empty_subtitle">احفظ الكتب والكتب الصوتية والأفلام لتنظيمها في رفوفك الخاصة.</string>
+    <string name="saved_explore_archive">استكشف الأرشيف</string>
+    <string name="saved_new_shelf">رف جديد</string>
+    <string name="saved_create_shelf">إنشاء رف مخصص</string>
+    <string name="saved_move_to_shelf">نقل إلى رف</string>
+    <string name="saved_sort_recent">الأحدث</string>
+    <string name="saved_sort_az">أ–ي</string>
+    <string name="saved_curated_count">%1$d عنصر محفوظ</string>
+
+    <!-- Downloads -->
+    <string name="downloads_title">التنزيلات</string>
+    <string name="downloads_subtitle">كتب وصوتيات بدون إنترنت</string>
+    <string name="no_downloads">لا توجد ملفات منزّلة بعد.</string>
+    <string name="no_bookmarks">لم تقم بحفظ أي عناصر بعد.</string>
+    <string name="no_history">لا توجد عناصر مشاهدة مؤخراً.</string>
+    <string name="offline_message">أنت غير متصل بالإنترنت. يتم عرض المحتوى المخزّن.</string>
+    <string name="error_generic">حدث خطأ ما. يرجى التحقق من الاتصال والمحاولة مجدداً.</string>
+
+    <!-- Tools -->
+    <string name="tools_title">أدوات الاستوديو</string>
+    <string name="tools_subtitle">مكتب القراءة وتتبع الأهداف والملاحظات</string>
+    <string name="tools_pages_read">صفحات مقروءة</string>
+    <string name="tools_offline">دون إنترنت</string>
+    <string name="tools_open_pdf_title">فتح PDF الهاتف</string>
+    <string name="tools_open_pdf_sub">اقرأ أي ملف محلي</string>
+    <string name="tools_classics_title">كتب كلاسيكية</string>
+    <string name="tools_classics_sub">غوتنبرغ والبنغالية</string>
+    <string name="tools_reading_shelf">رف القراءة</string>
+    <string name="tools_daily_goal">هدف القراءة اليومي</string>
+    <string name="tools_goal_completed">تم تحقيق هدف اليوم!</string>
+    <string name="tools_goal_left">تبقى %1$d دقيقة اليوم</string>
+    <string name="tools_pages_today">صفحات اليوم</string>
+    <string name="tools_last_7_days">آخر 7 أيام</string>
+    <string name="tools_weekly_rhythm">نشاط القراءة الأسبوعي</string>
+    <string name="tools_goal_label">الهدف:</string>
+
+    <!-- Settings -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_language">اللغة</string>
+    <string name="settings_language_desc">اختر لغة العرض المفضلة للتطبيق</string>
+    <string name="settings_language_system">لغة النظام</string>
+    <string name="settings_appearance">المظهر</string>
+    <string name="settings_theme">السمة</string>
+    <string name="settings_theme_system">النظام</string>
+    <string name="settings_theme_light">فاتح</string>
+    <string name="settings_theme_dark">داكن</string>
+    <string name="settings_display_prefs">العرض والتفضيلات</string>
+    <string name="settings_fullscreen_title">إخفاء شريط الحالة (ملء الشاشة)</string>
+    <string name="settings_fullscreen_desc">إخفاء أشرطة النظام أثناء التصفح لتجربة غامرة</string>
+    <string name="settings_wifi_only_title">التنزيل عبر Wi-Fi فقط</string>
+    <string name="settings_wifi_only_desc">منع التنزيلات الكبيرة عبر بيانات الجوال</string>
+    <string name="settings_autoplay_title">تشغيل الوسائط تلقائياً</string>
+    <string name="settings_autoplay_desc">بدء البث تلقائياً عند فتح المشغل</string>
+    <string name="settings_storage_cache">التخزين والذاكرة المؤقتة</string>
+    <string name="settings_clear_cache_title">مسح الذاكرة المؤقتة وملفات PDF</string>
+    <string name="settings_clear_history_title">مسح سجل البحث والمشاهدة</string>
+    <string name="settings_clear_btn">مسح</string>
+    <string name="settings_about_title">حول LibraVault</string>
+    <string name="settings_privacy_legal">الخصوصية والإعلانات والشروط</string>
+
+    <!-- Existing Common Keys -->
+    <string name="featured_title">عناصر مميزة</string>
+    <string name="categories_title">استكشف الفئات</string>
+    <string name="popular_title">الأكثر شيوعاً</string>
+    <string name="recent_title">أضيف حديثاً</string>
+    <string name="recently_viewed_title">شوهدت مؤخراً</string>
+    <string name="btn_read">قراءة / فتح</string>
+    <string name="btn_play">تشغيل</string>
+    <string name="btn_download">تنزيل</string>
+    <string name="btn_bookmark">حفظ</string>
+    <string name="btn_share">مشاركة</string>
+    <string name="files_title">الملفات المتاحة</string>
+    <string name="details_title">تفاصيل العنصر</string>
+
+    <!-- Dedicated Media Hubs -->
+    <string name="home_media_hubs_title">أقسام الوسائط المخصصة</string>
+    <string name="home_media_hubs_sub">تصفح كل نوع في شاشة مستقلة مخصصة له</string>
+    <string name="hub_books_title">الكتب والنصوص</string>
+    <string name="hub_books_sub">كتب إلكترونية مجانية وملفات PDF وأدب كلاسيكي</string>
+    <string name="hub_audio_title">الصوتيات والكتب الصوتية</string>
+    <string name="hub_audio_sub">كتب صوتية وإذاعات قديمة وموسيقى ومحاضرات</string>
+    <string name="hub_video_title">الأفلام والفيديو</string>
+    <string name="hub_video_sub">سينما كلاسيكية ووثائقيات ورسوم متحركة</string>
+    <string name="hub_images_title">الصور والفنون</string>
+    <string name="hub_images_sub">معارض المتاحف والصور التاريخية والخرائط</string>
+    <string name="hub_software_title">التطبيقات</string>
+    <string name="hub_software_sub">ملفات Android APK وتطبيقات الجوال المفتوحة</string>
+    <string name="hub_only_badge">%1$s فقط</string>
+    <string name="hub_search_in">ابحث في %1$s…</string>
+    <string name="hub_sort_popular">الأكثر تحميلاً</string>
+    <string name="hub_sort_recent">أضيف حديثاً</string>
+    <string name="hub_sort_newest">الأحدث</string>
+    <string name="hub_topic_all">الكل</string>
+    <string name="hub_loading">جاري تحميل %1$s…</string>
+    <string name="hub_empty_title">لم يتم العثور على عناصر</string>
+    <string name="hub_empty_sub">جرّب موضوعاً أو كلمة بحث أخرى داخل %1$s.</string>
+    <string name="hub_reset_filters">إعادة تعيين</string>
+    <string name="hub_load_more">تحميل المزيد</string>
+    <string name="hub_items_loaded">%1$d عنصر</string>
+</resources>

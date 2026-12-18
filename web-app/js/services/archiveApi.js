@@ -1,0 +1,252 @@
+/**
+ * 100% Direct Browser -> Internet Archive API Client ($0 Server Cost)
+ * Includes in-memory + sessionStorage 10-minute TTL caching,
+ * Solr clause sanitization, and 4-tier related video discovery.
+ */
+import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js';
+import { groupArchiveFiles } from '../utils/fileGrouper.js';
+
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const memCache = new Map();
+
+const SEARCH_FIELDS = [
+  'identifier', 'title', 'creator', 'mediatype', 'description',
+  'date', 'year', 'downloads', 'avg_rating', 'num_reviews',
+  'subject', 'collection', 'language', 'runtime'
+];
+
+export function sanitizeSolrClause(input) {
+  return String(input || '')
+    .replace(/["'():\[\]{}\\*?^~!&|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function getThumbnailUrl(identifier) {
+  return `https://archive.org/services/img/${encodeURIComponent(identifier)}`;
+}
+
+export function getBookEmbedUrl(identifier) {
+  return `https://archive.org/embed/${encodeURIComponent(identifier)}`;
+}
+
+export function getArchiveDetailsUrl(identifier) {
+  return `https://archive.org/details/${encodeURIComponent(identifier)}`;
+}
+
+function readCache(key) {
+  const now = Date.now();
+  const mem = memCache.get(key);
+  if (mem && mem.expires > now) return mem.data;
+
+  try {
+    const raw = sessionStorage.getItem(`lv_cache_${key}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.expires > now) {
+      memCache.set(key, parsed);
+      return parsed.data;
+    }
+    sessionStorage.removeItem(`lv_cache_${key}`);
+  } catch {
+    // Ignore storage quota errors
+  }
+  return null;
+}
+
+function writeCache(key, data) {
+  const entry = { expires: Date.now() + CACHE_TTL_MS, data };
+  memCache.set(key, entry);
+  try {
+    sessionStorage.setItem(`lv_cache_${key}`, JSON.stringify(entry));
+  } catch {
+    // Keep in-memory cache even if sessionStorage is full
+  }
+}
+
+export function clearApiCache() {
+  memCache.clear();
+  try {
+    Object.keys(sessionStorage).forEach((k) => {
+      if (k.startsWith('lv_cache_')) sessionStorage.removeItem(k);
+    });
+  } catch {}
+}
+
+export function normalizeDoc(doc) {
+  const identifier = normalizeField(doc.identifier);
+  return {
+    identifier,
+    title: normalizeField(doc.title, identifier),
+    creator: normalizeField(doc.creator, 'Internet Archive'),
+    mediatype: normalizeField(doc.mediatype, 'texts').toLowerCase(),
+    description: stripHtml(doc.description),
+    year: normalizeField(doc.year || (doc.date ? String(doc.date).slice(0, 4) : ''), ''),
+    downloads: Number(doc.downloads || 0),
+    avgRating: Number(doc.avg_rating || 0),
+    numReviews: Number(doc.num_reviews || 0),
+    subjects: normalizeArray(doc.subject),
+    collections: normalizeArray(doc.collection),
+    language: normalizeField(doc.language, ''),
+    runtime: normalizeField(doc.runtime, ''),
+    thumbnail: getThumbnailUrl(identifier)
+  };
+}
+
+export async function searchArchive({
+  query = '',
+  mediatype = '',
+  sort = 'downloads desc',
+  rows = 20,
+  page = 1,
+  language = '',
+  yearFrom = '',
+  yearTo = ''
+} = {}) {
+  const clauses = [];
+  if (query && query.trim()) {
+    clauses.push(`(${query.trim()})`);
+  }
+  if (mediatype && mediatype !== 'all') {
+    clauses.push(`mediatype:${mediatype}`);
+  }
+  if (language) {
+    clauses.push(`language:("${sanitizeSolrClause(language)}")`);
+  }
+  if (yearFrom || yearTo) {
+    const from = yearFrom || '1500';
+    const to = yearTo || String(new Date().getFullYear());
+    clauses.push(`year:[${from} TO ${to}]`);
+  }
+  if (!clauses.length) {
+    clauses.push('mediatype:(texts OR audio OR movies OR image)');
+  }
+
+  const finalQ = clauses.join(' AND ');
+  const params = new URLSearchParams();
+  params.set('q', finalQ);
+  SEARCH_FIELDS.forEach((f) => params.append('fl[]', f));
+  if (sort) params.append('sort[]', sort);
+  params.set('rows', String(rows));
+  params.set('page', String(page));
+  params.set('output', 'json');
+
+  const url = `https://archive.org/advancedsearch.php?${params.toString()}`;
+  const cacheKey = `search_${params.toString()}`;
+  const cached = readCache(cacheKey);
+  if (cached) return cached;
+
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Archive search failed (${res.status})`);
+  const json = await res.json();
+  const docs = (json?.response?.docs || []).map(normalizeDoc);
+  const result = {
+    docs,
+    numFound: Number(json?.response?.numFound || docs.length),
+    page
+  };
+  writeCache(cacheKey, result);
+  return result;
+}
+
+export async function getItemMetadata(identifier) {
+  const cleanId = String(identifier || '').trim();
+  if (!cleanId) throw new Error('Missing Archive identifier');
+
+  const cacheKey = `meta_${cleanId}`;
+  const cached = readCache(cacheKey);
+  if (cached) return cached;
+
+  const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(cleanId)}`);
+  if (!res.ok) throw new Error(`Could not load item metadata (${res.status})`);
+  const json = await res.json();
+  if (!json || !json.metadata) {
+    throw new Error('Archive item not found or unavailable');
+  }
+
+  const m = json.metadata;
+  const groupedFiles = groupArchiveFiles(cleanId, json.files || []);
+  const reviews = (json.reviews || []).map((r) => ({
+    reviewer: normalizeField(r.reviewer, 'Archive Reader'),
+    title: normalizeField(r.reviewtitle, ''),
+    body: stripHtml(r.reviewbody || ''),
+    stars: Number(r.stars || 0),
+    date: normalizeField(r.reviewdate || r.createdate, '')
+  }));
+
+  const data = {
+    identifier: cleanId,
+    title: normalizeField(m.title, cleanId),
+    creator: normalizeField(m.creator, 'Internet Archive'),
+    mediatype: normalizeField(m.mediatype, 'texts').toLowerCase(),
+    description: stripHtml(m.description),
+    year: normalizeField(m.year || (m.date ? String(m.date).slice(0, 4) : ''), ''),
+    date: normalizeField(m.date, ''),
+    language: normalizeField(m.language, ''),
+    rights: normalizeField(m.rights || m.possible_copyright_status, 'Open Archive'),
+    licenseUrl: normalizeField(m.licenseurl, ''),
+    runtime: normalizeField(m.runtime, ''),
+    subjects: normalizeArray(m.subject),
+    collections: normalizeArray(m.collection),
+    thumbnail: getThumbnailUrl(cleanId),
+    groupedFiles,
+    videos: groupedFiles.filter((g) => g.category === 'VIDEO'),
+    audios: groupedFiles.filter((g) => g.category === 'AUDIO'),
+    documents: groupedFiles.filter((g) => g.category === 'DOCUMENTS'),
+    images: groupedFiles.filter((g) => g.category === 'IMAGES'),
+    reviews,
+    reviewsSummary: {
+      count: reviews.length,
+      avg: reviews.length
+        ? reviews.reduce((acc, r) => acc + (r.stars || 0), 0) / reviews.filter((r) => r.stars > 0).length || 0
+        : 0
+    }
+  };
+
+  writeCache(cacheKey, data);
+  return data;
+}
+
+/**
+ * 4-Tier Cascading Related Discovery (same creator -> same subject -> same collection -> popular)
+ */
+export async function getRelatedItems(item, { mediatype = '', limit = 12 } = {}) {
+  const targetType = mediatype || item.mediatype || 'texts';
+  const collected = new Map();
+
+  const tryQuery = async (q) => {
+    if (collected.size >= limit) return;
+    try {
+      const res = await searchArchive({ query: q, mediatype: targetType, rows: limit + 4, sort: 'downloads desc' });
+      for (const doc of res.docs) {
+        if (doc.identifier !== item.identifier && !collected.has(doc.identifier)) {
+          collected.set(doc.identifier, doc);
+          if (collected.size >= limit) break;
+        }
+      }
+    } catch {
+      // Fall through cleanly to next tier
+    }
+  };
+
+  const creator = sanitizeSolrClause(item.creator);
+  if (creator && creator.toLowerCase() !== 'internet archive' && creator.toLowerCase() !== 'unknown') {
+    await tryQuery(`creator:("${creator}")`);
+  }
+  const firstSubject = (item.subjects || []).map(sanitizeSolrClause).find((s) => s.length >= 3);
+  if (firstSubject) {
+    await tryQuery(`subject:("${firstSubject}")`);
+  }
+  const firstCollection = (item.collections || [])
+    .filter((c) => !['fav-', 'opensource', 'community'].some((skip) => c.toLowerCase().startsWith(skip)))
+    .map(sanitizeSolrClause)
+    .find((c) => c.length >= 3);
+  if (firstCollection) {
+    await tryQuery(`collection:("${firstCollection}")`);
+  }
+  if (collected.size < limit) {
+    await tryQuery('*:*');
+  }
+
+  return Array.from(collected.values()).slice(0, limit);
+}

@@ -1,0 +1,164 @@
+<resources>
+    <string name="app_name">LibraVault</string>
+    <string name="app_tagline">पुस्तकें, ऑडियो और मुक्त अभिलेखागार</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">होम</string>
+    <string name="nav_explore">एक्सप्लोर</string>
+    <string name="nav_books">किताबें</string>
+    <string name="nav_audio">ऑडियो</string>
+    <string name="nav_video">वीडियो</string>
+    <string name="nav_images">छवियाँ</string>
+    <string name="nav_search">खोजें</string>
+    <string name="nav_saved">सहेजे गए</string>
+    <string name="nav_bookmarks">बुकमार्क</string>
+    <string name="nav_downloads">डाउनलोड</string>
+    <string name="nav_tools">टूल्स</string>
+    <string name="nav_settings">सेटिंग्स</string>
+
+    <!-- Drawer -->
+    <string name="drawer_browse_by_media">मीडिया के अनुसार ब्राउज़ करें</string>
+    <string name="drawer_curated_vaults">विशेष संग्रह</string>
+    <string name="drawer_tools_preferences">टूल्स और प्राथमिकताएँ</string>
+    <string name="drawer_open_phone_pdf">फ़ोन की PDF खोलें</string>
+    <string name="drawer_appearance">थीम</string>
+    <string name="drawer_language">भाषा</string>
+    <string name="drawer_media_books">पुस्तकें और पाठ</string>
+    <string name="drawer_media_audio">ऑडियोबुक और ऑडियो</string>
+    <string name="drawer_media_video">क्लासिक फ़िल्में</string>
+    <string name="drawer_media_images">ऐतिहासिक तस्वीरें</string>
+    <string name="drawer_media_software">ऐप्स</string>
+    <string name="drawer_media_bangla">बांग्ला पुस्तकालय</string>
+
+    <!-- Home -->
+    <string name="home_search_placeholder">पुस्तकें, ऑडियो, फ़िल्में खोजें…</string>
+    <string name="home_popular_topics">लोकप्रिय विषय</string>
+    <string name="home_popular_topics_sub">सीधे लोकप्रिय विषयों पर जाएँ</string>
+    <string name="home_curated_collections">चयनित संग्रह</string>
+    <string name="home_curated_collections_sub">विश्व के प्रमुख मुक्त संग्रह</string>
+    <string name="home_featured_title">प्रमुख रत्न</string>
+    <string name="home_featured_sub">मुक्त अभिलेखागार से विशेष चयन</string>
+    <string name="home_recently_viewed">हाल ही में देखे गए</string>
+    <string name="home_recently_viewed_sub">जहाँ छोड़ा था वहीं से जारी रखें</string>
+    <string name="home_popular_title">सबसे लोकप्रिय सामग्री</string>
+    <string name="home_popular_sub">सर्वाधिक डाउनलोड की गई पुस्तकें और मीडिया</string>
+    <string name="home_recent_title">हाल ही में जोड़े गए</string>
+    <string name="home_recent_sub">नए डिजिटल संग्रह</string>
+    <string name="home_see_all">सभी देखें</string>
+    <string name="home_continue_reading">पढ़ना जारी रखें</string>
+    <string name="home_continue_listening">सुनना जारी रखें</string>
+    <string name="home_now_playing_audio">अभी चल रहा ऑडियो</string>
+    <string name="home_resume">जारी रखें</string>
+    <string name="home_discovering">अभिलेखागार संग्रह लोड हो रहे हैं…</string>
+    <string name="home_shortcut_pdf">फ़ोन PDF</string>
+    <string name="home_shortcut_bangla">बांग्ला</string>
+
+    <!-- Search -->
+    <string name="search_hint">इंटरनेट आर्काइव में खोजें…</string>
+    <string name="search_results_count">%1$d परिणाम मिले</string>
+    <string name="no_results">आपकी खोज के लिए कोई परिणाम नहीं मिला।</string>
+
+    <!-- Saved Library -->
+    <string name="saved_title">सहेजा गया पुस्तकालय</string>
+    <string name="saved_filter_hint">सहेजे गए आइटम फ़िल्टर करें…</string>
+    <string name="saved_empty_title">आपका पुस्तकालय खाली है</string>
+    <string name="saved_empty_subtitle">अपनी निजी LibraVault शेल्फ़ बनाने के लिए पुस्तकें, ऑडियोबुक और फ़िल्में सहेजें।</string>
+    <string name="saved_explore_archive">अभिलेखागार देखें</string>
+    <string name="saved_new_shelf">नई शेल्फ़</string>
+    <string name="saved_create_shelf">कस्टम शेल्फ़ बनाएँ</string>
+    <string name="saved_move_to_shelf">शेल्फ़ में ले जाएँ</string>
+    <string name="saved_sort_recent">हाल के</string>
+    <string name="saved_sort_az">A–Z</string>
+    <string name="saved_curated_count">%1$d सहेजे गए आइटम</string>
+
+    <!-- Downloads -->
+    <string name="downloads_title">डाउनलोड</string>
+    <string name="downloads_subtitle">ऑफ़लाइन पुस्तकें, ऑडियो और मीडिया</string>
+    <string name="no_downloads">अभी तक कोई फ़ाइल डाउनलोड नहीं हुई है।</string>
+    <string name="no_bookmarks">आपने अभी तक कुछ बुकमार्क नहीं किया है।</string>
+    <string name="no_history">अभी तक हाल में देखे गए कोई आइटम नहीं हैं।</string>
+    <string name="offline_message">आप ऑफ़लाइन हैं। उपलब्ध होने पर कैश सामग्री दिखाई जा रही है।</string>
+    <string name="error_generic">कुछ गलत हो गया। कृपया इंटरनेट कनेक्शन जांचें।</string>
+
+    <!-- Tools -->
+    <string name="tools_title">स्टूडियो टूल्स</string>
+    <string name="tools_subtitle">रीडिंग डेस्क, लक्ष्य ट्रैकर और नोट्स</string>
+    <string name="tools_pages_read">पढ़े गए पृष्ठ</string>
+    <string name="tools_offline">ऑफ़लाइन</string>
+    <string name="tools_open_pdf_title">फ़ोन की PDF खोलें</string>
+    <string name="tools_open_pdf_sub">कोई भी लोकल फ़ाइल पढ़ें</string>
+    <string name="tools_classics_title">क्लासिक पुस्तकें</string>
+    <string name="tools_classics_sub">गुटेनबर्ग और बांग्ला</string>
+    <string name="tools_reading_shelf">रीडिंग शेल्फ़</string>
+    <string name="tools_daily_goal">दैनिक पठन लक्ष्य</string>
+    <string name="tools_goal_completed">आज का लक्ष्य पूरा हुआ!</string>
+    <string name="tools_goal_left">आज %1$d मिनट शेष</string>
+    <string name="tools_pages_today">आज के पृष्ठ</string>
+    <string name="tools_last_7_days">पिछले 7 दिन</string>
+    <string name="tools_weekly_rhythm">साप्ताहिक पठन लय</string>
+    <string name="tools_goal_label">लक्ष्य:</string>
+
+    <!-- Settings -->
+    <string name="settings_title">सेटिंग्स</string>
+    <string name="settings_language">भाषा</string>
+    <string name="settings_language_desc">ऐप के लिए अपनी पसंदीदा भाषा चुनें</string>
+    <string name="settings_language_system">सिस्टम डिफ़ॉल्ट</string>
+    <string name="settings_appearance">दिखावट</string>
+    <string name="settings_theme">थीम</string>
+    <string name="settings_theme_system">सिस्टम</string>
+    <string name="settings_theme_light">लाइट</string>
+    <string name="settings_theme_dark">डार्क</string>
+    <string name="settings_display_prefs">डिस्प्ले और प्राथमिकताएँ</string>
+    <string name="settings_fullscreen_title">स्टेटस बार छुपाएँ (फ़ुलस्क्रीन)</string>
+    <string name="settings_fullscreen_desc">ब्राउज़िंग के दौरान सिस्टम स्टेटस और नेविगेशन बार छुपाएँ</string>
+    <string name="settings_wifi_only_title">केवल Wi-Fi पर डाउनलोड करें</string>
+    <string name="settings_wifi_only_desc">मोबाइल डेटा पर बड़े डाउनलोड रोकें</string>
+    <string name="settings_autoplay_title">मीडिया ऑटो-प्ले</string>
+    <string name="settings_autoplay_desc">प्लेयर खुलते ही स्ट्रीमिंग अपने आप शुरू हो</string>
+    <string name="settings_storage_cache">स्टोरेज और कैश</string>
+    <string name="settings_clear_cache_title">ऑफ़लाइन और PDF कैश साफ़ करें</string>
+    <string name="settings_clear_history_title">खोज और देखने का इतिहास साफ़ करें</string>
+    <string name="settings_clear_btn">साफ़ करें</string>
+    <string name="settings_about_title">LibraVault के बारे में</string>
+    <string name="settings_privacy_legal">गोपनीयता, विज्ञापन और कानूनी</string>
+
+    <!-- Existing Common Keys -->
+    <string name="featured_title">प्रमुख आइटम</string>
+    <string name="categories_title">श्रेणियाँ देखें</string>
+    <string name="popular_title">लोकप्रिय आइटम</string>
+    <string name="recent_title">हाल ही में जोड़े गए</string>
+    <string name="recently_viewed_title">हाल ही में देखे गए</string>
+    <string name="btn_read">पढ़ें / खोलें</string>
+    <string name="btn_play">चलाएँ</string>
+    <string name="btn_download">डाउनलोड</string>
+    <string name="btn_bookmark">बुकमार्क</string>
+    <string name="btn_share">शेयर</string>
+    <string name="files_title">उपलब्ध फ़ाइलें</string>
+    <string name="details_title">विवरण</string>
+
+    <!-- Dedicated Media Hubs -->
+    <string name="home_media_hubs_title">मीडिया हब</string>
+    <string name="home_media_hubs_sub">प्रत्येक फ़ॉर्मेट को अलग स्क्रीन में ब्राउज़ करें</string>
+    <string name="hub_books_title">पुस्तकें और पाठ</string>
+    <string name="hub_books_sub">निःशुल्क ई-बुक्स, PDF, क्लासिक्स और साहित्य</string>
+    <string name="hub_audio_title">ऑडियो और ऑडियोबुक</string>
+    <string name="hub_audio_sub">ऑडियोबुक, विंटेज रेडियो, संगीत और वार्ताएँ</string>
+    <string name="hub_video_title">फ़िल्में और वीडियो</string>
+    <string name="hub_video_sub">क्लासिक सिनेमा, डॉक्यूमेंट्री और एनीमेशन</string>
+    <string name="hub_images_title">तस्वीरें और कला</string>
+    <string name="hub_images_sub">संग्रहालय गैलरी, ऐतिहासिक तस्वीरें और मानचित्र</string>
+    <string name="hub_software_title">ऐप्स</string>
+    <string name="hub_software_sub">एंड्रॉइड APK और ओपन-सोर्स मोबाइल ऐप्स</string>
+    <string name="hub_only_badge">केवल %1$s</string>
+    <string name="hub_search_in">%1$s में खोजें…</string>
+    <string name="hub_sort_popular">सर्वाधिक डाउनलोड</string>
+    <string name="hub_sort_recent">हाल ही में जोड़े गए</string>
+    <string name="hub_sort_newest">नवीनतम</string>
+    <string name="hub_topic_all">सभी</string>
+    <string name="hub_loading">%1$s लोड हो रहा है…</string>
+    <string name="hub_empty_title">कोई आइटम नहीं मिला</string>
+    <string name="hub_empty_sub">%1$s में कोई अन्य विषय या शब्द खोजें।</string>
+    <string name="hub_reset_filters">फ़िल्टर रीसेट</string>
+    <string name="hub_load_more">और लोड करें</string>
+    <string name="hub_items_loaded">%1$d आइटम</string>
+</resources>

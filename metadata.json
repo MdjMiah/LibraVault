@@ -1,0 +1,6 @@
+{
+  "name": "LibraVault",
+  "description": "Books, Audio & Open Archives — read, listen, explore, and download public digital books, documents, audiobooks, and classic media.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

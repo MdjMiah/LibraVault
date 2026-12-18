@@ -1,0 +1,164 @@
+<resources>
+    <string name="app_name">LibraVault</string>
+    <string name="app_tagline">বই, অডিও ও মুক্ত আর্কাইভ</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">হোম</string>
+    <string name="nav_explore">এক্সপ্লোর</string>
+    <string name="nav_books">বই</string>
+    <string name="nav_audio">অডিও</string>
+    <string name="nav_video">ভিডিও</string>
+    <string name="nav_images">ছবি</string>
+    <string name="nav_search">অনুসন্ধান</string>
+    <string name="nav_saved">সংরক্ষিত</string>
+    <string name="nav_bookmarks">বুকমার্ক</string>
+    <string name="nav_downloads">ডাউনলোড</string>
+    <string name="nav_tools">টুলস</string>
+    <string name="nav_settings">সেটিংস</string>
+
+    <!-- Drawer -->
+    <string name="drawer_browse_by_media">মিডিয়া অনুযায়ী ব্রাউজ করুন</string>
+    <string name="drawer_curated_vaults">বিশেষ সংগ্রহশালা</string>
+    <string name="drawer_tools_preferences">টুলস ও পছন্দসমূহ</string>
+    <string name="drawer_open_phone_pdf">ফোনের পিডিএফ খুলুন</string>
+    <string name="drawer_appearance">থিম</string>
+    <string name="drawer_language">ভাষা</string>
+    <string name="drawer_media_books">বই ও পাঠ্য</string>
+    <string name="drawer_media_audio">অডিওবুক ও অডিও</string>
+    <string name="drawer_media_video">ক্লাসিক চলচ্চিত্র</string>
+    <string name="drawer_media_images">ঐতিহাসিক ছবি</string>
+    <string name="drawer_media_software">অ্যাপস</string>
+    <string name="drawer_media_bangla">বাংলা লাইব্রেরি</string>
+
+    <!-- Home -->
+    <string name="home_search_placeholder">বই, অডিওবুক, চলচ্চিত্র খুঁজুন…</string>
+    <string name="home_popular_topics">জনপ্রিয় বিষয়</string>
+    <string name="home_popular_topics_sub">সরাসরি পছন্দের বিষয়ে চলে যান</string>
+    <string name="home_curated_collections">নির্বাচিত সংগ্রহশালা</string>
+    <string name="home_curated_collections_sub">বিশ্বের সেরা উন্মুক্ত সংগ্রহ</string>
+    <string name="home_featured_title">সেরা রত্নভাণ্ডার</string>
+    <string name="home_featured_sub">উন্মুক্ত আর্কাইভ থেকে নির্বাচিত সেরা বই ও অডিও</string>
+    <string name="home_recently_viewed">সম্প্রতি দেখা</string>
+    <string name="home_recently_viewed_sub">যেখান থেকে থেমেছিলেন সেখান থেকে শুরু করুন</string>
+    <string name="home_popular_title">আর্কাইভের জনপ্রিয় আইটেম</string>
+    <string name="home_popular_sub">সবচেয়ে বেশি ডাউনলোড হওয়া বই ও মিডিয়া</string>
+    <string name="home_recent_title">নতুন যুক্ত হয়েছে</string>
+    <string name="home_recent_sub">সাম্প্রতিক ডিজিটাল সংগ্রহ</string>
+    <string name="home_see_all">সব দেখুন</string>
+    <string name="home_continue_reading">পড়া চালিয়ে যান</string>
+    <string name="home_continue_listening">শোনা চালিয়ে যান</string>
+    <string name="home_now_playing_audio">এখন চলছে অডিও</string>
+    <string name="home_resume">চালু করুন</string>
+    <string name="home_discovering">আর্কাইভ সংগ্রহ লোড হচ্ছে…</string>
+    <string name="home_shortcut_pdf">ফোন পিডিএফ</string>
+    <string name="home_shortcut_bangla">বাংলা বই</string>
+
+    <!-- Search -->
+    <string name="search_hint">ইন্টারনেট আর্কাইভে খুঁজুন…</string>
+    <string name="search_results_count">%1$dটি ফলাফল পাওয়া গেছে</string>
+    <string name="no_results">আপনার অনুসন্ধানের জন্য কোনো ফলাফল পাওয়া যায়নি।</string>
+
+    <!-- Saved Library -->
+    <string name="saved_title">সংরক্ষিত লাইব্রেরি</string>
+    <string name="saved_filter_hint">সংরক্ষিত আইটেম খুঁজুন…</string>
+    <string name="saved_empty_title">আপনার লাইব্রেরি ফাঁকা</string>
+    <string name="saved_empty_subtitle">পছন্দের বই, অডিওবুক ও চলচ্চিত্র সেভ করে নিজের শেল্ফে গুছিয়ে রাখুন।</string>
+    <string name="saved_explore_archive">আর্কাইভ ঘুরে দেখুন</string>
+    <string name="saved_new_shelf">নতুন শেল্ফ</string>
+    <string name="saved_create_shelf">কাস্টম শেল্ফ তৈরি করুন</string>
+    <string name="saved_move_to_shelf">শেল্ফে সরান</string>
+    <string name="saved_sort_recent">সাম্প্রতিক</string>
+    <string name="saved_sort_az">নামানুসারে</string>
+    <string name="saved_curated_count">%1$dটি সংরক্ষিত আইটেম</string>
+
+    <!-- Downloads -->
+    <string name="downloads_title">ডাউনলোড</string>
+    <string name="downloads_subtitle">অফলাইন বই, অডিও ও মিডিয়া</string>
+    <string name="no_downloads">এখনো কোনো ফাইল ডাউনলোড করা হয়নি।</string>
+    <string name="no_bookmarks">এখনো কিছু বুকমার্ক করা হয়নি।</string>
+    <string name="no_history">সম্প্রতি দেখা কোনো আইটেম নেই।</string>
+    <string name="offline_message">আপনি অফলাইনে আছেন। ক্যাশ করা কন্টেন্ট দেখানো হচ্ছে।</string>
+    <string name="error_generic">কিছু একটা সমস্যা হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</string>
+
+    <!-- Tools -->
+    <string name="tools_title">স্টুডিও টুলস</string>
+    <string name="tools_subtitle">রিডিং ডেস্ক, গোল ট্র্যাকার ও নোটস</string>
+    <string name="tools_pages_read">পঠিত পৃষ্ঠা</string>
+    <string name="tools_offline">অফলাইন</string>
+    <string name="tools_open_pdf_title">ফোন পিডিএফ খুলুন</string>
+    <string name="tools_open_pdf_sub">যেকোনো লোকাল ফাইল পড়ুন</string>
+    <string name="tools_classics_title">ক্লাসিক বই</string>
+    <string name="tools_classics_sub">গুটেনবার্গ ও বাংলা</string>
+    <string name="tools_reading_shelf">রিডিং শেল্ফ</string>
+    <string name="tools_daily_goal">দৈনিক পড়ার লক্ষ্য</string>
+    <string name="tools_goal_completed">আজকের লক্ষ্য পূর্ণ হয়েছে!</string>
+    <string name="tools_goal_left">আজ আরও %1$d মিনিট বাকি</string>
+    <string name="tools_pages_today">আজকের পৃষ্ঠা</string>
+    <string name="tools_last_7_days">গত ৭ দিন</string>
+    <string name="tools_weekly_rhythm">সাপ্তাহিক পড়ার ধারা</string>
+    <string name="tools_goal_label">লক্ষ্য:</string>
+
+    <!-- Settings -->
+    <string name="settings_title">সেটিংস</string>
+    <string name="settings_language">ভাষা</string>
+    <string name="settings_language_desc">অ্যাপের জন্য আপনার পছন্দের ভাষা নির্বাচন করুন</string>
+    <string name="settings_language_system">সিস্টেম ডিফল্ট</string>
+    <string name="settings_appearance">অ্যাপিয়ারেন্স</string>
+    <string name="settings_theme">থিম</string>
+    <string name="settings_theme_system">সিস্টেম</string>
+    <string name="settings_theme_light">লাইট</string>
+    <string name="settings_theme_dark">ডার্ক</string>
+    <string name="settings_display_prefs">ডিসপ্লে ও পছন্দসমূহ</string>
+    <string name="settings_fullscreen_title">স্ট্যাটাস বার লুকান (ফুলস্ক্রিন)</string>
+    <string name="settings_fullscreen_desc">ব্রাউজ করার সময় স্ট্যাটাস ও নেভিগেশন বার হাইড করে রাখুন</string>
+    <string name="settings_wifi_only_title">শুধুমাত্র ওয়াই-ফাইতে ডাউনলোড</string>
+    <string name="settings_wifi_only_desc">মোবাইল ডেটায় বড় ফাইল ডাউনলোড বন্ধ রাখুন</string>
+    <string name="settings_autoplay_title">অটো-প্লে মিডিয়া</string>
+    <string name="settings_autoplay_desc">প্লেয়ার খুললেই অডিও/ভিডিও স্বয়ংক্রিয়ভাবে চালু হবে</string>
+    <string name="settings_storage_cache">স্টোরেজ ও ক্যাশ</string>
+    <string name="settings_clear_cache_title">অফলাইন ও পিডিএফ ক্যাশ মুছুন</string>
+    <string name="settings_clear_history_title">সার্চ ও দেখার ইতিহাস মুছুন</string>
+    <string name="settings_clear_btn">মুছুন</string>
+    <string name="settings_about_title">LibraVault সম্পর্কে</string>
+    <string name="settings_privacy_legal">প্রাইভেসি, বিজ্ঞাপন ও নীতিমালা</string>
+
+    <!-- Existing Common Keys -->
+    <string name="featured_title">নির্বাচিত আর্কাইভ আইটেম</string>
+    <string name="categories_title">ক্যাটাগরি দেখুন</string>
+    <string name="popular_title">জনপ্রিয় আইটেম</string>
+    <string name="recent_title">সাম্প্রতিক যুক্ত</string>
+    <string name="recently_viewed_title">সম্প্রতি দেখা</string>
+    <string name="btn_read">পড়ুন / খুলুন</string>
+    <string name="btn_play">চালান</string>
+    <string name="btn_download">ডাউনলোড</string>
+    <string name="btn_bookmark">বুকমার্ক</string>
+    <string name="btn_share">শেয়ার</string>
+    <string name="files_title">উপলব্ধ ফাইলসমূহ</string>
+    <string name="details_title">বিস্তারিত তথ্য</string>
+
+    <!-- Dedicated Media Hubs -->
+    <string name="home_media_hubs_title">আলাদা মিডিয়া হাব</string>
+    <string name="home_media_hubs_sub">প্রতিটি ফরম্যাটের জন্য সম্পূর্ণ আলাদা স্ক্রিন</string>
+    <string name="hub_books_title">বই ও পাঠ্য</string>
+    <string name="hub_books_sub">ফ্রি ইবুক, পিডিএফ, ক্লাসিক ও সাহিত্য</string>
+    <string name="hub_audio_title">অডিও ও অডিওবুক</string>
+    <string name="hub_audio_sub">অডিওবুক, রেডিও, সংগীত ও বক্তৃতা</string>
+    <string name="hub_video_title">চলচ্চিত্র ও ভিডিও</string>
+    <string name="hub_video_sub">ক্লাসিক সিনেমা, ডকুমেন্টারি ও অ্যানিমেশন</string>
+    <string name="hub_images_title">ছবি ও শিল্পকলা</string>
+    <string name="hub_images_sub">জাদুঘর গ্যালারি, ঐতিহাসিক ছবি ও মানচিত্র</string>
+    <string name="hub_software_title">অ্যাপস</string>
+    <string name="hub_software_sub">অ্যান্ড্রয়েড APK এবং ওপেন-সোর্স মোবাইল অ্যাপস</string>
+    <string name="hub_only_badge">শুধুমাত্র %1$s</string>
+    <string name="hub_search_in">%1$s-এ খুঁজুন…</string>
+    <string name="hub_sort_popular">সবচেয়ে জনপ্রিয়</string>
+    <string name="hub_sort_recent">নতুন যুক্ত</string>
+    <string name="hub_sort_newest">সর্বশেষ তারিখ</string>
+    <string name="hub_topic_all">সবগুলো</string>
+    <string name="hub_loading">%1$s লোড হচ্ছে…</string>
+    <string name="hub_empty_title">কোনো আইটেম পাওয়া যায়নি</string>
+    <string name="hub_empty_sub">%1$s-এ অন্য কোনো বিষয় বা শব্দ দিয়ে খুঁজুন।</string>
+    <string name="hub_reset_filters">ফিল্টার রিসেট</string>
+    <string name="hub_load_more">আরও দেখুন</string>
+    <string name="hub_items_loaded">%1$dটি আইটেম</string>
+</resources>
