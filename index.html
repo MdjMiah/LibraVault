@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A0D14" id="meta-theme-color" />
+  <title>LibraVault — Open Books, Audiobooks, Cinema &amp; Visual Archives</title>
+  <meta name="description" content="Explore millions of public domain books, classic audiobooks, cinema films, and high-resolution historical images streamed directly from the Internet Archive. 100% free, zero tracking." />
+  <link rel="canonical" href="https://libravault.pages.dev/" id="canonical-link" />
+
+  <!-- Open Graph & Social Cards -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="LibraVault" />
+  <meta property="og:title" content="LibraVault — Open Books, Audiobooks, Cinema & Visual Archives" />
+  <meta property="og:description" content="Explore millions of public domain books, audiobooks, films, and historical visual archives directly in your browser." />
+  <meta property="og:image" content="https://archive.org/services/img/librivoxaudio" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- PWA Manifest & SVG Favicon -->
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FFDF9B'/%3E%3Cstop offset='50%25' stop-color='%23F5B749'/%3E%3Cstop offset='100%25' stop-color='%23C78316'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230A0D14'/%3E%3Crect x='3' y='3' width='58' height='58' rx='13' fill='none' stroke='url(%23g)' stroke-width='2.5'/%3E%3Cpath d='M20 18h10v22h14v7H20V18z' fill='url(%23g)'/%3E%3Ccircle cx='43' cy='23' r='4.5' fill='%2372B8FF'/%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Cinzel, Fraunces, Outfit, Plus Jakarta Sans, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700;9..144,800&family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Theme Pre-paint Script (prevents light/dark flash) -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('libravault_theme_mode') || 'dark';
+        var resolved = saved === 'system'
+          ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+          : saved;
+        document.documentElement.setAttribute('data-theme', resolved);
+        var meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', resolved === 'light' ? '#F5EFE3' : '#0A0D14');
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/players.css" />
+
+  <!-- Dynamic JSON-LD Container -->
+  <script type="application/ld+json" id="ld-json-root">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "LibraVault",
+      "description": "Open Public Archives — Books, Audiobooks, Cinema & High-Resolution Visual Collections",
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": "/search?q={search_term_string}",
+        "query-input": "required name=search_term_string"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Desktop Collapsible Left Navigation Rail / Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary navigation"></aside>
+
+    <!-- Main Workspace Column -->
+    <div class="main-column">
+      <!-- Top Frosted Sticky Header -->
+      <header id="topbar" class="topbar"></header>
+
+      <!-- Route Content Viewport -->
+      <main id="page-root" class="page-root" tabindex="-1"></main>
+
+      <!-- Shared Luxury 4-Column Footer -->
+      <footer id="site-footer" class="site-footer"></footer>
+    </div>
+
+    <!-- Mobile Frosted Floating 5-Tab Bottom Navigation -->
+    <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation"></nav>
+  </div>
+
+  <!-- Global Persistent Audio Mini-Player & Hidden Native Audio Engine -->
+  <div id="mini-audio-bar" class="mini-audio-bar hidden" role="region" aria-label="Now playing audio"></div>
+  <audio id="global-audio-el" preload="metadata" crossorigin="anonymous"></audio>
+
+  <!-- Modal & Toast Overlays -->
+  <div id="modal-root" class="modal-root hidden" aria-hidden="true"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <!-- App Bootstrap (ES Modules — Zero Build Required) -->
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
