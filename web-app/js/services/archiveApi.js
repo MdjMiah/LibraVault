@@ -3,8 +3,8 @@
  * Includes in-memory + sessionStorage 10-minute TTL caching,
  * Solr clause sanitization, and 4-tier related video discovery.
  */
-import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261218q';
-import { groupArchiveFiles } from '../utils/fileGrouper.js?v=20261218q';
+import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261218r';
+import { groupArchiveFiles } from '../utils/fileGrouper.js?v=20261218r';
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const memCache = new Map();
@@ -13,7 +13,7 @@ const inflight = new Map(); // dedupe concurrent identical requests
 const SEARCH_FIELDS = [
   'identifier', 'title', 'creator', 'mediatype', 'description',
   'date', 'year', 'downloads', 'avg_rating', 'num_reviews',
-  'subject', 'collection', 'language', 'runtime'
+  'subject', 'collection', 'language', 'runtime', 'licenseurl'
 ];
 
 export function sanitizeSolrClause(input) {
@@ -90,6 +90,7 @@ export function normalizeDoc(doc) {
     collections: normalizeArray(doc.collection),
     language: normalizeField(doc.language, ''),
     runtime: normalizeField(doc.runtime, ''),
+    licenseUrl: normalizeField(doc.licenseurl, ''),
     thumbnail: getThumbnailUrl(identifier)
   };
 }
@@ -101,6 +102,7 @@ export async function searchArchive({
   rows = 20,
   page = 1,
   language = '',
+  license = '',
   yearFrom = '',
   yearTo = ''
 } = {}) {
@@ -113,6 +115,11 @@ export async function searchArchive({
   }
   if (language) {
     clauses.push(`language:("${sanitizeSolrClause(language)}")`);
+  }
+  if (license === 'cc') {
+    clauses.push('licenseurl:(*creativecommons*)');
+  } else if (license === 'pd') {
+    clauses.push('licenseurl:(*publicdomain*)');
   }
   if (yearFrom || yearTo) {
     const from = yearFrom || '1500';

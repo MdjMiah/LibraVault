@@ -9,9 +9,10 @@ import {
   getCoverPalette,
   mediaTypeMeta,
   buildCitations,
+  licenseLabel,
   icon
-} from '../utils/format.js?v=20261218q';
-import { APP_VERSION } from '../data/updates.js?v=20261218q';
+} from '../utils/format.js?v=20261218r';
+import { APP_VERSION } from '../data/updates.js?v=20261218r';
 
 export function showToast(message) {
   const root = document.getElementById('toast-root');
@@ -52,6 +53,7 @@ export function getItemRoute(item) {
 
 export function renderMediaCard(item, { forceDetails = false } = {}) {
   const meta = mediaTypeMeta(item.mediatype);
+  const lic = licenseLabel(item.licenseUrl);
   const href = forceDetails ? `/item/${encodeURIComponent(item.identifier)}` : getItemRoute(item);
   const thumb = item.thumbnail || `https://archive.org/services/img/${encodeURIComponent(item.identifier)}`;
 
@@ -79,6 +81,7 @@ export function renderMediaCard(item, { forceDetails = false } = {}) {
           <span>${escapeHtml(item.year || 'Archive')}</span>
           ${item.downloads ? `<span>${formatCount(item.downloads)} views</span>` : ''}
         </div>
+        ${lic ? `<span class="license-badge is-${lic.kind}" title="License: ${escapeHtml(lic.text)}">${escapeHtml(lic.text)}</span>` : ''}
       </div>
     </a>
   `;

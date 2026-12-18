@@ -1131,3 +1131,11 @@
   .section-head:has(> .section-more) { flex-wrap: nowrap; }
   .section-head:has(> .section-more) > div { flex: 1 1 0; min-width: 0; }
 }
+
+/* License badge (CC / Public Domain) — theme-safe tints */
+.license-badge{display:inline-flex;align-items:center;gap:4px;margin-top:7px;padding:3px 9px;border-radius:999px;font-size:.68rem;font-weight:800;letter-spacing:.02em;line-height:1.5}
+.license-badge.is-cc{background:rgba(15,148,110,.14);color:#0d8a68;border:1px solid rgba(15,148,110,.45)}
+.license-badge.is-pd{background:rgba(59,110,190,.14);color:#3b6ebe;border:1px solid rgba(59,110,190,.45)}
+html[data-theme="dark"] .license-badge.is-cc{color:#3fd9ae}
+html[data-theme="dark"] .license-badge.is-pd{color:#8db4f2}
+a.license-badge{text-decoration:none}

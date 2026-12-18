@@ -166,6 +166,19 @@ export function buildCitations(item) {
   };
 }
 
+
+/** Human label for an archive.org licenseurl; null when unknown/absent. */
+export function licenseLabel(url) {
+  const u = String(url || '').toLowerCase();
+  if (!u) return null;
+  if (u.includes('publicdomain/zero')) return { text: 'CC0', kind: 'pd' };
+  if (u.includes('publicdomain/mark') || u.includes('licenses/publicdomain')) return { text: 'Public Domain', kind: 'pd' };
+  const m = u.match(/licenses\/([a-z-]+)\/([0-9.]+)/);
+  if (m) return { text: `CC ${m[1].toUpperCase()} ${m[2]}`, kind: 'cc' };
+  if (u.includes('creativecommons')) return { text: 'Creative Commons', kind: 'cc' };
+  return null;
+}
+
 export function icon(name, size = 20) {
   const paths = {
     explore: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',

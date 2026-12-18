@@ -5,11 +5,11 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218q';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261218q';
-import { libraryStore } from '../store/libraryStore.js?v=20261218q';
-import { escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261218q';
-import { updatePageSeo } from '../utils/seo.js?v=20261218q';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218r';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261218r';
+import { libraryStore } from '../store/libraryStore.js?v=20261218r';
+import { licenseLabel, escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261218r';
+import { updatePageSeo } from '../utils/seo.js?v=20261218r';
 import {
   renderMediaCard,
   renderSkeletonCards,
@@ -17,7 +17,7 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261218q';
+} from '../components/ui.js?v=20261218r';
 
 export async function renderItemDetailsPage({ root, params, navigate }) {
   const id = params.id;
@@ -202,6 +202,7 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
         </a>
 
         <div class="pill-strip" style="padding:0">
+          ${licenseLabel(item.licenseUrl) ? `<a href="${escapeHtml(item.licenseUrl)}" target="_blank" rel="noopener noreferrer" class="license-badge is-${licenseLabel(item.licenseUrl).kind}" style="margin-top:0;min-height:32px;font-size:0.76rem" title="View license">✓ ${escapeHtml(licenseLabel(item.licenseUrl).text)}</a>` : ''}
           ${item.language ? `<span class="chip-pill" style="min-height:32px;font-size:0.76rem">Lang: ${escapeHtml(item.language)}</span>` : ''}
           ${item.runtime ? `<span class="chip-pill mono-tabular" style="min-height:32px;font-size:0.76rem">${escapeHtml(item.runtime)}</span>` : ''}
           ${item.groupedFiles.length ? `<span class="chip-pill mono-tabular" style="min-height:32px;font-size:0.76rem">${item.groupedFiles.length} grouped files</span>` : ''}

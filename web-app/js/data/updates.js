@@ -11,9 +11,20 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.7.4';
+export const APP_VERSION = '1.7.5';
 
 export const UPDATES = [
+  {
+    version: '1.7.5',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'License filter: CC & Public Domain',
+    summary: 'Search can now filter by Creative Commons or CC0/Public Domain, with license badges on cards and item pages.',
+    items: [
+      { tag: 'New', text: 'License chips right in the search panel — All, Creative Commons, CC0 & Public Domain.' },
+      { tag: 'New', text: 'License badge on result cards and item pages, linking to the actual license.' }
+    ]
+  },
   {
     version: '1.7.4',
     date: '2026-12-18',
