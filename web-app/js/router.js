@@ -12,6 +12,11 @@ export class Router {
     this.routes = [];
     this.currentCleanup = null;
     this.onRouteChange = null;
+    this.notFoundHandler = null;
+    this.scrollPositions = new Map();
+    this.entrySeq = 0;
+    this.currentEntry = 0;
+    this.started = false;
   }
 
   add(pattern, handler) {
@@ -38,14 +43,18 @@ export class Router {
     return (window.location.pathname || '/') + (window.location.search || '');
   }
 
+  setNotFound(handler) { this.notFoundHandler = handler; }
+
   navigate(path, { replace = false } = {}) {
     const cleanPath = path.startsWith('/') ? path : `/${path}`;
+    if (!replace && cleanPath === this.getCurrentPath()) return; // same page: no-op
     if (useHashMode) {
       if (replace) window.location.replace(`#${cleanPath}`);
       else window.location.hash = cleanPath;
     } else {
-      if (replace) window.history.replaceState({}, '', cleanPath);
-      else window.history.pushState({}, '', cleanPath);
+      this.scrollPositions.set(this.currentEntry, window.scrollY);
+      if (replace) window.history.replaceState({ lvEntry: this.currentEntry }, '', cleanPath);
+      else { this.currentEntry = ++this.entrySeq; window.history.pushState({ lvEntry: this.currentEntry }, '', cleanPath); }
       this.resolve();
     }
   }
@@ -56,7 +65,12 @@ export class Router {
     if (useHashMode) {
       window.addEventListener('hashchange', () => this.resolve());
     } else {
-      window.addEventListener('popstate', () => this.resolve());
+      if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+      window.addEventListener('popstate', (e) => {
+        this.scrollPositions.set(this.currentEntry, window.scrollY);
+        this.currentEntry = e.state?.lvEntry ?? 0;
+        this.resolve({ restoreScroll: true });
+      });
     }
 
     // Intercept internal links marked with data-nav
@@ -73,7 +87,7 @@ export class Router {
     this.resolve();
   }
 
-  async resolve() {
+  async resolve({ restoreScroll = false } = {}) {
     if (typeof this.currentCleanup === 'function') {
       try { this.currentCleanup(); } catch {}
       this.currentCleanup = null;
@@ -97,14 +111,16 @@ export class Router {
       }
     }
 
+    const isNotFound = !matched;
     if (!matched) {
-      matched = this.routes[0];
+      matched = this.notFoundHandler ? { handler: this.notFoundHandler } : this.routes[0];
     }
 
     const pageRoot = document.getElementById('page-root');
     if (pageRoot) {
       pageRoot.classList.remove('full-bleed');
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      const y = restoreScroll ? (this.scrollPositions.get(this.currentEntry) || 0) : 0;
+      window.scrollTo({ top: y, behavior: 'instant' });
     }
 
     if (this.onRouteChange) this.onRouteChange(pathname || '/', query);
@@ -115,11 +131,16 @@ export class Router {
         params,
         query,
         pathname: pathname || '/',
+        isNotFound,
         navigate: (p, opts) => this.navigate(p, opts)
       });
       if (typeof maybeCleanup === 'function') {
         this.currentCleanup = maybeCleanup;
       }
+      // Move keyboard/screen-reader focus to the new page (not on first load)
+      if (this.started) { pageRoot.setAttribute('tabindex', '-1'); pageRoot.focus({ preventScroll: true }); }
+      this.started = true;
+      if (restoreScroll) window.scrollTo({ top: this.scrollPositions.get(this.currentEntry) || 0, behavior: 'instant' });
     }
   }
 }

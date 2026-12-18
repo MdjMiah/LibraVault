@@ -136,7 +136,7 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
         <img
           src="${escapeHtml(item.thumbnail)}"
           alt="${escapeHtml(item.title)}"
-          style="width:100%;height:100%;object-fit:cover"
+          style="width:100%;height:100%;object-fit:cover" decoding="async" fetchpriority="high"
           data-fallback-id="${escapeHtml(item.identifier)}"
           data-fallback-title="${escapeHtml(item.title)}"
           data-fallback-creator="${escapeHtml(item.creator)}"

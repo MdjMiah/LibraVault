@@ -8,6 +8,7 @@ import { groupArchiveFiles } from '../utils/fileGrouper.js';
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const memCache = new Map();
+const inflight = new Map(); // dedupe concurrent identical requests
 
 const SEARCH_FIELDS = [
   'identifier', 'title', 'creator', 'mediatype', 'description',
@@ -135,7 +136,8 @@ export async function searchArchive({
   const cacheKey = `search_${params.toString()}`;
   const cached = readCache(cacheKey);
   if (cached) return cached;
-
+  if (inflight.has(cacheKey)) return inflight.get(cacheKey);
+  const promise = (async () => {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Archive search failed (${res.status})`);
   const json = await res.json();
@@ -147,6 +149,9 @@ export async function searchArchive({
   };
   writeCache(cacheKey, result);
   return result;
+  })().finally(() => inflight.delete(cacheKey));
+  inflight.set(cacheKey, promise);
+  return promise;
 }
 
 export async function getItemMetadata(identifier) {
@@ -156,7 +161,8 @@ export async function getItemMetadata(identifier) {
   const cacheKey = `meta_${cleanId}`;
   const cached = readCache(cacheKey);
   if (cached) return cached;
-
+  if (inflight.has(cacheKey)) return inflight.get(cacheKey);
+  const promise = (async () => {
   const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(cleanId)}`);
   if (!res.ok) throw new Error(`Could not load item metadata (${res.status})`);
   const json = await res.json();
@@ -205,6 +211,9 @@ export async function getItemMetadata(identifier) {
 
   writeCache(cacheKey, data);
   return data;
+  })().finally(() => inflight.delete(cacheKey));
+  inflight.set(cacheKey, promise);
+  return promise;
 }
 
 /**

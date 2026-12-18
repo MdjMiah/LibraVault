@@ -239,6 +239,10 @@ export function renderGlobalFooter() {
             <li><a href="/tools" data-nav>Daily Reading Goal</a></li>
             <li><a href="/tools" data-nav>Export / Import JSON Backup</a></li>
             <li><a href="/settings" data-nav>Appearance &amp; Settings</a></li>
+            <li><a href="/updates" data-nav>Version &amp; Updates</a></li>
+            <li><a href="/features" data-nav>Features &amp; Coming Soon</a></li>
+            <li><a href="/dashboard" data-nav>My Dashboard (Local Account)</a></li>
+            <li><a href="/login" data-nav>Log In / Sign Up</a></li>
           </ul>
         </div>
 

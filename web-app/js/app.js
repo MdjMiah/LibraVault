@@ -5,35 +5,55 @@
  */
 import { Router } from './router.js';
 import { libraryStore } from './store/libraryStore.js';
+import { authStore } from './store/authStore.js';
 import { audioEngine } from './components/audioEngine.js';
 import { renderGlobalFooter } from './components/ui.js';
 import { icon } from './utils/format.js';
 import { initDevicePreview } from './components/devicePreview.js?v=20261218b';
 
 import { renderExplorePage } from './pages/explorePage.js';
-import { renderHubPage } from './pages/hubPage.js';
-import { renderSearchPage } from './pages/searchPage.js';
-import { renderItemDetailsPage } from './pages/itemDetailsPage.js';
-import { renderBookReaderPage } from './pages/bookReaderPage.js';
-import { renderImageLightboxPage } from './pages/imageLightboxPage.js';
-import { renderVideoWatchPage } from './pages/videoWatchPage.js';
-import { renderAudioPlayerPage } from './pages/audioPlayerPage.js';
-import { renderCreatorPage } from './pages/creatorPage.js';
-import { renderLibraryPage, renderToolsSettingsPage } from './pages/libraryToolsPage.js';
+// Non-home pages load on demand (dynamic import) so first paint ships
+// ~110KB less JS; the router awaits handlers and keeps their cleanup.
+const lazyPage = (path, name) => async (ctx) => (await import(path))[name](ctx);
+const renderHubPage = lazyPage('./pages/hubPage.js', 'renderHubPage');
+const renderSearchPage = lazyPage('./pages/searchPage.js', 'renderSearchPage');
+const renderItemDetailsPage = lazyPage('./pages/itemDetailsPage.js', 'renderItemDetailsPage');
+const renderBookReaderPage = lazyPage('./pages/bookReaderPage.js', 'renderBookReaderPage');
+const renderImageLightboxPage = lazyPage('./pages/imageLightboxPage.js', 'renderImageLightboxPage');
+const renderVideoWatchPage = lazyPage('./pages/videoWatchPage.js', 'renderVideoWatchPage');
+const renderAudioPlayerPage = lazyPage('./pages/audioPlayerPage.js', 'renderAudioPlayerPage');
+const renderCreatorPage = lazyPage('./pages/creatorPage.js', 'renderCreatorPage');
+const renderUpdatesPage = lazyPage('./pages/updatesPage.js', 'renderUpdatesPage');
+const renderFeaturesPage = lazyPage('./pages/featuresPage.js', 'renderFeaturesPage');
+const renderLoginPage = lazyPage('./pages/authPages.js', 'renderLoginPage');
+const renderSignupPage = lazyPage('./pages/authPages.js', 'renderSignupPage');
+const renderDashboardPage = lazyPage('./pages/dashboardPage.js', 'renderDashboardPage');
+const renderAdminPage = lazyPage('./pages/dashboardPage.js', 'renderAdminPage');
+const renderLibraryPage = lazyPage('./pages/libraryToolsPage.js', 'renderLibraryPage');
+const renderToolsSettingsPage = lazyPage('./pages/libraryToolsPage.js', 'renderToolsSettingsPage');
 
 const PRIMARY_NAV = [
   { href: '/', label: 'Explore', icon: 'explore', match: (p) => p === '/' },
-  { href: '/books', label: 'Books', icon: 'books', match: (p) => p.startsWith('/books') || p.startsWith('/read/') },
+  { href: '/books', label: 'Books', icon: 'books', match: (p) => p.startsWith('/books') || p.startsWith('/book/') || p.startsWith('/read/') },
   { href: '/audio', label: 'Audio', icon: 'audio', match: (p) => p === '/audio' || p.startsWith('/audio/') },
   { href: '/video', label: 'Video', icon: 'video', match: (p) => p.startsWith('/video') || p.startsWith('/watch/') },
   { href: '/images', label: 'Images', icon: 'images', match: (p) => p.startsWith('/images') || p.startsWith('/image/') }
 ];
 
-const SECONDARY_NAV = [
+const secondaryNav = () => {
+  const user = authStore.currentUser();
+  return [
+  ...(user
+    ? [{ href: '/dashboard', label: 'My Dashboard', icon: 'users', match: (p) => p.startsWith('/dashboard') },
+       ...(user.role === 'admin' ? [{ href: '/admin', label: 'Admin Dashboard', icon: 'lock', match: (p) => p.startsWith('/admin') }] : [])]
+    : [{ href: '/login', label: 'Log In', icon: 'users', match: (p) => p.startsWith('/login') || p.startsWith('/signup') }]),
   { href: '/library', label: 'My Library', icon: 'bookmark', match: (p) => p.startsWith('/library') },
   { href: '/tools', label: 'Studio Tools', icon: 'tools', match: (p) => p.startsWith('/tools') },
-  { href: '/settings', label: 'Settings', icon: 'settings', match: (p) => p.startsWith('/settings') }
-];
+  { href: '/settings', label: 'Settings', icon: 'settings', match: (p) => p.startsWith('/settings') },
+  { href: '/updates', label: 'Version & Updates', icon: 'clock', match: (p) => p.startsWith('/updates') },
+  { href: '/features', label: 'Features', icon: 'check', match: (p) => p.startsWith('/features') }
+  ];
+};
 
 const router = new Router();
 
@@ -58,9 +78,9 @@ function renderShell(activePath = '/') {
 
       <div class="sidebar-section">
         <div class="sidebar-section-label">Open Archives</div>
-        <nav class="sidebar-nav-list">
+        <nav class="sidebar-nav-list" aria-label="Browse archives">
           ${PRIMARY_NAV.map((item) => `
-            <a href="${item.href}" class="sidebar-link ${item.match(activePath) ? 'active' : ''}" data-nav>
+            <a href="${item.href}" class="sidebar-link ${item.match(activePath) ? 'active' : ''}" ${item.match(activePath) ? 'aria-current="page"' : ''} data-nav>
               ${icon(item.icon, 20)}
               <span>${item.label}</span>
             </a>
@@ -70,9 +90,9 @@ function renderShell(activePath = '/') {
 
       <div class="sidebar-section">
         <div class="sidebar-section-label">Personal Vault</div>
-        <nav class="sidebar-nav-list">
-          ${SECONDARY_NAV.map((item) => `
-            <a href="${item.href}" class="sidebar-link ${item.match(activePath) ? 'active' : ''}" data-nav>
+        <nav class="sidebar-nav-list" aria-label="Personal vault">
+          ${secondaryNav().map((item) => `
+            <a href="${item.href}" class="sidebar-link ${item.match(activePath) ? 'active' : ''}" ${item.match(activePath) ? 'aria-current="page"' : ''} data-nav>
               ${icon(item.icon, 20)}
               <span>${item.label}</span>
               ${item.href === '/library' && st.bookmarks.length ? `<span class="nav-badge">${st.bookmarks.length}</span>` : ''}
@@ -129,6 +149,7 @@ function renderTopbar() {
     </form>
 
     <div class="topbar-actions">
+      <a href="${authStore.currentUser() ? '/dashboard' : '/login'}" class="icon-btn" title="${authStore.currentUser() ? 'My Dashboard' : 'Log In (local account)'}" aria-label="${authStore.currentUser() ? 'My Dashboard' : 'Log In'}" data-nav>${icon('users', 19)}</a>
       <a href="/library" class="icon-btn" title="My Library" aria-label="My Library" data-nav>${icon('bookmark', 19)}</a>
       <a href="/tools" class="icon-btn" title="Studio Tools & Reading Goal" aria-label="Studio Tools" data-nav>${icon('tools', 19)}</a>
       <button type="button" class="icon-btn" id="theme-toggle-btn" title="Switch Dark / Light Theme" aria-label="Toggle dark and light theme">
@@ -167,6 +188,20 @@ router.add('/creator/:name', (ctx) => renderCreatorPage(ctx));
 router.add('/library', (ctx) => renderLibraryPage(ctx));
 router.add('/tools', (ctx) => renderToolsSettingsPage({ ...ctx, mode: 'tools' }));
 router.add('/settings', (ctx) => renderToolsSettingsPage({ ...ctx, mode: 'settings' }));
+router.add('/features', (ctx) => renderFeaturesPage(ctx));
+router.add('/updates', (ctx) => renderUpdatesPage(ctx));
+router.add('/login', (ctx) => renderLoginPage(ctx));
+router.add('/signup', (ctx) => renderSignupPage(ctx));
+router.add('/dashboard', (ctx) => renderDashboardPage(ctx));
+router.add('/admin', (ctx) => renderAdminPage(ctx));
+router.setNotFound(({ root, pathname }) => {
+  document.title = 'Page not found | LibraVault';
+  root.innerHTML = `<section style="max-width:560px;margin:12vh auto;text-align:center;padding:0 20px">
+    <h1 style="font-size:2rem;margin-bottom:10px">404 — Page not found</h1>
+    <p style="opacity:.75;margin-bottom:22px">“${pathname.replace(/</g, '&lt;')}” does not exist in LibraVault. The link may be old or mistyped.</p>
+    <p><a href="/" data-nav class="btn-gold" style="padding:10px 22px;border-radius:999px;text-decoration:none">Back to Explore</a>
+    <a href="/search" data-nav style="margin-left:14px">Search the archive</a></p></section>`;
+});
 
 // Initialize application
 libraryStore.applyTheme();
@@ -183,6 +218,11 @@ libraryStore.subscribe(() => {
     const nowTheme = document.documentElement.getAttribute('data-theme') || 'dark';
     btn.innerHTML = icon(nowTheme === 'dark' ? 'sun' : 'moon', 19);
   }
+});
+
+authStore.subscribe(() => {
+  renderShell(router.getCurrentPath().split('?')[0]);
+  renderTopbar();
 });
 
 // Listen for system theme changes when user chose "System Auto"

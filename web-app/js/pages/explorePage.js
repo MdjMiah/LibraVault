@@ -200,7 +200,7 @@ export async function renderExplorePage({ root, navigate }) {
         </div>
         <div class="hero-visual">
           <a href="${getItemRoute(item)}" class="hero-cover-frame" data-nav>
-            <img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" style="width:100%;height:100%;object-fit:cover" />
+            <img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" style="width:100%;height:100%;object-fit:cover" decoding="async" fetchpriority="high" />
           </a>
         </div>
         <div class="hero-dots" aria-label="Spotlight slides">

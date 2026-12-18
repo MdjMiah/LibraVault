@@ -1,0 +1,73 @@
+/**
+ * LibraVault feature list — single source for the public /features page.
+ * To add a feature: append one object to AVAILABLE_FEATURES (when it ships)
+ * or UPCOMING_FEATURES (while planned). Move an item between lists when it
+ * launches. Fields: icon (name from utils/format.js icon set), title,
+ * desc, href (optional link to try it), tag (optional small label).
+ * Never add fake launch dates to upcoming items.
+ */
+
+export const AVAILABLE_FEATURES = [
+  { icon: 'books', title: 'Books & Texts', tag: 'Internet Archive',
+    desc: 'Browse and open millions of public-domain books and texts, streamed directly from the Internet Archive.',
+    href: '/books' },
+  { icon: 'audio', title: 'Audiobooks & Audio', tag: 'LibriVox & more',
+    desc: 'Classic audiobooks and audio collections with a full chapter-by-chapter player.',
+    href: '/audio' },
+  { icon: 'video', title: 'Cinema & Video', tag: 'Classic films',
+    desc: 'Watch classic cinema and open video collections in a YouTube-style watch page with Up Next.',
+    href: '/video' },
+  { icon: 'images', title: 'High-Res Images', tag: 'Historical collections',
+    desc: 'Explore high-resolution historical images and art in a masonry gallery with a lightbox view.',
+    href: '/images' },
+  { icon: 'books', title: 'In-Browser Book Reader', tag: '/read',
+    desc: 'Read books page by page inside LibraVault with zoom and fullscreen — no download needed.' },
+  { icon: 'play', title: 'Audio Player with Chapters', tag: 'Mini player',
+    desc: 'Chapter track list, playback speed, sleep timer, and a mini player that keeps playing while you browse.' },
+  { icon: 'search', title: 'Unified Search & Filters', tag: 'All archives',
+    desc: 'One search across books, audio, film and images, with media-type tabs and language/year/sort filters.',
+    href: '/search' },
+  { icon: 'bookmark', title: 'My Library', tag: 'Local-first',
+    desc: 'Bookmarks, Watch Later, Following and History — saved privately in your own browser, no account needed.',
+    href: '/library' },
+  { icon: 'tools', title: 'Studio Tools', tag: 'Goal • Citations • Backup',
+    desc: 'Daily reading goal with streak, quick academic citation generator, and export/import JSON backup of your library.',
+    href: '/tools' },
+  { icon: 'sun', title: 'Dark, Light & System Themes', tag: 'Obsidian • Parchment',
+    desc: 'Obsidian Dark, Parchment Light, or System Auto that follows your device setting.',
+    href: '/settings' },
+  { icon: 'explore', title: 'Installable App (PWA)', tag: 'Add to home screen',
+    desc: 'Install LibraVault on your phone like a native app, with shortcuts to Books, Audiobooks and Cinema.' },
+  { icon: 'menu', title: 'Fully Mobile Responsive', tag: 'Every screen size',
+    desc: 'Bottom tab bar on phones, icon rail on tablets, full sidebar on desktop — checked size by size from 320px up.' },
+  { icon: 'aspect', title: 'Device Preview (Desktop)', tag: 'Web only',
+    desc: 'On desktop, preview the whole app at real phone and tablet sizes from the Device button at the top.' },
+  { icon: 'share', title: 'Rich Link Previews', tag: 'Share anywhere',
+    desc: 'Share any book, audiobook or film link and it shows the real title and cover on Facebook, WhatsApp and more.' },
+  { icon: 'external', title: 'Clean Canonical URLs', tag: '/book • /audio • /watch',
+    desc: 'Every item has one clean address — /book, /audio, /watch, /image — and wrong-type links redirect to the right page.' },
+  { icon: 'lock', title: 'Zero Cost, Zero Tracking', tag: 'No account, no ads',
+    desc: 'Free forever: media streams straight from archive.org, your data stays in your browser, nothing is tracked.' },
+  { icon: 'clock', title: 'Version & Updates Page', tag: 'Public changelog',
+    desc: 'See exactly what changed in every version, in a public timeline anyone can check.',
+    href: '/updates' },
+];
+
+export const UPCOMING_FEATURES = [
+  { icon: 'search', title: 'Every Item in Google Search', tag: 'Planned',
+    desc: 'Item-level sitemap so individual books and films can be found directly through Google.' },
+  { icon: 'filter', title: 'Content Filter Option', tag: 'Planned',
+    desc: 'An optional filter to keep adult material out of the default Video and Images shelves.' },
+  { icon: 'download', title: 'Offline Downloads', tag: 'Planned',
+    desc: 'Save books and audiobooks to read and listen without internet.' },
+  { icon: 'users', title: 'Accounts & Sync', tag: 'Planned',
+    desc: 'Optional sign-in to sync bookmarks, history and progress across your devices.' },
+  { icon: 'wave', title: 'Playlists & Collections', tag: 'Planned',
+    desc: 'Build your own playlists and reading collections and share them with a link.' },
+  { icon: 'explore', title: 'Multi-Language Interface', tag: 'Planned',
+    desc: 'LibraVault interface in Bengali, Hindi and more languages.' },
+  { icon: 'aspect', title: 'Android App Release', tag: 'In development',
+    desc: 'The native Android app, bringing the same open archives to the Play Store.' },
+  { icon: 'quote', title: 'Reading Notes & Highlights', tag: 'Planned',
+    desc: 'Highlight passages and keep notes inside the book reader.' },
+];

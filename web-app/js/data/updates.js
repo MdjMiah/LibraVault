@@ -1,0 +1,95 @@
+/**
+ * LibraVault — public update history (single source of truth for /updates)
+ *
+ * HOW TO ADD A FUTURE UPDATE (one entry, nothing else to touch):
+ *   1. Copy the top object in UPDATES below and paste it above it
+ *      (newest first — the page renders in array order).
+ *   2. Bump `version` (patch = fix, minor = feature), set `date`/`time`,
+ *      write a short `title`, and list each change in `items`
+ *      ({ tag: 'New' | 'Improved' | 'Fixed', text: '...' }).
+ *   3. Update APP_VERSION to match. Done — page, footer badge and
+ *      "current version" header all read from this file.
+ */
+
+export const APP_VERSION = '1.5.0';
+
+export const UPDATES = [
+  {
+    version: '1.5.0',
+    date: '2026-12-18',
+    time: 'Night IST',
+    title: 'Features, dashboards & half the data',
+    summary: 'A public Features page, local accounts with user and admin dashboards, a smarter router/menu, and first-load JavaScript cut by about half.',
+    items: [
+      { tag: 'New', text: 'Features page — everything available now, plus clearly marked upcoming features.' },
+      { tag: 'New', text: 'Local account: sign up / log in, user dashboard with library, history and continue listening, and an admin dashboard (stored only in your browser — no server yet).' },
+      { tag: 'Improved', text: 'Router & menu: correct active tab on book pages, real 404 page, scroll restored on back/forward, keyboard focus on navigation.' },
+      { tag: 'Improved', text: 'Data saving: page code now loads only when opened — first-load JavaScript roughly halved; fewer font weights; duplicate API calls merged.' }
+    ]
+  },
+  {
+    version: '1.4.0',
+    date: '2026-12-18',
+    time: 'Evening IST',
+    title: 'Playback fixed, device preview & instant updates',
+    summary: 'Films play again for everyone, and new fixes now reach visitors immediately instead of being trapped in cache.',
+    items: [
+      { tag: 'Fixed', text: 'Video playback restored — films were blocked for every visitor; the player now streams correctly from all archive.org file servers.' },
+      { tag: 'Fixed', text: 'Audiobooks: removed the dead whole-book duplicate track that sat before chapter 1 and would not play.' },
+      { tag: 'Fixed', text: 'Studio Tools: the “System Auto” theme button is no longer clipped at the card edge.' },
+      { tag: 'Improved', text: 'Service worker is now network-first — code fixes reach your browser right away; cache is only the offline fallback.' },
+      { tag: 'New', text: 'Device Preview toolbar (desktop web): preview the whole app at real phone, tablet, laptop and desktop sizes to check every layout.' },
+      { tag: 'Improved', text: 'Cache headers tuned so HTML, JS and CSS are revalidated instead of being frozen for a year.' },
+      { tag: 'New', text: 'This Updates page — every release, organised as a public timeline.' }
+    ]
+  },
+  {
+    version: '1.3.0',
+    date: '2026-12-18',
+    time: 'Evening IST',
+    title: 'Clean, consistent URLs',
+    summary: 'Every item now has exactly one correct address, so links and search engines always land on the right page.',
+    items: [
+      { tag: 'New', text: 'Books moved to /book/:id — matching /audio/:id, /watch/:id and /image/:id. Old /item/ book links redirect automatically.' },
+      { tag: 'Improved', text: 'Canonical URL control: opening an item under the wrong type (e.g. a book under /watch/) now redirects to its real page.' },
+      { tag: 'Improved', text: 'One canonical URL per item means cleaner sharing and no duplicate pages in search results.' }
+    ]
+  },
+  {
+    version: '1.2.0',
+    date: '2026-12-18',
+    time: 'Afternoon IST',
+    title: 'Studio-quality responsive design + installable app',
+    summary: 'A full mobile-first rebuild: the app now fits every phone, tablet and desktop, and can be installed like a native app.',
+    items: [
+      { tag: 'Improved', text: 'Responsive upgrade for all sizes (320px phones to widescreen): two-row mobile topbar with full-width search, tablet icon rail, fluid shelves and grids.' },
+      { tag: 'Improved', text: 'Touch polish: 44px+ tap targets, bottom-sheet dialogs, safe-area support, no accidental zoom on iOS inputs, reduced-motion support.' },
+      { tag: 'New', text: 'PWA: install LibraVault to your home screen — app icons, shortcuts and an offline app shell (media still streams live, never cached).' },
+      { tag: 'Improved', text: 'Footer columns adapt: 2 columns on small phones, 3 columns from 480px up.' }
+    ]
+  },
+  {
+    version: '1.1.0',
+    date: '2026-12-18',
+    time: '15:47 IST',
+    title: 'Custom domain & search visibility',
+    summary: 'LibraVault moved onto its own home — ebookmela.co.in — with proper search and social sharing metadata.',
+    items: [
+      { tag: 'New', text: 'Custom domain connected: ebookmela.co.in (and www) with SSL, serving the full app.' },
+      { tag: 'Improved', text: 'SEO fix: absolute sitemap URL in robots.txt, OpenGraph and Twitter card tags, structured-data search action.' },
+      { tag: 'Improved', text: 'Rich link previews: sharing a book, audiobook or film shows its real title and cover on Facebook, WhatsApp and X.' }
+    ]
+  },
+  {
+    version: '1.0.0',
+    date: '2026-12-18',
+    time: '14:11 IST',
+    title: 'LibraVault goes live',
+    summary: 'The first public release — a zero-cost open archive of books, audiobooks, cinema and images, streaming directly from the Internet Archive.',
+    items: [
+      { tag: 'New', text: 'Deployed live on Cloudflare Pages (free tier) from the MdjMiah/LibraVault repository.' },
+      { tag: 'New', text: 'Browse and search millions of public-domain books, LibriVox audiobooks, classic films and historical images.' },
+      { tag: 'New', text: 'Built-in book reader, audio player with chapters, cinema watch page, personal library and studio tools — all in the browser, no account, no tracking.' }
+    ]
+  }
+];
