@@ -11,9 +11,20 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.6.6';
+export const APP_VERSION = '1.6.7';
 
 export const UPDATES = [
+  {
+    version: '1.6.7',
+    date: '2026-12-18',
+    time: 'Night IST',
+    title: 'Mobile player full width, controls inside',
+    summary: 'The video player now runs edge to edge on phones with every control fully visible.',
+    items: [
+      { tag: 'Improved', text: 'Mobile player is full width with no side padding or inset corners.' },
+      { tag: 'Fixed', text: 'Seek bar, time and buttons no longer clip at small widths; title overlay removed on phones.' }
+    ]
+  },
   {
     version: '1.6.6',
     date: '2026-12-18',

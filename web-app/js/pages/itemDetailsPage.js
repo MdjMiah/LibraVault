@@ -5,11 +5,11 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218k';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261218k';
-import { libraryStore } from '../store/libraryStore.js?v=20261218k';
-import { escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261218k';
-import { updatePageSeo } from '../utils/seo.js?v=20261218k';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218l';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261218l';
+import { libraryStore } from '../store/libraryStore.js?v=20261218l';
+import { escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261218l';
+import { updatePageSeo } from '../utils/seo.js?v=20261218l';
 import {
   renderMediaCard,
   renderSkeletonCards,
@@ -17,7 +17,7 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261218k';
+} from '../components/ui.js?v=20261218l';
 
 export async function renderItemDetailsPage({ root, params, navigate }) {
   const id = params.id;

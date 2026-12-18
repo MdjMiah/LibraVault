@@ -836,3 +836,49 @@
 @media (max-width: 380px) {
   .upnext-row { grid-template-columns: 108px minmax(0, 1fr); }
 }
+
+/* ==========================================================================
+   Mobile video player full-bleed fix (2026-12-18)
+   User: player must be full width edge-to-edge, no side padding/inset look,
+   and no clipped controls. Root cause of clipping: HUD fixed heights
+   (top bar + 56px center + 30px scrubber + 44px controls row) exceeded the
+   16:9 stage height at small widths. Compact HUD below totals ~136px,
+   fitting even a 320px-wide stage (180px tall) with room to spare.
+   ========================================================================== */
+@media (max-width: 767px) {
+  /* Edge-to-edge: bleed through .page-root gutter + top padding.
+     Content below the stage keeps its normal page padding. */
+  .cinema-stage {
+    width: calc(100% + (2 * var(--gutter)));
+    margin-left: calc(-1 * var(--gutter));
+    margin-top: calc(-1 * clamp(16px, 3vw, 24px));
+    border-radius: 0 !important; /* beats embed fallback inline radius */
+    border: 0;
+    box-shadow: none;
+  }
+  /* Title overlay removed on small screens (title sits right below player);
+     quality badge stays, right-aligned. */
+  .cinema-title-inline { display: none; }
+  .cinema-top-bar { padding: 8px 10px 0; justify-content: flex-end; }
+  /* Compact center controls */
+  .cinema-center-controls { gap: 14px; }
+  .cinema-ctrl-btn { width: 42px; height: 42px; }
+  .cinema-play-main { width: 52px; height: 52px; }
+  /* Compact bottom bar: seek + time + buttons fully inside stage */
+  .cinema-bottom-bar { padding: 0 10px 6px; gap: 2px; }
+  .cinema-scrubber-wrap { height: 22px; }
+  .cinema-controls-row { gap: 6px; min-height: 38px; }
+  .cinema-mini-btn { min-width: 38px; min-height: 38px; }
+  .cinema-timecode { font-size: 0.74rem; white-space: nowrap; }
+  .cinema-right-btns { gap: 2px; }
+  .player-settings-overlay { bottom: 52px; }
+  /* Audio stage: transport row must fit 320px (stage overflow is hidden) */
+  .audio-controls-row { gap: 8px; flex-wrap: nowrap; }
+  .audio-controls-row .icon-btn { min-width: 40px; min-height: 40px; width: 40px; height: 40px; }
+  .audio-controls-row .cinema-play-main { width: 52px; height: 52px; }
+}
+@media (max-width: 380px) {
+  .cinema-ctrl-btn { width: 40px; height: 40px; }
+  .cinema-play-main { width: 50px; height: 50px; }
+  .cinema-center-controls { gap: 12px; }
+}
