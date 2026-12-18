@@ -11,9 +11,20 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.8.2';
+export const APP_VERSION = '1.8.3';
 
 export const UPDATES = [
+  {
+    version: '1.8.3',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'Only necessary files per media type',
+    summary: 'Downloads are curated by media type — audiobook, chapters ZIP and best chapters for audio; PDF/EPUB for books.',
+    items: [
+      { tag: 'Improved', text: 'Files section shows curated downloads only; duplicates and technical files stay collapsed.' },
+      { tag: 'Improved', text: 'Art of War went from 31 main formats to 3 clear downloads.' }
+    ]
+  },
   {
     version: '1.8.2',
     date: '2026-12-19',
