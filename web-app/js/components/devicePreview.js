@@ -68,8 +68,11 @@ function ensureStyles() {
     #dp-head{display:flex;gap:10px;align-items:center;color:#eee;font-size:14px;margin-bottom:12px}
     #dp-head b{color:#f5c518}
     #dp-head button{background:#1c1c22;color:#eee;border:1px solid #ffffff33;border-radius:999px;padding:6px 14px;cursor:pointer}
-    #dp-frame-wrap{overflow:auto;max-width:100%;max-height:100%;border:10px solid #222;border-radius:28px;background:#000}
-    #dp-frame{border:0;display:block;background:#0d0d10}`;
+    #dp-frame-wrap{position:relative;overflow:auto;max-width:100%;max-height:calc(100dvh - 84px);min-height:0;flex:0 1 auto;border:10px solid #222;border-radius:28px;background:#000}
+    #dp-frame{border:0;display:block;background:#0d0d10}
+    #dp-status{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;color:#eee;background:#0d0d10;padding:24px;font-size:14px;line-height:1.5}
+    #dp-status[hidden]{display:none}
+    #dp-status button{background:#f5c518;color:#111;border:0;border-radius:999px;padding:9px 20px;font-weight:700;cursor:pointer}`;
   document.head.appendChild(style);
 }
 
@@ -80,17 +83,63 @@ function openPreview(d) {
   overlay.id = 'dp-overlay';
   overlay.innerHTML = `
     <div id="dp-head"><b>${d.name}</b><span id="dp-size">${w}×${h}</span>
+      <button type="button" id="dp-reload">Reload</button>
       <button type="button" id="dp-rotate">Rotate</button>
       <button type="button" id="dp-close">Close ✕</button></div>
-    <div id="dp-frame-wrap"><iframe id="dp-frame" title="Device preview" width="${w}" height="${h}"></iframe></div>`;
+    <div id="dp-frame-wrap">
+      <iframe id="dp-frame" title="Device preview" width="${w}" height="${h}"></iframe>
+      <div id="dp-status" role="status"><span>Loading preview…</span></div>
+    </div>`;
   document.body.appendChild(overlay);
   const frame = overlay.querySelector('#dp-frame');
-  frame.src = window.location.pathname + window.location.search;
+  const status = overlay.querySelector('#dp-status');
+  const applySize = () => {
+    frame.width = w; frame.height = h;
+    frame.style.width = `${w}px`; frame.style.height = `${h}px`;
+    overlay.querySelector('#dp-size').textContent = `${w}×${h}`;
+  };
+  applySize();
+
+  // Fresh shell on every open: the timestamped URL misses any stale
+  // service-worker/HTTP-cached index.html, so the frame always boots the
+  // current build. (A cached shell mixed with new modules left the frame
+  // completely black: dark app background, JS never booted, no message.)
+  let watchdog = null;
+  const loadFrame = () => {
+    status.hidden = false;
+    status.innerHTML = '<span>Loading preview…</span>';
+    const sep = window.location.search ? '&' : '?';
+    frame.src = `${window.location.pathname}${window.location.search}${sep}lv-device-preview=${Date.now()}`;
+    // Watchdog: the app shell paints dark before JS boots, so a stalled
+    // boot looks like a dead black frame. If the topbar never fills in,
+    // say so and offer a reload instead of leaving a blank frame.
+    clearInterval(watchdog);
+    const started = Date.now();
+    watchdog = setInterval(() => {
+      if (!overlay.isConnected) { clearInterval(watchdog); return; }
+      let booted = false;
+      try {
+        booted = (frame.contentDocument?.getElementById('topbar')?.childElementCount || 0) > 0;
+      } catch { /* cross-origin navigation inside frame: leave it alone */ booted = true; }
+      if (booted) {
+        clearInterval(watchdog);
+        status.hidden = true;
+      } else if (Date.now() - started > 12000) {
+        clearInterval(watchdog);
+        status.hidden = false;
+        status.innerHTML = `<span>The preview did not finish loading.<br>Your connection or a stale cache may have stalled it.</span>
+          <button type="button" id="dp-status-reload">Reload preview</button>`;
+        status.querySelector('#dp-status-reload').addEventListener('click', loadFrame);
+      }
+    }, 400);
+  };
+  loadFrame();
+
   overlay.querySelector('#dp-close').addEventListener('click', () => overlay.remove());
+  overlay.querySelector('#dp-reload').addEventListener('click', loadFrame);
   overlay.querySelector('#dp-rotate').addEventListener('click', () => {
     [w, h] = [h, w];
-    frame.width = w; frame.height = h;
-    overlay.querySelector('#dp-size').textContent = `${w}×${h}`;
+    applySize();
   });
   overlay.querySelector('#dp-close').focus();
 }

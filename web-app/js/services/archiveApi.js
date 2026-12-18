@@ -3,8 +3,8 @@
  * Includes in-memory + sessionStorage 10-minute TTL caching,
  * Solr clause sanitization, and 4-tier related video discovery.
  */
-import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261218i';
-import { groupArchiveFiles } from '../utils/fileGrouper.js?v=20261218i';
+import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261218j';
+import { groupArchiveFiles } from '../utils/fileGrouper.js?v=20261218j';
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const memCache = new Map();

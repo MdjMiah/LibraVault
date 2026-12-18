@@ -3,11 +3,11 @@
  * Debounced instant query, Media Type filter tabs, Language/Year/Sort filter drawer,
  * Recent Search pills, and rich paginated results.
  */
-import { searchArchive } from '../services/archiveApi.js?v=20261218i';
-import { libraryStore } from '../store/libraryStore.js?v=20261218i';
-import { escapeHtml, icon } from '../utils/format.js?v=20261218i';
-import { updatePageSeo } from '../utils/seo.js?v=20261218i';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks, openModal } from '../components/ui.js?v=20261218i';
+import { searchArchive } from '../services/archiveApi.js?v=20261218j';
+import { libraryStore } from '../store/libraryStore.js?v=20261218j';
+import { escapeHtml, icon } from '../utils/format.js?v=20261218j';
+import { updatePageSeo } from '../utils/seo.js?v=20261218j';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks, openModal } from '../components/ui.js?v=20261218j';
 
 const MEDIA_TABS = [
   { id: 'all', label: 'All Archives' },

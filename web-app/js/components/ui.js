@@ -10,8 +10,8 @@ import {
   mediaTypeMeta,
   buildCitations,
   icon
-} from '../utils/format.js?v=20261218i';
-import { APP_VERSION } from '../data/updates.js?v=20261218i';
+} from '../utils/format.js?v=20261218j';
+import { APP_VERSION } from '../data/updates.js?v=20261218j';
 
 export function showToast(message) {
   const root = document.getElementById('toast-root');
@@ -103,8 +103,19 @@ export function bindImageFallbacks(container) {
       const cover = div.firstElementChild;
       if (cover) img.replaceWith(cover);
     };
-    img.addEventListener('error', replaceWithProcedural, { once: true });
-    if (img.complete && img.naturalWidth === 0) replaceWithProcedural();
+    // Retry the real archive.org cover once before procedural fallback —
+    // a transient network error must not hide a cover that exists.
+    img.addEventListener('error', () => {
+      if (!img.dataset.retriedCover) {
+        img.dataset.retriedCover = '1';
+        img.src = `https://archive.org/services/img/${encodeURIComponent(img.dataset.fallbackId)}?retry=1`;
+      } else {
+        replaceWithProcedural();
+      }
+    });
+    if (img.complete && img.naturalWidth === 0 && img.currentSrc) {
+      img.dispatchEvent(new Event('error'));
+    }
   });
 }
 

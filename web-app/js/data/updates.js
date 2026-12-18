@@ -11,9 +11,21 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.6.4';
+export const APP_VERSION = '1.6.5';
 
 export const UPDATES = [
+  {
+    version: '1.6.5',
+    date: '2026-12-18',
+    time: 'Night IST',
+    title: 'Mobile book cover on top, preview fixed',
+    summary: 'Book pages stack cover-first on phones, and Device Preview can no longer sit on a black frame.',
+    items: [
+      { tag: 'Improved', text: 'Mobile book page: large cover on top, title and actions below — no more cramped side-by-side hero.' },
+      { tag: 'Fixed', text: 'Cover images retry once before falling back, so real covers are not hidden by a network hiccup.' },
+      { tag: 'Fixed', text: 'Device Preview loads the fresh build with a loading state and Reload button instead of a black frame.' }
+    ]
+  },
   {
     version: '1.6.4',
     date: '2026-12-18',
