@@ -3,11 +3,11 @@
  * There is no backend: accounts live in this browser's localStorage.
  * The UI says so plainly; never present this as server security.
  */
-import { authStore } from '../store/authStore.js';
-import { icon } from '../utils/format.js';
-import { updatePageSeo } from '../utils/seo.js';
-import { showToast } from '../components/ui.js';
-import { ACCOUNT_CSS } from './accountStyles.js';
+import { authStore } from '../store/authStore.js?v=20261218d';
+import { icon } from '../utils/format.js?v=20261218d';
+import { updatePageSeo } from '../utils/seo.js?v=20261218d';
+import { showToast } from '../components/ui.js?v=20261218d';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261218d';
 
 const LOCAL_NOTE = `
   <div class="acct-note" role="note">

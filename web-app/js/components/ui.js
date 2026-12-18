@@ -10,7 +10,7 @@ import {
   mediaTypeMeta,
   buildCitations,
   icon
-} from '../utils/format.js';
+} from '../utils/format.js?v=20261218d';
 
 export function showToast(message) {
   const root = document.getElementById('toast-root');

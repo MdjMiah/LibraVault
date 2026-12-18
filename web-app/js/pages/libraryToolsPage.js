@@ -4,11 +4,11 @@
  * - Studio Tools: Daily Reading Goal Ring & Streak, Quick Citation Builder,
  *   API Cache Manager, Zero-Cloud JSON Backup Export/Import, Theme & Auto-Play Settings.
  */
-import { libraryStore } from '../store/libraryStore.js';
-import { clearApiCache } from '../services/archiveApi.js';
-import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon } from '../utils/format.js';
-import { updatePageSeo } from '../utils/seo.js';
-import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js';
+import { libraryStore } from '../store/libraryStore.js?v=20261218d';
+import { clearApiCache } from '../services/archiveApi.js?v=20261218d';
+import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon } from '../utils/format.js?v=20261218d';
+import { updatePageSeo } from '../utils/seo.js?v=20261218d';
+import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261218d';
 
 export function renderLibraryPage({ root, query }) {
   let activeTab = query.get('tab') || 'bookmarks';
@@ -159,7 +159,7 @@ export function renderToolsSettingsPage({ root, mode = 'tools' }) {
           <div style="display:flex;flex-direction:column;gap:14px">
             <div>
               <div style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:8px">Studio Theme</div>
-              <div class="pill-strip" style="padding:0;flex-wrap:wrap;overflow:visible">
+              <div class="pill-strip" style="padding:0">
                 ${[
                   { id: 'dark', label: 'Obsidian Dark' },
                   { id: 'light', label: 'Parchment Light' },

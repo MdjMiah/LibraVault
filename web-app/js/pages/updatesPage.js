@@ -3,9 +3,9 @@
  * Public timeline (line-map) of every release. Data: js/data/updates.js —
  * append one entry there and this page updates itself.
  */
-import { UPDATES, APP_VERSION } from '../data/updates.js';
-import { escapeHtml } from '../utils/format.js';
-import { updatePageSeo } from '../utils/seo.js';
+import { UPDATES, APP_VERSION } from '../data/updates.js?v=20261218d';
+import { escapeHtml } from '../utils/format.js?v=20261218d';
+import { updatePageSeo } from '../utils/seo.js?v=20261218d';
 
 const TAG_CLASS = { New: 'is-new', Improved: 'is-improved', Fixed: 'is-fixed' };
 

@@ -3,16 +3,16 @@
  * Hero Spotlight Carousel, Continue Rail (localStorage), 4 Live Curated Shelves,
  * and Subject Collections Grid.
  */
-import { searchArchive } from '../services/archiveApi.js';
-import { libraryStore } from '../store/libraryStore.js';
-import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js';
-import { updatePageSeo } from '../utils/seo.js';
+import { searchArchive } from '../services/archiveApi.js?v=20261218d';
+import { libraryStore } from '../store/libraryStore.js?v=20261218d';
+import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261218d';
+import { updatePageSeo } from '../utils/seo.js?v=20261218d';
 import {
   renderMediaCard,
   renderSkeletonCards,
   bindImageFallbacks,
   getItemRoute
-} from '../components/ui.js';
+} from '../components/ui.js?v=20261218d';
 
 const SUBJECT_COLLECTIONS = [
   { title: 'Science Fiction', query: 'subject:"science fiction"', sub: 'Classic futures & pulp', type: 'texts' },
