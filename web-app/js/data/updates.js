@@ -11,9 +11,20 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.7.8';
+export const APP_VERSION = '1.7.9';
 
 export const UPDATES = [
+  {
+    version: '1.7.9',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'Progress handle and volume slider back',
+    summary: 'Drag the gold progress handle to any point, and control volume with a slider beside the volume icon.',
+    items: [
+      { tag: 'Fixed', text: 'Progress bar handle visible again — drag to seek, with time preview while scrubbing.' },
+      { tag: 'New', text: 'Volume slider beside the volume icon, remembered between visits.' }
+    ]
+  },
   {
     version: '1.7.8',
     date: '2026-12-19',

@@ -7,15 +7,15 @@
  * - Conditional Multi-Episode Playlist (NEVER shown for same-video quality variants!)
  * - 4-Tier Up Next Discovery + 5-Second Auto-Play Next Countdown
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218u';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218v';
 import {
   getVideoQualityLabel,
   getShortQualityTag,
   getCleanFormatLabel,
   isBrowserPlayableVideo
-} from '../utils/fileGrouper.js?v=20261218u';
-import { libraryStore } from '../store/libraryStore.js?v=20261218u';
-import { audioEngine } from '../components/audioEngine.js?v=20261218u';
+} from '../utils/fileGrouper.js?v=20261218v';
+import { libraryStore } from '../store/libraryStore.js?v=20261218v';
+import { audioEngine } from '../components/audioEngine.js?v=20261218v';
 import {
   escapeHtml,
   formatTimecode,
@@ -24,9 +24,9 @@ import {
   limitCreatorName,
   deterministicFollowerCount,
   icon
-} from '../utils/format.js?v=20261218u';
-import { updatePageSeo } from '../utils/seo.js?v=20261218u';
-import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261218u';
+} from '../utils/format.js?v=20261218v';
+import { updatePageSeo } from '../utils/seo.js?v=20261218v';
+import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261218v';
 
 const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const ASPECTS = [
@@ -188,13 +188,19 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
                     <div class="cinema-scrubber-played" id="vid-play-bar"></div>
                   </div>
                   <input type="range" id="vid-scrubber" class="cinema-scrubber-range" min="0" max="1000" value="0" aria-label="Video timeline" />
+                  <div class="cinema-seek-preview hidden" id="vid-seek-preview">00:00</div>
                 </div>
 
                 <div class="cinema-controls-row">
                   <div class="cinema-left-btns">
                     <button type="button" class="cinema-mini-btn" id="vid-play-btn" title="Play / Pause" aria-label="Play or pause">${icon('play', 19)}</button>
                     <span class="cinema-timecode" id="vid-timecode">00:00 / 00:00</span>
-                    <button type="button" class="cinema-mini-btn" id="vid-mute-btn" title="Mute / Unmute" aria-label="Toggle mute">${icon('volume', 19)}</button>
+                    <span class="cinema-volume-wrap" id="vid-volume-wrap">
+                      <button type="button" class="cinema-mini-btn" id="vid-mute-btn" title="Mute / Unmute" aria-label="Toggle mute">${icon('volume', 19)}</button>
+                      <span class="cinema-volume-pop">
+                        <input type="range" id="vid-volume" class="cinema-volume-range" min="0" max="100" value="100" aria-label="Volume" />
+                      </span>
+                    </span>
                   </div>
                   <div class="cinema-right-btns">
                     <button type="button" class="cinema-mini-btn autoplay-toggle ${autoPlayNext ? 'active' : 'is-off'}" id="vid-autoplay-btn" title="Autoplay next video: ${autoPlayNext ? 'On' : 'Off'}" aria-label="Toggle autoplay next video" aria-pressed="${autoPlayNext}">${icon('autoplay', 19)}</button>
@@ -334,6 +340,9 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
   const settingsBtn = root.querySelector('#vid-settings-btn');
   const settingsOverlay = root.querySelector('#vid-settings-overlay');
   const muteBtn = root.querySelector('#vid-mute-btn');
+  const volumeWrap = root.querySelector('#vid-volume-wrap');
+  const volumeRange = root.querySelector('#vid-volume');
+  const seekPreview = root.querySelector('#vid-seek-preview');
   const aspectBtn = root.querySelector('#vid-aspect-btn');
   const autoNextEl = root.querySelector('#autonext-overlay');
 
@@ -625,7 +634,7 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
     const dur = Number.isFinite(video.duration) ? video.duration : 0;
     const cur = video.currentTime || 0;
     timecodeEl.textContent = `${formatTimecode(cur)} / ${formatTimecode(dur)}`;
-    if (dur > 0) {
+    if (dur > 0 && !isScrubbing) {
       const pct = (cur / dur) * 100;
       playBar.style.width = `${pct}%`;
       scrubber.value = String(Math.round((cur / dur) * 1000));
@@ -696,11 +705,26 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
   root.querySelector('#vid-prev-ep')?.addEventListener('click', (e) => { e.stopPropagation(); if (episodeIdx > 0) loadEpisode(episodeIdx - 1); });
   root.querySelector('#vid-next-ep')?.addEventListener('click', (e) => { e.stopPropagation(); if (episodeIdx < groupedVideos.length - 1) loadEpisode(episodeIdx + 1); });
 
-  scrubber.addEventListener('input', () => {
+  let isScrubbing = false;
+  const seekFromScrubber = () => {
     const dur = Number.isFinite(video.duration) ? video.duration : 0;
-    if (dur > 0) video.currentTime = (Number(scrubber.value) / 1000) * dur;
-    showHud();
-  });
+    if (dur <= 0) return;
+    const t = (Number(scrubber.value) / 1000) * dur;
+    video.currentTime = t;
+    playBar.style.width = `${(Number(scrubber.value) / 10)}%`;
+    timecodeEl.textContent = `${formatTimecode(t)} / ${formatTimecode(dur)}`;
+    if (seekPreview) {
+      seekPreview.textContent = formatTimecode(t);
+      seekPreview.style.left = `${Math.min(96, Math.max(4, Number(scrubber.value) / 10))}%`;
+      seekPreview.classList.remove('hidden');
+    }
+  };
+  scrubber.addEventListener('pointerdown', (e) => { isScrubbing = true; volumeWrap?.classList.remove('open'); scrubber.setPointerCapture?.(e.pointerId); seekFromScrubber(); showHud(); });
+  scrubber.addEventListener('input', () => { seekFromScrubber(); showHud(); });
+  const endScrub = () => { isScrubbing = false; seekPreview?.classList.add('hidden'); };
+  scrubber.addEventListener('pointerup', endScrub);
+  scrubber.addEventListener('pointercancel', endScrub);
+  scrubber.addEventListener('change', endScrub);
 
   settingsBtn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -709,12 +733,38 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
     showHud();
   });
 
+  // Volume: persisted, slider synced with mute
+  const savedVol = Number(localStorage.getItem('libravault_volume'));
+  if (Number.isFinite(savedVol) && savedVol >= 0 && savedVol <= 1 && localStorage.getItem('libravault_volume') !== null) video.volume = savedVol;
+  const syncVolumeUI = () => {
+    const v = video.muted ? 0 : video.volume;
+    if (volumeRange) { volumeRange.value = String(Math.round(v * 100)); volumeRange.style.setProperty('--vol-pct', `${v * 100}%`); }
+    muteBtn.innerHTML = icon(video.muted || video.volume === 0 ? 'mute' : 'volume', 19);
+  };
+  syncVolumeUI();
+  let volPopTimer = null;
   muteBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     video.muted = !video.muted;
-    muteBtn.innerHTML = icon(video.muted ? 'mute' : 'volume', 19);
+    if (!video.muted && video.volume === 0) video.volume = 0.5;
+    syncVolumeUI();
+    volumeWrap?.classList.add('open');
+    clearTimeout(volPopTimer);
+    volPopTimer = setTimeout(() => volumeWrap?.classList.remove('open'), 3500);
     showHud();
   });
+  volumeRange?.addEventListener('input', (e) => {
+    e.stopPropagation();
+    video.volume = Number(volumeRange.value) / 100;
+    video.muted = video.volume === 0;
+    localStorage.setItem('libravault_volume', String(video.volume));
+    syncVolumeUI();
+    clearTimeout(volPopTimer);
+    volPopTimer = setTimeout(() => volumeWrap?.classList.remove('open'), 3500);
+    showHud();
+  });
+  volumeRange?.addEventListener('click', (e) => e.stopPropagation());
+  video.addEventListener('volumechange', syncVolumeUI);
 
   aspectBtn.addEventListener('click', (e) => {
     e.stopPropagation();
