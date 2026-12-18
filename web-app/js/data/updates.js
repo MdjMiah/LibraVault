@@ -11,9 +11,19 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.8.1';
+export const APP_VERSION = '1.8.2';
 
 export const UPDATES = [
+  {
+    version: '1.8.2',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'Progress handle centered on the line',
+    summary: 'The gold scrubber handle now sits exactly in the center of the progress bar, like standard players.',
+    items: [
+      { tag: 'Fixed', text: 'Scrubber thumb vertically centered on the track on desktop and mobile.' }
+    ]
+  },
   {
     version: '1.8.1',
     date: '2026-12-19',

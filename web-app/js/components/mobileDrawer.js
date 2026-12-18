@@ -15,10 +15,10 @@
  * personalNav() / appNav() in js/app.js because those are not
  * exported. Keep the two in sync when routes change.
  */
-import { authStore } from '../store/authStore.js?v=20261218x';
-import { libraryStore } from '../store/libraryStore.js?v=20261218x';
-import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261218x';
-import { APP_VERSION } from '../data/updates.js?v=20261218x';
+import { authStore } from '../store/authStore.js?v=20261218y';
+import { libraryStore } from '../store/libraryStore.js?v=20261218y';
+import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261218y';
+import { APP_VERSION } from '../data/updates.js?v=20261218y';
 
 const ARCHIVE_NAV = [
   { href: '/', label: 'Explore', icon: 'explore', match: (p) => p === '/' },
