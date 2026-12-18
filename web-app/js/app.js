@@ -8,6 +8,7 @@ import { libraryStore } from './store/libraryStore.js';
 import { audioEngine } from './components/audioEngine.js';
 import { renderGlobalFooter } from './components/ui.js';
 import { icon } from './utils/format.js';
+import { initDevicePreview } from './components/devicePreview.js';
 
 import { renderExplorePage } from './pages/explorePage.js';
 import { renderHubPage } from './pages/hubPage.js';
@@ -195,6 +196,8 @@ router.start((pathname) => {
   renderShell(pathname);
   audioEngine.renderMiniPlayer();
 });
+
+initDevicePreview();
 
 // PWA: register service worker (app shell only)
 if ('serviceWorker' in navigator) {
