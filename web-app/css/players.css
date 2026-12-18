@@ -1038,3 +1038,15 @@
   text-shadow: 0 1px 8px rgba(0,0,0,0.85);
 }
 .autonext-overlay { background: rgba(8,10,16,0.42); }
+
+
+/* Bottom bar: [play] [timecode] [volume] ... [settings] [aspect] [fullscreen] */
+.cinema-left-btns { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.cinema-timecode { white-space: nowrap; flex: 0 0 auto; }
+.cinema-left-btns .cinema-mini-btn, .cinema-right-btns .cinema-mini-btn { flex: 0 0 auto; }
+@media (max-width: 767px) {
+  .cinema-controls-row { gap: 4px; }
+  .cinema-left-btns { gap: 2px; }
+  .cinema-mini-btn { min-width: 36px; min-height: 36px; }
+  .cinema-timecode { font-size: 0.72rem; }
+}

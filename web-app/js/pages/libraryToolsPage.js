@@ -4,11 +4,11 @@
  * - Studio Tools: Daily Reading Goal Ring & Streak, Quick Citation Builder,
  *   API Cache Manager, Zero-Cloud JSON Backup Export/Import, Theme & Auto-Play Settings.
  */
-import { libraryStore } from '../store/libraryStore.js?v=20261218o';
-import { clearApiCache } from '../services/archiveApi.js?v=20261218o';
-import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon } from '../utils/format.js?v=20261218o';
-import { updatePageSeo } from '../utils/seo.js?v=20261218o';
-import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261218o';
+import { libraryStore } from '../store/libraryStore.js?v=20261218p';
+import { clearApiCache } from '../services/archiveApi.js?v=20261218p';
+import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon } from '../utils/format.js?v=20261218p';
+import { updatePageSeo } from '../utils/seo.js?v=20261218p';
+import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261218p';
 
 export function renderLibraryPage({ root, query }) {
   let activeTab = query.get('tab') || 'bookmarks';

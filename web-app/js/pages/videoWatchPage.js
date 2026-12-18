@@ -7,15 +7,15 @@
  * - Conditional Multi-Episode Playlist (NEVER shown for same-video quality variants!)
  * - 4-Tier Up Next Discovery + 5-Second Auto-Play Next Countdown
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218o';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218p';
 import {
   getVideoQualityLabel,
   getShortQualityTag,
   getCleanFormatLabel,
   isBrowserPlayableVideo
-} from '../utils/fileGrouper.js?v=20261218o';
-import { libraryStore } from '../store/libraryStore.js?v=20261218o';
-import { audioEngine } from '../components/audioEngine.js?v=20261218o';
+} from '../utils/fileGrouper.js?v=20261218p';
+import { libraryStore } from '../store/libraryStore.js?v=20261218p';
+import { audioEngine } from '../components/audioEngine.js?v=20261218p';
 import {
   escapeHtml,
   formatTimecode,
@@ -24,9 +24,9 @@ import {
   limitCreatorName,
   deterministicFollowerCount,
   icon
-} from '../utils/format.js?v=20261218o';
-import { updatePageSeo } from '../utils/seo.js?v=20261218o';
-import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261218o';
+} from '../utils/format.js?v=20261218p';
+import { updatePageSeo } from '../utils/seo.js?v=20261218p';
+import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261218p';
 
 const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const ASPECTS = [
@@ -188,10 +188,13 @@ export async function renderVideoWatchPage({ root, params, navigate }) {
                 </div>
 
                 <div class="cinema-controls-row">
-                  <span class="cinema-timecode" id="vid-timecode">00:00 / 00:00</span>
+                  <div class="cinema-left-btns">
+                    <button type="button" class="cinema-mini-btn" id="vid-play-btn" title="Play / Pause" aria-label="Play or pause">${icon('play', 19)}</button>
+                    <span class="cinema-timecode" id="vid-timecode">00:00 / 00:00</span>
+                    <button type="button" class="cinema-mini-btn" id="vid-mute-btn" title="Mute / Unmute" aria-label="Toggle mute">${icon('volume', 19)}</button>
+                  </div>
                   <div class="cinema-right-btns">
                     <button type="button" class="cinema-mini-btn" id="vid-settings-btn" title="Quality & Speed Settings" aria-label="Video settings">${icon('settings', 19)}</button>
-                    <button type="button" class="cinema-mini-btn" id="vid-mute-btn" title="Mute / Unmute" aria-label="Toggle mute">${icon('volume', 19)}</button>
                     <button type="button" class="cinema-mini-btn" id="vid-aspect-btn" title="Aspect Ratio: Fit" aria-label="Toggle aspect ratio">${icon('aspect', 19)}</button>
                     <button type="button" class="cinema-mini-btn" id="vid-fs-btn" title="Fullscreen" aria-label="Toggle fullscreen">${icon('fullscreen', 19)}</button>
                   </div>
@@ -319,6 +322,7 @@ export async function renderVideoWatchPage({ root, params, navigate }) {
   const video = root.querySelector('#cinema-video');
   const ambientGlow = root.querySelector('#watch-ambient-glow');
   const playMainBtn = root.querySelector('#vid-play-main');
+  const playBtn = root.querySelector('#vid-play-btn');
   const scrubber = root.querySelector('#vid-scrubber');
   const playBar = root.querySelector('#vid-play-bar');
   const bufBar = root.querySelector('#vid-buf-bar');
@@ -590,12 +594,14 @@ export async function renderVideoWatchPage({ root, params, navigate }) {
   // Video event bindings
   video.addEventListener('play', () => {
     playMainBtn.innerHTML = icon('pause', 28);
+    if (playBtn) playBtn.innerHTML = icon('pause', 19);
     updateMediaSession();
     showHud();
   });
 
   video.addEventListener('pause', () => {
     playMainBtn.innerHTML = icon('play', 28);
+    if (playBtn) playBtn.innerHTML = icon('play', 19);
     updateMediaSession();
     stage.classList.remove('hud-hidden');
   });
@@ -618,11 +624,14 @@ export async function renderVideoWatchPage({ root, params, navigate }) {
   video.addEventListener('ended', startAutoNextCountdown);
 
   // Player controls
-  playMainBtn.addEventListener('click', (e) => {
+  const togglePlay = (e) => {
     e.stopPropagation();
     if (video.paused) video.play().catch(() => {});
     else video.pause();
-  });
+    showHud();
+  };
+  playMainBtn.addEventListener('click', togglePlay);
+  playBtn?.addEventListener('click', togglePlay);
 
   root.querySelector('#vid-rew10')?.addEventListener('click', (e) => {
     e.stopPropagation();

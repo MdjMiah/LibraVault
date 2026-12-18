@@ -11,9 +11,19 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.7.2';
+export const APP_VERSION = '1.7.3';
 
 export const UPDATES = [
+  {
+    version: '1.7.3',
+    date: '2026-12-18',
+    time: 'Night IST',
+    title: 'Play and volume where you expect them',
+    summary: 'Bottom bar now starts with play/pause, then time, then volume — settings and fullscreen stay right.',
+    items: [
+      { tag: 'Improved', text: 'Player bottom bar rearranged: play/pause, timecode, volume on the left; settings, aspect, fullscreen on the right.' }
+    ]
+  },
   {
     version: '1.7.2',
     date: '2026-12-18',
