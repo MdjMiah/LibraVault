@@ -10,7 +10,7 @@
  */
 
 const BOT_UA_REGEX = /googlebot|bingbot|duckduckbot|yandex|slurp|baiduspider|facebookexternalhit|twitterbot|whatsapp|telegrambot|linkedinbot|discordbot|applebot/i;
-const ITEM_ROUTE_REGEX = /^\/(item|watch|audio|read|image)\/([^/?#]+)/i;
+const ITEM_ROUTE_REGEX = /^\/(item|book|watch|audio|read|image)\/([^/?#]+)/i;
 
 function escAttr(str) {
   return String(str || '')
@@ -48,9 +48,10 @@ export async function onRequest(context) {
       const primary = (mt === 'movies' || mt === 'video') ? 'watch'
         : (mt === 'audio' || mt === 'etree') ? 'audio'
         : mt === 'image' ? 'image'
-        : 'item';
-      const allowed = routeKind === 'item' || routeKind === primary
-        || (routeKind === 'read' && primary === 'item');
+        : 'book';
+      const allowed = routeKind === primary
+        || (routeKind === 'item' && primary !== 'book')
+        || (routeKind === 'read' && primary === 'book');
       if (mt && !allowed) {
         return Response.redirect(`${url.origin}/${primary}/${encodeURIComponent(identifier)}`, 301);
       }
