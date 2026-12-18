@@ -1064,3 +1064,13 @@
   .cinema-timecode { font-size: 0.68rem; }
   .cinema-right-btns, .cinema-left-btns { gap: 1px; }
 }
+
+/* Center controls truly centered (top title bar removed 2026-12-18 broke
+   space-between distribution, pinning controls to the top) */
+.cinema-hud { justify-content: flex-end; }
+.cinema-center-controls {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}

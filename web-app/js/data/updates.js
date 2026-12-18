@@ -11,9 +11,20 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.7.7';
+export const APP_VERSION = '1.7.8';
 
 export const UPDATES = [
+  {
+    version: '1.7.8',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'Compact sidebar card, centered controls',
+    summary: 'Sidebar user card is one slim row, and player center controls are back in the middle of the screen.',
+    items: [
+      { tag: 'Improved', text: 'Desktop sidebar Guest/user card compacted to a single 56px row.' },
+      { tag: 'Fixed', text: 'Player play/skip controls centered again instead of stuck at the top.' }
+    ]
+  },
   {
     version: '1.7.7',
     date: '2026-12-19',
