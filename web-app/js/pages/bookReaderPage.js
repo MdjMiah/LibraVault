@@ -4,11 +4,11 @@
  * Fallback Mode: Direct PDF view & plain-text archival reader (.txt)
  * Tracks daily reading minutes live toward the user's Reading Goal!
  */
-import { getItemMetadata, getBookEmbedUrl, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219a';
-import { libraryStore } from '../store/libraryStore.js?v=20261219a';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219a';
-import { updatePageSeo } from '../utils/seo.js?v=20261219a';
-import { showToast } from '../components/ui.js?v=20261219a';
+import { getItemMetadata, getBookEmbedUrl, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219b';
+import { libraryStore } from '../store/libraryStore.js?v=20261219b';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219b';
+import { updatePageSeo } from '../utils/seo.js?v=20261219b';
+import { showToast } from '../components/ui.js?v=20261219b';
 
 export async function renderBookReaderPage({ root, params, navigate }) {
   const id = params.id;
@@ -78,7 +78,7 @@ export async function renderBookReaderPage({ root, params, navigate }) {
 
           <button type="button" class="icon-btn" id="reader-ambiance-btn" title="Switch Ambiance (Night / Sepia / Light)" aria-label="Switch reading ambiance">${icon('sun', 18)}</button>
           <button type="button" class="icon-btn" id="reader-fs-btn" title="Toggle Fullscreen" aria-label="Toggle fullscreen">${icon('fullscreen', 18)}</button>
-          <a class="btn-glass reader-download" style="min-height:40px;padding:0 14px;font-size:0.82rem" href="${escapeHtml(pdfFile?.url || epubFile?.url || getArchiveDetailsUrl(item.identifier))}" target="_blank" rel="noopener noreferrer" ${pdfFile || epubFile ? 'download' : ''}>
+          <a class="btn-glass reader-download" style="min-height:40px;padding:0 14px;font-size:0.82rem" href="${escapeHtml(pdfFile?.url || epubFile?.url || getArchiveDetailsUrl(item.identifier))}" target="_blank" rel="noopener noreferrer" ${pdfFile || epubFile ? `download data-download-wait data-dl-name="${escapeHtml((pdfFile || epubFile).name || '')}" data-dl-size="${(pdfFile || epubFile).size || ''}"` : ''}>
             ${icon('download', 16)} ${pdfFile ? 'PDF' : epubFile ? 'EPUB' : 'Archive'}
           </a>
         </div>

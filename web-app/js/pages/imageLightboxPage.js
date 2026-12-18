@@ -3,11 +3,11 @@
  * Wheel/button/double-click zoom, drag pan, multi-image navigation + arrow keys,
  * EXIF/metadata panel, and direct high-resolution download.
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219a';
-import { libraryStore } from '../store/libraryStore.js?v=20261219a';
-import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261219a';
-import { updatePageSeo } from '../utils/seo.js?v=20261219a';
-import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261219a';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219b';
+import { libraryStore } from '../store/libraryStore.js?v=20261219b';
+import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261219b';
+import { updatePageSeo } from '../utils/seo.js?v=20261219b';
+import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261219b';
 
 export async function renderImageLightboxPage({ root, params }) {
   const id = params.id;
@@ -88,7 +88,7 @@ export async function renderImageLightboxPage({ root, params }) {
         </p>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px">
-          <a id="lb-download-btn" href="${escapeHtml(gallery[0].url)}" download target="_blank" rel="noopener noreferrer" class="btn-gold" style="grid-column:1/-1">
+          <a id="lb-download-btn" href="${escapeHtml(gallery[0].url)}" download target="_blank" rel="noopener noreferrer" data-download-wait data-dl-name="${escapeHtml(gallery[0].name || '')}" data-dl-size="${gallery[0].size || ''}" class="btn-gold" style="grid-column:1/-1">
             ${icon('download', 18)} Download High-Res
           </a>
           <button type="button" class="btn-glass" id="lb-save-btn">${icon(isSaved ? 'bookmarkFill' : 'bookmark', 17)} <span id="lb-save-lbl">${isSaved ? 'Saved' : 'Save'}</span></button>
@@ -119,7 +119,7 @@ export async function renderImageLightboxPage({ root, params }) {
     const f = gallery[activeIdx];
     scale = 1; tx = 0; ty = 0;
     imgEl.src = f.url;
-    dlBtn.href = f.url;
+    dlBtn.href = f.url; dlBtn.dataset.dlName = f.name || ''; dlBtn.dataset.dlSize = f.size || '';
     applyTransform();
     const dims = f.width && f.height ? `${f.width} × ${f.height}px` : '';
     fileMeta.textContent = [f.format || 'High-Res', dims, formatBytes(f.size), `${activeIdx + 1}/${gallery.length}`].filter(Boolean).join(' • ');

@@ -11,9 +11,20 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.8.4';
+export const APP_VERSION = '1.8.5';
 
 export const UPDATES = [
+  {
+    version: '1.8.5',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'Download waiting page',
+    summary: 'Downloads open a waiting page with a 10-second countdown, then start automatically.',
+    items: [
+      { tag: 'New', text: 'Download waiting page with countdown ring, progress bar and ad slots on all four sides.' },
+      { tag: 'Improved', text: 'Only verified archive.org file links pass through — no open redirects.' }
+    ]
+  },
   {
     version: '1.8.4',
     date: '2026-12-19',

@@ -235,3 +235,23 @@ export function icon(name, size = 20) {
   };
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.explore}</svg>`;
 }
+
+/** Only archive.org file-download URLs may pass through the waiting page. */
+export function isArchiveDownloadUrl(raw) {
+  try {
+    const u = new URL(String(raw || ''));
+    if (u.protocol !== 'https:' || u.username || u.password) return false;
+    if (u.hostname !== 'archive.org' && u.hostname !== 'www.archive.org') return false;
+    const parts = u.pathname.split('/').filter(Boolean);
+    return parts[0] === 'download' && parts.length >= 3;
+  } catch { return false; }
+}
+
+/** Waiting-page href for a download; non-archive URLs pass through unchanged. */
+export function downloadWaitHref(url, name = '', size = '') {
+  if (!isArchiveDownloadUrl(url)) return url;
+  const q = new URLSearchParams({ url });
+  if (name) q.set('name', String(name).slice(0, 180));
+  if (size) q.set('size', String(size));
+  return `/download?${q.toString()}`;
+}

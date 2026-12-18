@@ -3,37 +3,38 @@
  * Wires together Theme, Responsive Shell (Desktop Sidebar, Sticky Topbar, Mobile 5-Tab Nav,
  * Luxury Footer), Persistent Audio Engine, and Clean History API Routes.
  */
-import { Router } from './router.js?v=20261219a';
-import { libraryStore } from './store/libraryStore.js?v=20261219a';
-import { authStore } from './store/authStore.js?v=20261219a';
-import { audioEngine } from './components/audioEngine.js?v=20261219a';
-import { renderGlobalFooter } from './components/ui.js?v=20261219a';
-import { icon, getInitials, escapeHtml } from './utils/format.js?v=20261219a';
-import { APP_VERSION } from './data/updates.js?v=20261219a';
-import { initDevicePreview, mountDevicePreview } from './components/devicePreview.js?v=20261219a';
-import { mountUserMenu } from './components/userMenu.js?v=20261219a';
-import { initMobileDrawer } from './components/mobileDrawer.js?v=20261219a';
+import { Router } from './router.js?v=20261219b';
+import { libraryStore } from './store/libraryStore.js?v=20261219b';
+import { authStore } from './store/authStore.js?v=20261219b';
+import { audioEngine } from './components/audioEngine.js?v=20261219b';
+import { renderGlobalFooter } from './components/ui.js?v=20261219b';
+import { icon, getInitials, escapeHtml, downloadWaitHref, isArchiveDownloadUrl } from './utils/format.js?v=20261219b';
+import { APP_VERSION } from './data/updates.js?v=20261219b';
+import { initDevicePreview, mountDevicePreview } from './components/devicePreview.js?v=20261219b';
+import { mountUserMenu } from './components/userMenu.js?v=20261219b';
+import { initMobileDrawer } from './components/mobileDrawer.js?v=20261219b';
 
-import { renderExplorePage } from './pages/explorePage.js?v=20261219a';
+import { renderExplorePage } from './pages/explorePage.js?v=20261219b';
 // Non-home pages load on demand (dynamic import) so first paint ships
 // ~110KB less JS; the router awaits handlers and keeps their cleanup.
 const lazyPage = (path, name) => async (ctx) => (await import(path))[name](ctx);
-const renderHubPage = lazyPage('./pages/hubPage.js?v=20261219a', 'renderHubPage');
-const renderSearchPage = lazyPage('./pages/searchPage.js?v=20261219a', 'renderSearchPage');
-const renderItemDetailsPage = lazyPage('./pages/itemDetailsPage.js?v=20261219a', 'renderItemDetailsPage');
-const renderBookReaderPage = lazyPage('./pages/bookReaderPage.js?v=20261219a', 'renderBookReaderPage');
-const renderImageLightboxPage = lazyPage('./pages/imageLightboxPage.js?v=20261219a', 'renderImageLightboxPage');
-const renderVideoWatchPage = lazyPage('./pages/videoWatchPage.js?v=20261219a', 'renderVideoWatchPage');
-const renderAudioPlayerPage = lazyPage('./pages/audioPlayerPage.js?v=20261219a', 'renderAudioPlayerPage');
-const renderCreatorPage = lazyPage('./pages/creatorPage.js?v=20261219a', 'renderCreatorPage');
-const renderUpdatesPage = lazyPage('./pages/updatesPage.js?v=20261219a', 'renderUpdatesPage');
-const renderFeaturesPage = lazyPage('./pages/featuresPage.js?v=20261219a', 'renderFeaturesPage');
-const renderLoginPage = lazyPage('./pages/authPages.js?v=20261219a', 'renderLoginPage');
-const renderSignupPage = lazyPage('./pages/authPages.js?v=20261219a', 'renderSignupPage');
-const renderDashboardPage = lazyPage('./pages/dashboardPage.js?v=20261219a', 'renderDashboardPage');
-const renderAdminPage = lazyPage('./pages/dashboardPage.js?v=20261219a', 'renderAdminPage');
-const renderLibraryPage = lazyPage('./pages/libraryToolsPage.js?v=20261219a', 'renderLibraryPage');
-const renderToolsSettingsPage = lazyPage('./pages/libraryToolsPage.js?v=20261219a', 'renderToolsSettingsPage');
+const renderHubPage = lazyPage('./pages/hubPage.js?v=20261219b', 'renderHubPage');
+const renderSearchPage = lazyPage('./pages/searchPage.js?v=20261219b', 'renderSearchPage');
+const renderItemDetailsPage = lazyPage('./pages/itemDetailsPage.js?v=20261219b', 'renderItemDetailsPage');
+const renderBookReaderPage = lazyPage('./pages/bookReaderPage.js?v=20261219b', 'renderBookReaderPage');
+const renderImageLightboxPage = lazyPage('./pages/imageLightboxPage.js?v=20261219b', 'renderImageLightboxPage');
+const renderVideoWatchPage = lazyPage('./pages/videoWatchPage.js?v=20261219b', 'renderVideoWatchPage');
+const renderAudioPlayerPage = lazyPage('./pages/audioPlayerPage.js?v=20261219b', 'renderAudioPlayerPage');
+const renderCreatorPage = lazyPage('./pages/creatorPage.js?v=20261219b', 'renderCreatorPage');
+const renderUpdatesPage = lazyPage('./pages/updatesPage.js?v=20261219b', 'renderUpdatesPage');
+const renderFeaturesPage = lazyPage('./pages/featuresPage.js?v=20261219b', 'renderFeaturesPage');
+const renderLoginPage = lazyPage('./pages/authPages.js?v=20261219b', 'renderLoginPage');
+const renderSignupPage = lazyPage('./pages/authPages.js?v=20261219b', 'renderSignupPage');
+const renderDashboardPage = lazyPage('./pages/dashboardPage.js?v=20261219b', 'renderDashboardPage');
+const renderAdminPage = lazyPage('./pages/dashboardPage.js?v=20261219b', 'renderAdminPage');
+const renderDownloadPage = lazyPage('./pages/downloadPage.js?v=20261219b', 'renderDownloadPage');
+const renderLibraryPage = lazyPage('./pages/libraryToolsPage.js?v=20261219b', 'renderLibraryPage');
+const renderToolsSettingsPage = lazyPage('./pages/libraryToolsPage.js?v=20261219b', 'renderToolsSettingsPage');
 
 const PRIMARY_NAV = [
   { href: '/', label: 'Explore', icon: 'explore', match: (p) => p === '/' },
@@ -277,6 +278,17 @@ router.add('/login', (ctx) => renderLoginPage(ctx));
 router.add('/signup', (ctx) => renderSignupPage(ctx));
 router.add('/dashboard', (ctx) => renderDashboardPage(ctx));
 router.add('/admin', (ctx) => renderAdminPage(ctx));
+router.add('/download', (ctx) => renderDownloadPage(ctx));
+
+// Download buttons: plain click goes via the waiting page; the href stays
+// the direct archive.org file so right-click / ctrl-click still work direct.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-download-wait]');
+  if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  if (!isArchiveDownloadUrl(a.href)) return;
+  e.preventDefault();
+  router.navigate(downloadWaitHref(a.href, a.dataset.dlName || '', a.dataset.dlSize || ''));
+});
 router.setNotFound(({ root, pathname }) => {
   document.title = 'Page not found | LibraVault';
   root.innerHTML = `<section style="max-width:560px;margin:12vh auto;text-align:center;padding:0 20px">

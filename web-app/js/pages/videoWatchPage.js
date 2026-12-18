@@ -7,15 +7,15 @@
  * - Conditional Multi-Episode Playlist (NEVER shown for same-video quality variants!)
  * - 4-Tier Up Next Discovery + 5-Second Auto-Play Next Countdown
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219a';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219b';
 import {
   getVideoQualityLabel,
   getShortQualityTag,
   getCleanFormatLabel,
   isBrowserPlayableVideo
-} from '../utils/fileGrouper.js?v=20261219a';
-import { libraryStore } from '../store/libraryStore.js?v=20261219a';
-import { audioEngine } from '../components/audioEngine.js?v=20261219a';
+} from '../utils/fileGrouper.js?v=20261219b';
+import { libraryStore } from '../store/libraryStore.js?v=20261219b';
+import { audioEngine } from '../components/audioEngine.js?v=20261219b';
 import {
   escapeHtml,
   formatTimecode,
@@ -24,9 +24,9 @@ import {
   limitCreatorName,
   deterministicFollowerCount,
   icon
-} from '../utils/format.js?v=20261219a';
-import { updatePageSeo } from '../utils/seo.js?v=20261219a';
-import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261219a';
+} from '../utils/format.js?v=20261219b';
+import { updatePageSeo } from '../utils/seo.js?v=20261219b';
+import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261219b';
 
 const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const ASPECTS = [
@@ -367,7 +367,7 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
             <button type="button" class="chip-pill ${isSaved ? 'active' : ''}" id="act-save">${icon(isSaved ? 'bookmarkFill' : 'bookmark', 16)} <span id="act-save-lbl">${isSaved ? 'Saved' : 'Save'}</span></button>
             <button type="button" class="chip-pill ${isWatchLater ? 'active' : ''}" id="act-wl">${icon('clock', 16)} <span id="act-wl-lbl">${isWatchLater ? 'In Watch Later' : 'Watch Later'}</span></button>
             <button type="button" class="chip-pill" id="act-loop">${icon('loop', 16)} Loop</button>
-            <a class="chip-pill" id="act-download" href="${escapeHtml(activeVariant.url)}" download target="_blank" rel="noopener noreferrer">${icon('download', 16)} Download</a>
+            <a class="chip-pill" id="act-download" href="${escapeHtml(activeVariant.url)}" download target="_blank" rel="noopener noreferrer" data-download-wait data-dl-name="${escapeHtml(activeVariant.name || '')}" data-dl-size="${activeVariant.size || ''}" >${icon('download', 16)} Download</a>
             <button type="button" class="chip-pill" id="act-share">${icon('share', 16)} Share</button>
             <button type="button" class="chip-pill" id="act-cite">${icon('quote', 16)} Cite</button>
           </div>
@@ -642,7 +642,7 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
     const badgeEl = root.querySelector('#watch-format-badge');
     if (badgeEl) badgeEl.textContent = tag;
     const dl = root.querySelector('#act-download');
-    if (dl) dl.href = variant.url;
+    if (dl) { dl.href = variant.url; dl.dataset.dlName = variant.name || ''; dl.dataset.dlSize = variant.size || ''; }
 
     if (seekTo > 0) {
       video.addEventListener('loadedmetadata', () => {

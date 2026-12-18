@@ -5,11 +5,11 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219a';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219a';
-import { libraryStore } from '../store/libraryStore.js?v=20261219a';
-import { licenseLabel, escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219a';
-import { updatePageSeo } from '../utils/seo.js?v=20261219a';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219b';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219b';
+import { libraryStore } from '../store/libraryStore.js?v=20261219b';
+import { licenseLabel, escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219b';
+import { updatePageSeo } from '../utils/seo.js?v=20261219b';
 import {
   renderMediaCard,
   renderSkeletonCards,
@@ -17,7 +17,7 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261219a';
+} from '../components/ui.js?v=20261219b';
 
 export async function renderItemDetailsPage({ root, params, navigate }) {
   const id = params.id;
@@ -148,13 +148,13 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
   const techFiles = allVariants.filter((v) => !primaryFiles.includes(v));
   const fmtOf = (v) => (getCleanFormatLabel(v) || (v.name || '').split('.').pop() || 'File').toUpperCase();
   const fileCard = (v) => `
-    <a class="dl-card" href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer" download aria-label="Download ${escapeHtml(fmtOf(v))} file">
+    <a class="dl-card" href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer" download data-download-wait data-dl-name="${escapeHtml(v.name || '')}" data-dl-size="${v.size || ''}" aria-label="Download ${escapeHtml(fmtOf(v))} file">
       <span class="dl-fmt">${escapeHtml(fmtOf(v))}</span>
       <span class="dl-meta"><strong>${escapeHtml(fmtOf(v))} file</strong><small>${v.size ? formatBytes(v.size) : 'Direct download'}</small></span>
       <span class="dl-btn">${icon('download', 16)} <span class="dl-btn-lbl">Download</span></span>
     </a>`;
   const techRow = (v) => `
-    <a class="tech-row" href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer" download>
+    <a class="tech-row" href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer" download data-download-wait data-dl-name="${escapeHtml(v.name || v.group || '')}" data-dl-size="${v.size || ''}">
       <span class="text-truncate">${escapeHtml(v.name || v.group)}</span>
       <span class="mono-tabular">${v.size ? formatBytes(v.size) : ''} ${icon('download', 13)}</span>
     </a>`;
@@ -216,7 +216,7 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
 
         <!-- 4 Uniform Glass-Bevel Quick-Action Tiles -->
         <div class="quick-tiles-grid">
-          <a class="quick-tile" href="${bestDownloadFile ? escapeHtml(bestDownloadFile.url) : getArchiveDetailsUrl(item.identifier)}" target="_blank" rel="noopener noreferrer" ${bestDownloadFile ? 'download' : ''}>
+          <a class="quick-tile" href="${bestDownloadFile ? escapeHtml(bestDownloadFile.url) : getArchiveDetailsUrl(item.identifier)}" target="_blank" rel="noopener noreferrer" ${bestDownloadFile ? `download data-download-wait data-dl-name="${escapeHtml(bestDownloadFile.name || '')}" data-dl-size="${bestDownloadFile.size || ''}"` : ''}>
             ${icon('download', 20)}
             <span>Download</span>
           </a>

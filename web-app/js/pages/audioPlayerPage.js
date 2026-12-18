@@ -9,13 +9,13 @@
  * - Scrubber, -10s, Prev, Play/Pause, Next, +10s, Speed Selector, Sleep Timer Modal
  * - High-Craft Cleaned Chapters & Tracks Drawer
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219a';
-import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261219a';
-import { audioEngine } from '../components/audioEngine.js?v=20261219a';
-import { libraryStore } from '../store/libraryStore.js?v=20261219a';
-import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219a';
-import { updatePageSeo } from '../utils/seo.js?v=20261219a';
-import { openModal, shareItem, showToast } from '../components/ui.js?v=20261219a';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219b';
+import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261219b';
+import { audioEngine } from '../components/audioEngine.js?v=20261219b';
+import { libraryStore } from '../store/libraryStore.js?v=20261219b';
+import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219b';
+import { updatePageSeo } from '../utils/seo.js?v=20261219b';
+import { openModal, shareItem, showToast } from '../components/ui.js?v=20261219b';
 
 const AUDIO_SPEEDS = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 
@@ -96,7 +96,7 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
           <span class="mono-tabular" id="aud-counter" style="font-size:0.74rem;letter-spacing:0.12em;color:var(--brand-gold);font-weight:700">NOW PLAYING • 1/${tracks.length}</span>
           <div style="display:flex;gap:6px">
             <button type="button" class="icon-btn" id="aud-wave-toggle" title="Toggle Voice-Reactive Wave" aria-label="Toggle audio wave visualizer">${icon('wave', 19)}</button>
-            <a class="icon-btn" id="aud-dl-btn" href="${escapeHtml(tracks[0].defaultFile.url)}" download target="_blank" rel="noopener noreferrer" title="Download chapter" aria-label="Download chapter">${icon('download', 19)}</a>
+            <a class="icon-btn" id="aud-dl-btn" href="${escapeHtml(tracks[0].defaultFile.url)}" download target="_blank" rel="noopener noreferrer" data-download-wait data-dl-name="${escapeHtml(tracks[0].defaultFile.name || '')}" data-dl-size="${tracks[0].defaultFile.size || ''}" title="Download chapter" aria-label="Download chapter">${icon('download', 19)}</a>
             <button type="button" class="icon-btn" id="aud-share-btn" title="Share audiobook" aria-label="Share">${icon('share', 19)}</button>
           </div>
         </div>
@@ -208,7 +208,7 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
     if (!snap.item || snap.item.identifier !== item.identifier) return;
     counterEl.innerHTML = `<span class="aud-counter-label">NOW PLAYING • </span>${snap.trackIndex + 1}/${tracks.length}`;
     trackTitleEl.textContent = snap.currentTrack ? snap.currentTrack.displayName : item.title;
-    if (snap.currentTrack) dlBtn.href = snap.currentTrack.defaultFile.url;
+    if (snap.currentTrack) { dlBtn.href = snap.currentTrack.defaultFile.url; dlBtn.dataset.dlName = snap.currentTrack.defaultFile.name || ''; dlBtn.dataset.dlSize = snap.currentTrack.defaultFile.size || ''; }
 
     // Spin only while sound is actually playing (not paused/ended/buffering)
     vinyl.classList.toggle('playing', snap.isActuallyPlaying);
