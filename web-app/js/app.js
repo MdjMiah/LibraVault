@@ -157,6 +157,7 @@ router.add('/video', (ctx) => renderHubPage({ ...ctx, hubKey: 'video' }));
 router.add('/images', (ctx) => renderHubPage({ ...ctx, hubKey: 'images' }));
 router.add('/search', (ctx) => renderSearchPage(ctx));
 router.add('/item/:id', (ctx) => renderItemDetailsPage(ctx));
+router.add('/book/:id', (ctx) => renderItemDetailsPage(ctx));
 router.add('/read/:id', (ctx) => renderBookReaderPage(ctx));
 router.add('/image/:id', (ctx) => renderImageLightboxPage(ctx));
 router.add('/watch/:id', (ctx) => renderVideoWatchPage(ctx));

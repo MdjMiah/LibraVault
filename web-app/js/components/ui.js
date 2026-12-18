@@ -45,7 +45,7 @@ export function getItemRoute(item) {
   if (mt === 'movies' || mt === 'video') return `/watch/${id}`;
   if (mt === 'audio' || mt === 'etree') return `/audio/${id}`;
   if (mt === 'image') return `/image/${id}`;
-  return `/item/${id}`;
+  return `/book/${id}`;
 }
 
 export function renderMediaCard(item, { forceDetails = false } = {}) {
