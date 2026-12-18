@@ -26,13 +26,37 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   const match = ITEM_ROUTE_REGEX.exec(url.pathname);
 
-  // Pass normal users and non-item routes straight to static assets
-  if (!match || !BOT_UA_REGEX.test(ua)) {
+  // Non-item routes go straight to static assets
+  if (!match) {
     return next();
   }
 
   const routeKind = match[1].toLowerCase();
   const identifier = decodeURIComponent(match[2]);
+
+  // Canonical route control (2026-12-18): a wrong-type URL (e.g. a book id
+  // under /watch/) 301-redirects to the item's real page, for every visitor
+  // and bot, so each item has exactly one canonical URL. /item/:id stays
+  // valid for every type — it is the universal Details & Files page.
+  try {
+    const metaCheck = await fetch(`https://archive.org/metadata/${encodeURIComponent(identifier)}`, {
+      cf: { cacheTtl: 86400, cacheEverything: true }
+    });
+    if (metaCheck.ok) {
+      const checkData = await metaCheck.json();
+      const mt = String(checkData?.metadata?.mediatype || '').toLowerCase();
+      const primary = (mt === 'movies' || mt === 'video') ? 'watch'
+        : (mt === 'audio' || mt === 'etree') ? 'audio'
+        : mt === 'image' ? 'image'
+        : 'item';
+      const allowed = routeKind === 'item' || routeKind === primary
+        || (routeKind === 'read' && primary === 'item');
+      if (mt && !allowed) {
+        return Response.redirect(`${url.origin}/${primary}/${encodeURIComponent(identifier)}`, 301);
+      }
+    }
+  } catch { /* metadata unreachable: serve the page as before */ }
+  if (!BOT_UA_REGEX.test(ua)) return next();
 
   try {
     const assetRes = await env.ASSETS.fetch(new URL('/index.html', url.origin));
