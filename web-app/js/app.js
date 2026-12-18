@@ -3,37 +3,37 @@
  * Wires together Theme, Responsive Shell (Desktop Sidebar, Sticky Topbar, Mobile 5-Tab Nav,
  * Luxury Footer), Persistent Audio Engine, and Clean History API Routes.
  */
-import { Router } from './router.js?v=20261218e';
-import { libraryStore } from './store/libraryStore.js?v=20261218e';
-import { authStore } from './store/authStore.js?v=20261218e';
-import { audioEngine } from './components/audioEngine.js?v=20261218e';
-import { renderGlobalFooter } from './components/ui.js?v=20261218e';
-import { icon, getInitials, escapeHtml } from './utils/format.js?v=20261218e';
-import { APP_VERSION } from './data/updates.js?v=20261218e';
-import { initDevicePreview, mountDevicePreview } from './components/devicePreview.js?v=20261218e';
-import { mountUserMenu } from './components/userMenu.js?v=20261218e';
-import { initMobileDrawer } from './components/mobileDrawer.js?v=20261218e';
+import { Router } from './router.js?v=20261218f';
+import { libraryStore } from './store/libraryStore.js?v=20261218f';
+import { authStore } from './store/authStore.js?v=20261218f';
+import { audioEngine } from './components/audioEngine.js?v=20261218f';
+import { renderGlobalFooter } from './components/ui.js?v=20261218f';
+import { icon, getInitials, escapeHtml } from './utils/format.js?v=20261218f';
+import { APP_VERSION } from './data/updates.js?v=20261218f';
+import { initDevicePreview, mountDevicePreview } from './components/devicePreview.js?v=20261218f';
+import { mountUserMenu } from './components/userMenu.js?v=20261218f';
+import { initMobileDrawer } from './components/mobileDrawer.js?v=20261218f';
 
-import { renderExplorePage } from './pages/explorePage.js?v=20261218e';
+import { renderExplorePage } from './pages/explorePage.js?v=20261218f';
 // Non-home pages load on demand (dynamic import) so first paint ships
 // ~110KB less JS; the router awaits handlers and keeps their cleanup.
 const lazyPage = (path, name) => async (ctx) => (await import(path))[name](ctx);
-const renderHubPage = lazyPage('./pages/hubPage.js?v=20261218e', 'renderHubPage');
-const renderSearchPage = lazyPage('./pages/searchPage.js?v=20261218e', 'renderSearchPage');
-const renderItemDetailsPage = lazyPage('./pages/itemDetailsPage.js?v=20261218e', 'renderItemDetailsPage');
-const renderBookReaderPage = lazyPage('./pages/bookReaderPage.js?v=20261218e', 'renderBookReaderPage');
-const renderImageLightboxPage = lazyPage('./pages/imageLightboxPage.js?v=20261218e', 'renderImageLightboxPage');
-const renderVideoWatchPage = lazyPage('./pages/videoWatchPage.js?v=20261218e', 'renderVideoWatchPage');
-const renderAudioPlayerPage = lazyPage('./pages/audioPlayerPage.js?v=20261218e', 'renderAudioPlayerPage');
-const renderCreatorPage = lazyPage('./pages/creatorPage.js?v=20261218e', 'renderCreatorPage');
-const renderUpdatesPage = lazyPage('./pages/updatesPage.js?v=20261218e', 'renderUpdatesPage');
-const renderFeaturesPage = lazyPage('./pages/featuresPage.js?v=20261218e', 'renderFeaturesPage');
-const renderLoginPage = lazyPage('./pages/authPages.js?v=20261218e', 'renderLoginPage');
-const renderSignupPage = lazyPage('./pages/authPages.js?v=20261218e', 'renderSignupPage');
-const renderDashboardPage = lazyPage('./pages/dashboardPage.js?v=20261218e', 'renderDashboardPage');
-const renderAdminPage = lazyPage('./pages/dashboardPage.js?v=20261218e', 'renderAdminPage');
-const renderLibraryPage = lazyPage('./pages/libraryToolsPage.js?v=20261218e', 'renderLibraryPage');
-const renderToolsSettingsPage = lazyPage('./pages/libraryToolsPage.js?v=20261218e', 'renderToolsSettingsPage');
+const renderHubPage = lazyPage('./pages/hubPage.js?v=20261218f', 'renderHubPage');
+const renderSearchPage = lazyPage('./pages/searchPage.js?v=20261218f', 'renderSearchPage');
+const renderItemDetailsPage = lazyPage('./pages/itemDetailsPage.js?v=20261218f', 'renderItemDetailsPage');
+const renderBookReaderPage = lazyPage('./pages/bookReaderPage.js?v=20261218f', 'renderBookReaderPage');
+const renderImageLightboxPage = lazyPage('./pages/imageLightboxPage.js?v=20261218f', 'renderImageLightboxPage');
+const renderVideoWatchPage = lazyPage('./pages/videoWatchPage.js?v=20261218f', 'renderVideoWatchPage');
+const renderAudioPlayerPage = lazyPage('./pages/audioPlayerPage.js?v=20261218f', 'renderAudioPlayerPage');
+const renderCreatorPage = lazyPage('./pages/creatorPage.js?v=20261218f', 'renderCreatorPage');
+const renderUpdatesPage = lazyPage('./pages/updatesPage.js?v=20261218f', 'renderUpdatesPage');
+const renderFeaturesPage = lazyPage('./pages/featuresPage.js?v=20261218f', 'renderFeaturesPage');
+const renderLoginPage = lazyPage('./pages/authPages.js?v=20261218f', 'renderLoginPage');
+const renderSignupPage = lazyPage('./pages/authPages.js?v=20261218f', 'renderSignupPage');
+const renderDashboardPage = lazyPage('./pages/dashboardPage.js?v=20261218f', 'renderDashboardPage');
+const renderAdminPage = lazyPage('./pages/dashboardPage.js?v=20261218f', 'renderAdminPage');
+const renderLibraryPage = lazyPage('./pages/libraryToolsPage.js?v=20261218f', 'renderLibraryPage');
+const renderToolsSettingsPage = lazyPage('./pages/libraryToolsPage.js?v=20261218f', 'renderToolsSettingsPage');
 
 const PRIMARY_NAV = [
   { href: '/', label: 'Explore', icon: 'explore', match: (p) => p === '/' },

@@ -11,9 +11,19 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.6.0';
+export const APP_VERSION = '1.6.1';
 
 export const UPDATES = [
+  {
+    version: '1.6.1',
+    date: '2026-12-18',
+    time: 'Night IST',
+    title: 'Mobile drawer card fixed',
+    summary: 'Compact user card in the mobile drawer; every menu section reachable.',
+    items: [
+      { tag: 'Fixed', text: 'Mobile drawer Guest card shrunk to one compact row; nav scrolls independently so Personal Vault and APP sections are never covered.' }
+    ]
+  },
   {
     version: '1.6.0',
     date: '2026-12-18',

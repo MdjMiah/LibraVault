@@ -7,13 +7,13 @@
  * - Scrubber, -10s, Prev, Play/Pause, Next, +10s, Speed Selector, Sleep Timer Modal
  * - High-Craft Cleaned Chapters & Tracks Drawer
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218e';
-import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261218e';
-import { audioEngine } from '../components/audioEngine.js?v=20261218e';
-import { libraryStore } from '../store/libraryStore.js?v=20261218e';
-import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261218e';
-import { updatePageSeo } from '../utils/seo.js?v=20261218e';
-import { openModal, shareItem, showToast } from '../components/ui.js?v=20261218e';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218f';
+import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261218f';
+import { audioEngine } from '../components/audioEngine.js?v=20261218f';
+import { libraryStore } from '../store/libraryStore.js?v=20261218f';
+import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261218f';
+import { updatePageSeo } from '../utils/seo.js?v=20261218f';
+import { openModal, shareItem, showToast } from '../components/ui.js?v=20261218f';
 
 const AUDIO_SPEEDS = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 

@@ -15,10 +15,10 @@
  * personalNav() / appNav() in js/app.js because those are not
  * exported. Keep the two in sync when routes change.
  */
-import { authStore } from '../store/authStore.js?v=20261218e';
-import { libraryStore } from '../store/libraryStore.js?v=20261218e';
-import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261218e';
-import { APP_VERSION } from '../data/updates.js?v=20261218e';
+import { authStore } from '../store/authStore.js?v=20261218f';
+import { libraryStore } from '../store/libraryStore.js?v=20261218f';
+import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261218f';
+import { APP_VERSION } from '../data/updates.js?v=20261218f';
 
 const ARCHIVE_NAV = [
   { href: '/', label: 'Explore', icon: 'explore', match: (p) => p === '/' },
@@ -78,27 +78,27 @@ function ensureStyles() {
     .lv-drawer-version{font-family:var(--font-mono);font-size:.66rem;font-weight:600;letter-spacing:.12em;color:var(--text-muted);white-space:nowrap}
     .lv-drawer-close{margin-left:auto;width:var(--tap);height:var(--tap);border-radius:12px;display:grid;place-items:center;color:var(--text-secondary);background:var(--pill-bg);border:1px solid var(--card-border);flex-shrink:0;transition:background var(--transition-fast),color var(--transition-fast),border-color var(--transition-fast)}
     .lv-drawer-close:hover,.lv-drawer-close:focus-visible{background:var(--brand-gold-soft);border-color:var(--brand-gold-border);color:var(--brand-gold);outline:none}
-    .lv-drawer-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:6px 12px 14px;-webkit-overflow-scrolling:touch}
-    .lv-drawer-section{padding-top:14px}
+    .lv-drawer-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 12px 14px;-webkit-overflow-scrolling:touch}
+    .lv-drawer-section{padding-top:10px}
     .lv-drawer-section-label{font-family:var(--font-mono);font-size:.68rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted);padding:0 12px 8px}
     .lv-drawer-nav{display:flex;flex-direction:column;gap:4px}
-    .lv-drawer-link{min-height:48px;padding:0 12px;border-radius:var(--radius-sm);display:flex;align-items:center;gap:13px;color:var(--text-secondary);font-family:var(--font-display);font-weight:600;font-size:.95rem;border:1px solid transparent;transition:background var(--transition-fast),color var(--transition-fast),border-color var(--transition-fast)}
+    .lv-drawer-link{min-height:44px;padding:0 12px;border-radius:var(--radius-sm);display:flex;align-items:center;gap:13px;color:var(--text-secondary);font-family:var(--font-display);font-weight:600;font-size:.95rem;border:1px solid transparent;transition:background var(--transition-fast),color var(--transition-fast),border-color var(--transition-fast)}
     .lv-drawer-link svg{width:20px;height:20px;flex-shrink:0}
     .lv-drawer-link:hover,.lv-drawer-link:focus-visible{background:var(--pill-bg);color:var(--text-primary);outline:none}
     .lv-drawer-link:active{background:var(--brand-gold-soft)}
     .lv-drawer-link.active{background:var(--brand-gold-soft);color:var(--brand-gold);border-color:var(--brand-gold-border)}
     .lv-drawer-badge{margin-left:auto;font-family:var(--font-mono);font-size:.7rem;padding:2px 7px;border-radius:var(--radius-pill);background:var(--pill-bg);color:var(--text-secondary)}
-    .lv-drawer-user{flex-shrink:0;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--divider-subtle);background:var(--bg-surface)}
-    .lv-drawer-user-card{padding:12px;border-radius:var(--radius-md);background:linear-gradient(160deg,var(--card-top),var(--card-bottom));border:1px solid var(--card-border);box-shadow:var(--card-shadow)}
-    .lv-drawer-user-identity{display:flex;align-items:center;gap:11px;min-width:0;border-radius:var(--radius-sm)}
-    .lv-drawer-user-avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold),var(--brand-gold-deep));color:#0B0E16;font-family:var(--font-display);font-weight:800;font-size:.92rem;letter-spacing:.04em;box-shadow:0 4px 14px rgba(245,183,73,.28),inset 0 0 0 2px rgba(255,255,255,.22)}
+    .lv-drawer-user{flex-shrink:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--divider-subtle);background:var(--bg-surface)}
+    .lv-drawer-user-card{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius-md);background:linear-gradient(160deg,var(--card-top),var(--card-bottom));border:1px solid var(--card-border);box-shadow:var(--card-shadow)}
+    .lv-drawer-user-identity{display:flex;align-items:center;gap:9px;min-width:0;flex:1;border-radius:var(--radius-sm)}
+    .lv-drawer-user-avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold),var(--brand-gold-deep));color:#0B0E16;font-family:var(--font-display);font-weight:800;font-size:.82rem;letter-spacing:.04em;box-shadow:0 4px 14px rgba(245,183,73,.28),inset 0 0 0 2px rgba(255,255,255,.22)}
     .lv-drawer-user-meta{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.25}
     .lv-drawer-user-name{font-family:var(--font-display);font-weight:700;font-size:.94rem;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .lv-drawer-user-sub{font-size:.74rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .lv-drawer-user-action{margin-top:11px;padding-top:11px;min-height:44px;width:100%;display:flex;align-items:center;justify-content:center;gap:9px;border-top:1px solid var(--divider-subtle);border-radius:0 0 var(--radius-sm) var(--radius-sm);font-family:var(--font-display);font-weight:600;font-size:.9rem;color:var(--text-secondary);background:none;cursor:pointer;transition:background var(--transition-fast),color var(--transition-fast)}
+    .lv-drawer-user-action{flex-shrink:0;min-height:38px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--brand-gold-border);border-radius:var(--radius-pill);font-family:var(--font-display);font-weight:700;font-size:.85rem;color:var(--brand-gold);background:var(--brand-gold-soft);cursor:pointer;transition:background var(--transition-fast),color var(--transition-fast)}
     .lv-drawer-user-action svg{flex-shrink:0}
     .lv-drawer-user-action:hover,.lv-drawer-user-action:focus-visible,.lv-drawer-user-action.active{background:var(--brand-gold-soft);color:var(--brand-gold);outline:none}
-    button.lv-drawer-user-action:hover,button.lv-drawer-user-action:focus-visible{background:rgba(242,104,119,.12);color:var(--brand-crimson)}`;
+    button.lv-drawer-user-action{border-color:var(--divider-subtle);color:var(--text-secondary);background:var(--pill-bg)}button.lv-drawer-user-action:hover,button.lv-drawer-user-action:focus-visible{background:rgba(242,104,119,.12);color:var(--brand-crimson);border-color:rgba(242,104,119,.35)}`;
   document.head.appendChild(style);
 }
 

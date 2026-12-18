@@ -3,7 +3,7 @@
  * Direct 1:1 port of Android ArchiveFileGrouper so duplicate quality/format
  * variants collapse cleanly and NEVER create fake duplicate playlists.
  */
-import { parseDurationSeconds, cleanTrackTitle } from './format.js?v=20261218e';
+import { parseDurationSeconds, cleanTrackTitle } from './format.js?v=20261218f';
 
 const TRAILING_QUALITY_REGEX = /([_.\-\s]+|\()(?:ia|archive|vbr|abr|hq|lq|hi|lo|high|low|med|medium|small|large|full|mobile|web|stream|hd|sd|fhd|uhd|4k|2k|2160p|1440p|1080p|720p|540p|480p|360p|240p|\d{2,5}k(?:b|bps)?|\d+(?:\.\d+)?mbps|h\.?26[45]|x26[45]|hevc|mpeg[124]?|mp4|webm|ogv|vp[89]|av1|divx|xvid|quicktime|spectrogram|waveform|text|djvu|ocr|chp|thumb|itemimage)\)?$/i;
 
