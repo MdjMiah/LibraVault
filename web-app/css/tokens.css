@@ -1,0 +1,305 @@
+/* ==========================================================================
+   LibraVault Design Tokens — Sovereign Vault Gold & Nocturnal Obsidian (Dark)
+   + Sunlit Champagne Atelier (Light)
+   1:1 Parity with Android LibraVault Material 3 Theme
+   ========================================================================== */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg-canvas: #0A0D14;
+  --bg-surface: #111622;
+  --bg-surface-low: #121826;
+  --bg-surface-high: #1F283D;
+  --bg-surface-elevated: rgba(20, 26, 40, 0.88);
+  --bg-glass: rgba(15, 20, 32, 0.78);
+  --bg-glass-strong: rgba(12, 16, 26, 0.92);
+
+  /* Card Bevel Gradients */
+  --card-top: #1A2234;
+  --card-bottom: #111724;
+  --card-border: rgba(45, 57, 82, 0.68);
+  --card-border-hover: rgba(245, 183, 73, 0.45);
+  --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+
+  /* Typography Ink */
+  --text-primary: #F3EFE6;
+  --text-secondary: #B4AC9E;
+  --text-muted: #7F879A;
+  --text-inverse: #0B0E16;
+
+  /* Sovereign Gold & Luxury Accents */
+  --brand-gold: #F5B749;
+  --brand-gold-highlight: #FFDF9B;
+  --brand-gold-deep: #C78316;
+  --brand-gold-soft: rgba(245, 183, 73, 0.14);
+  --brand-gold-border: rgba(245, 183, 73, 0.36);
+  --brand-sapphire: #72B8FF;
+  --brand-emerald: #4FD1A5;
+  --brand-crimson: #F26877;
+
+  /* Domain Hub Accents */
+  --accent-books: #E09124;
+  --accent-audio: #1DA684;
+  --accent-video: #E04F5F;
+  --accent-images: #8B6CE8;
+
+  /* Hairlines & Overlays */
+  --divider-subtle: rgba(255, 255, 255, 0.08);
+  --divider-gold: linear-gradient(90deg, transparent, rgba(245, 183, 73, 0.48), transparent);
+  --scrim-dark: rgba(6, 8, 14, 0.76);
+  --shimmer-base: #151C2C;
+  --shimmer-highlight: #222D45;
+  --input-bg: rgba(18, 24, 38, 0.92);
+  --pill-bg: rgba(255, 255, 255, 0.06);
+  --pill-bg-hover: rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Sunlit Archival Parchment */
+  --bg-canvas: #F5EFE3;
+  --bg-surface: #FFFDF9;
+  --bg-surface-low: #EFE7D8;
+  --bg-surface-high: #E5DAC5;
+  --bg-surface-elevated: rgba(255, 253, 249, 0.94);
+  --bg-glass: rgba(245, 239, 227, 0.86);
+  --bg-glass-strong: rgba(255, 253, 249, 0.96);
+
+  /* Card Bevel Gradients */
+  --card-top: #FFFFFF;
+  --card-bottom: #FAF5EA;
+  --card-border: rgba(212, 191, 154, 0.88);
+  --card-border-hover: rgba(194, 108, 8, 0.55);
+  --card-shadow: 0 10px 26px rgba(64, 46, 18, 0.09);
+
+  /* Typography Ink */
+  --text-primary: #1A1510;
+  --text-secondary: #5D5344;
+  --text-muted: #7C705E;
+  --text-inverse: #FFFDF9;
+
+  /* Royal Gold & Archival Accents */
+  --brand-gold: #C26C08;
+  --brand-gold-highlight: #F0A22E;
+  --brand-gold-deep: #8C4900;
+  --brand-gold-soft: rgba(194, 108, 8, 0.12);
+  --brand-gold-border: rgba(194, 108, 8, 0.34);
+  --brand-sapphire: #1D4E89;
+  --brand-emerald: #0F7C60;
+  --brand-crimson: #C73647;
+
+  /* Domain Hub Accents */
+  --accent-books: #C26C08;
+  --accent-audio: #0F7C60;
+  --accent-video: #C73647;
+  --accent-images: #6B4BC4;
+
+  /* Hairlines & Overlays */
+  --divider-subtle: rgba(26, 21, 16, 0.09);
+  --divider-gold: linear-gradient(90deg, transparent, rgba(194, 108, 8, 0.42), transparent);
+  --scrim-dark: rgba(20, 15, 10, 0.58);
+  --shimmer-base: #EAE1D0;
+  --shimmer-highlight: #F7F2E7;
+  --input-bg: rgba(255, 253, 249, 0.96);
+  --pill-bg: rgba(26, 21, 16, 0.055);
+  --pill-bg-hover: rgba(26, 21, 16, 0.11);
+}
+
+/* Font Stacks */
+:root {
+  --font-brand: 'Cinzel', Georgia, serif;
+  --font-editorial: 'Fraunces', Georgia, serif;
+  --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Radii */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-pill: 9999px;
+
+  /* Motion */
+  --ease-studio: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 160ms var(--ease-studio);
+  --transition-med: 280ms var(--ease-studio);
+
+  /* Layout Dimensions */
+  --sidebar-width: 244px;
+  --sidebar-collapsed: 78px;
+  --topbar-height: 68px;
+  --mobile-nav-height: 68px;
+  --mini-player-height: 68px;
+  --content-max: 1380px;
+}
+
+/* Reset & Base Typography */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  line-height: 1.55;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-gold);
+  outline-offset: 2px;
+}
+
+/* Utility Classes */
+.hidden {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.gold-hairline {
+  height: 1px;
+  width: 100%;
+  background: var(--divider-gold);
+  border: 0;
+}
+
+.text-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Shimmer Keyframes */
+@keyframes lvShimmer {
+  0% { background-position: -220% 0; }
+  100% { background-position: 220% 0; }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--shimmer-base) 25%,
+    var(--shimmer-highlight) 50%,
+    var(--shimmer-base) 75%
+  );
+  background-size: 220% 100%;
+  animation: lvShimmer 1.6s infinite linear;
+  border-radius: var(--radius-sm);
+}
+
+@keyframes lvFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in-up {
+  animation: lvFadeUp 300ms var(--ease-studio) both;
+}
+
+@keyframes lvSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes lvEqPulse {
+  0%, 100% { transform: scaleY(0.28); }
+  50% { transform: scaleY(1); }
+}
+
+/* Scrollbar Polish */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(130, 142, 168, 0.28);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 183, 73, 0.45);
+}

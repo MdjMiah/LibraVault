@@ -1,0 +1,834 @@
+/**
+ * Flagship YouTube-Style Cinema Video Watch Page (/watch/:identifier)
+ * - Always defaults to Fit (object-contain) on load; toggle Fit/Fill/Stretch
+ * - Live 24x14 Canvas Ambient Top-Edge Glow (auto-skips black letterbox bars, cover fallback)
+ * - Unified In-Player Settings Overlay (Quality + Speed, timestamp-preserving switch)
+ * - Media Session API lock-screen & OS media controls
+ * - Conditional Multi-Episode Playlist (NEVER shown for same-video quality variants!)
+ * - 4-Tier Up Next Discovery + 5-Second Auto-Play Next Countdown
+ */
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js';
+import {
+  getVideoQualityLabel,
+  getShortQualityTag,
+  getCleanFormatLabel,
+  isBrowserPlayableVideo
+} from '../utils/fileGrouper.js';
+import { libraryStore } from '../store/libraryStore.js';
+import { audioEngine } from '../components/audioEngine.js';
+import {
+  escapeHtml,
+  formatTimecode,
+  formatCount,
+  getInitials,
+  limitCreatorName,
+  deterministicFollowerCount,
+  icon
+} from '../utils/format.js';
+import { updatePageSeo } from '../utils/seo.js';
+import { openCitationModal, shareItem, showToast } from '../components/ui.js';
+
+const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+const ASPECTS = [
+  { id: 'fit', label: 'Fit', cls: '' },
+  { id: 'fill', label: 'Fill', cls: 'aspect-fill' },
+  { id: 'stretch', label: 'Stretch', cls: 'aspect-stretch' }
+];
+
+export async function renderVideoWatchPage({ root, params, navigate }) {
+  const id = params.id;
+  // Pause persistent background audio if user starts watching video
+  if (audioEngine.getSnapshot().isPlaying) {
+    audioEngine.togglePlay();
+  }
+
+  root.innerHTML = `
+    <div class="watch-grid">
+      <div>
+        <div class="cinema-stage skeleton"></div>
+        <div class="surface-card" style="margin-top:16px">
+          <div class="skeleton" style="height:28px;width:72%"></div>
+          <div class="skeleton" style="height:18px;width:44%;margin-top:10px"></div>
+        </div>
+      </div>
+      <div class="surface-card">
+        <div class="skeleton" style="height:22px;width:120px;margin-bottom:14px"></div>
+        <div class="skeleton" style="height:78px;margin-bottom:10px"></div>
+        <div class="skeleton" style="height:78px;margin-bottom:10px"></div>
+        <div class="skeleton" style="height:78px"></div>
+      </div>
+    </div>
+  `;
+
+  let item;
+  try {
+    item = await getItemMetadata(id);
+  } catch (err) {
+    root.innerHTML = `
+      <div class="empty-state">
+        <h3>Video unavailable</h3>
+        <p>${escapeHtml(err.message || 'Could not load video metadata from archive.org.')}</p>
+        <a href="/video" class="btn-gold" data-nav>Browse Cinema Vault</a>
+      </div>
+    `;
+    return;
+  }
+
+  // Group logical video episodes (same-video quality variants already merged!)
+  const groupedVideos = item.videos
+    .map((g) => {
+      const playable = g.variants.filter(isBrowserPlayableVideo);
+      return {
+        ...g,
+        variants: playable.length ? playable : g.variants,
+        defaultFile: (playable.length ? playable : g.variants)[0]
+      };
+    })
+    .filter((g) => g.variants.length > 0);
+
+  if (!groupedVideos.length) {
+    root.innerHTML = `
+      <div class="empty-state">
+        <h3>No browser-playable video stream found</h3>
+        <p>This archive item does not expose an MP4, WebM, or OGV stream. You can inspect its files or view it directly on Internet Archive.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <a href="/item/${encodeURIComponent(item.identifier)}" class="btn-gold" data-nav>Open Item Details</a>
+          <a href="${getArchiveDetailsUrl(item.identifier)}" target="_blank" rel="noopener noreferrer" class="btn-glass">View on Archive.org</a>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  libraryStore.recordHistory(item, 'Video');
+  updatePageSeo({
+    title: `${item.title} — Watch`,
+    description: item.description || `Watch ${item.title} by ${item.creator} directly on LibraVault.`,
+    image: item.thumbnail,
+    type: 'video.other',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'VideoObject',
+      name: item.title,
+      description: item.description?.slice(0, 300) || item.title,
+      thumbnailUrl: item.thumbnail,
+      uploadDate: item.date || item.year || undefined,
+      contentUrl: groupedVideos[0].defaultFile.url
+    }
+  });
+
+  // Playback state
+  let episodeIdx = 0;
+  let activeVariant = groupedVideos[0].defaultFile;
+  let speed = 1.0;
+  let aspectIdx = 0; // ALWAYS defaults to Fit (0) on video load
+  let loopEnabled = false;
+  let autoPlayNext = libraryStore.getState().settings.autoPlayNext !== false;
+  let settingsMode = null; // null | 'root' | 'quality' | 'speed'
+  let hudTimer = null;
+  let ambientTimer = null;
+  let autoNextTimer = null;
+  let upNextList = [];
+  let descExpanded = false;
+  let showAllReviews = false;
+
+  const isMultiEpisode = groupedVideos.length > 1;
+  let isFollowing = libraryStore.isFollowing(item.creator);
+  let isSaved = libraryStore.isBookmarked(item.identifier);
+  let isWatchLater = libraryStore.isWatchLater(item.identifier);
+  let reaction = libraryStore.getReaction(item.identifier);
+
+  const sampleCanvas = document.createElement('canvas');
+  sampleCanvas.width = 24;
+  sampleCanvas.height = 14;
+  const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+
+  root.innerHTML = `
+    <div class="watch-shell">
+      <div class="watch-ambient-glow" id="watch-ambient-glow" style="background:radial-gradient(ellipse at top, rgba(245,183,73,0.34), transparent 72%)"></div>
+
+      <div class="watch-grid">
+        <!-- Left Primary Column: Cinema Player + Metadata + Reviews -->
+        <div style="min-width:0">
+          <div class="cinema-stage" id="cinema-stage">
+            <video
+              id="cinema-video"
+              class="cinema-video"
+              playsinline
+              preload="metadata"
+              poster="${escapeHtml(item.thumbnail)}"
+              crossorigin="anonymous"
+            ></video>
+
+            <div class="cinema-hud" id="cinema-hud">
+              <div class="cinema-top-bar">
+                <span class="cinema-title-inline text-truncate" id="hud-video-title">${escapeHtml(isMultiEpisode ? groupedVideos[0].displayName : item.title)}</span>
+                <span class="mono-tabular" id="hud-quality-chip" style="font-size:0.72rem;padding:4px 9px;border-radius:999px;background:rgba(10,13,20,0.72);border:1px solid rgba(245,183,73,0.38);color:#FFDF9B;flex-shrink:0">
+                  ${escapeHtml(getCleanFormatLabel(activeVariant))} • ${escapeHtml(getShortQualityTag(activeVariant))}
+                </span>
+              </div>
+
+              <div class="cinema-center-controls">
+                ${isMultiEpisode ? `<button type="button" class="cinema-ctrl-btn" id="vid-prev-ep" aria-label="Previous video">${icon('prev', 20)}</button>` : ''}
+                <button type="button" class="cinema-ctrl-btn" id="vid-rew10" aria-label="Rewind 10 seconds">${icon('rewind10', 22)}</button>
+                <button type="button" class="cinema-play-main" id="vid-play-main" aria-label="Play or pause">${icon('play', 28)}</button>
+                <button type="button" class="cinema-ctrl-btn" id="vid-fwd10" aria-label="Forward 10 seconds">${icon('forward10', 22)}</button>
+                ${isMultiEpisode ? `<button type="button" class="cinema-ctrl-btn" id="vid-next-ep" aria-label="Next video">${icon('next', 20)}</button>` : ''}
+              </div>
+
+              <div class="cinema-bottom-bar">
+                <div class="cinema-scrubber-wrap">
+                  <div class="cinema-scrubber-rail">
+                    <div class="cinema-scrubber-buffered" id="vid-buf-bar"></div>
+                    <div class="cinema-scrubber-played" id="vid-play-bar"></div>
+                  </div>
+                  <input type="range" id="vid-scrubber" class="cinema-scrubber-range" min="0" max="1000" value="0" aria-label="Video timeline" />
+                </div>
+
+                <div class="cinema-controls-row">
+                  <span class="cinema-timecode" id="vid-timecode">00:00 / 00:00</span>
+                  <div class="cinema-right-btns">
+                    <button type="button" class="cinema-mini-btn" id="vid-settings-btn" title="Quality & Speed Settings" aria-label="Video settings">${icon('settings', 19)}</button>
+                    <button type="button" class="cinema-mini-btn" id="vid-mute-btn" title="Mute / Unmute" aria-label="Toggle mute">${icon('volume', 19)}</button>
+                    <button type="button" class="cinema-mini-btn" id="vid-aspect-btn" title="Aspect Ratio: Fit" aria-label="Toggle aspect ratio">${icon('aspect', 19)}</button>
+                    <button type="button" class="cinema-mini-btn" id="vid-fs-btn" title="Fullscreen" aria-label="Toggle fullscreen">${icon('fullscreen', 19)}</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Unified In-Player Settings Overlay (Quality + Speed) -->
+            <div class="player-settings-overlay hidden" id="vid-settings-overlay" role="menu"></div>
+
+            <!-- Double-Tap Seek Feedback -->
+            <div class="seek-feedback-pill left hidden" id="seek-fb-left">-10s</div>
+            <div class="seek-feedback-pill right hidden" id="seek-fb-right">+10s</div>
+
+            <!-- 5-Second Auto-Play Next Countdown Overlay -->
+            <div class="autonext-overlay hidden" id="autonext-overlay"></div>
+          </div>
+
+          <!-- Video Title & Format Meta -->
+          <div style="margin-top:16px">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px">
+              <span class="footer-badge" id="watch-format-badge">${escapeHtml(getCleanFormatLabel(activeVariant))} • ${escapeHtml(getShortQualityTag(activeVariant))}</span>
+              ${item.year ? `<span class="mono-tabular" style="font-size:0.78rem;color:var(--text-muted)">${escapeHtml(item.year)}</span>` : ''}
+              ${item.runtime ? `<span class="mono-tabular" style="font-size:0.78rem;color:var(--text-muted)">• ${escapeHtml(item.runtime)}</span>` : ''}
+            </div>
+            <h1 style="margin:0;font-family:var(--font-editorial);font-size:clamp(1.28rem,2.3vw,1.72rem);line-height:1.25">${escapeHtml(item.title)}</h1>
+          </div>
+
+          <!-- YouTube-Style Creator Row -->
+          <div class="watch-creator-row">
+            <div class="watch-creator-left">
+              <a href="/creator/${encodeURIComponent(item.creator)}" class="avatar-circle lg" data-nav aria-label="${escapeHtml(item.creator)}">
+                ${escapeHtml(getInitials(item.creator))}
+              </a>
+              <div style="min-width:0">
+                <a href="/creator/${encodeURIComponent(item.creator)}" class="watch-creator-name" data-nav>
+                  <span class="text-truncate">${escapeHtml(limitCreatorName(item.creator, 30))}</span>
+                  ${icon('external', 14)}
+                </a>
+                <div class="mono-tabular" id="watch-follower-lbl" style="font-size:0.76rem;color:var(--text-muted)">
+                  ${deterministicFollowerCount(item.creator, isFollowing ? 1 : 0)}
+                </div>
+              </div>
+            </div>
+            <button type="button" class="follow-pill ${isFollowing ? 'following' : ''}" id="watch-follow-btn">
+              ${isFollowing ? 'Following' : '+ Follow'}
+            </button>
+          </div>
+
+          <!-- Action Pill Strip -->
+          <div class="pill-strip" style="margin:12px 0 16px">
+            <div class="segmented-like">
+              <button type="button" id="act-like" class="${reaction === 'like' ? 'active' : ''}">${icon('like', 16)} Like</button>
+              <button type="button" id="act-dislike" class="${reaction === 'dislike' ? 'active' : ''}" aria-label="Dislike">${icon('dislike', 16)}</button>
+            </div>
+            <button type="button" class="chip-pill ${isSaved ? 'active' : ''}" id="act-save">${icon(isSaved ? 'bookmarkFill' : 'bookmark', 16)} <span id="act-save-lbl">${isSaved ? 'Saved' : 'Save'}</span></button>
+            <button type="button" class="chip-pill ${isWatchLater ? 'active' : ''}" id="act-wl">${icon('clock', 16)} <span id="act-wl-lbl">${isWatchLater ? 'In Watch Later' : 'Watch Later'}</span></button>
+            <button type="button" class="chip-pill" id="act-loop">${icon('loop', 16)} Loop</button>
+            <a class="chip-pill" id="act-download" href="${escapeHtml(activeVariant.url)}" download target="_blank" rel="noopener noreferrer">${icon('download', 16)} Download</a>
+            <button type="button" class="chip-pill" id="act-share">${icon('share', 16)} Share</button>
+            <button type="button" class="chip-pill" id="act-cite">${icon('quote', 16)} Cite</button>
+          </div>
+
+          <!-- Expandable Description Card -->
+          <section class="surface-card">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-family:var(--font-mono);font-size:0.74rem;color:var(--brand-gold)">
+              ${item.year ? `<span>YEAR ${escapeHtml(item.year)}</span>` : ''}
+              ${item.language ? `<span>• LANG ${escapeHtml(item.language)}</span>` : ''}
+              <span>• ${escapeHtml(item.rights || 'Open Archive')}</span>
+            </div>
+            <p id="watch-desc-text" class="line-clamp-3" style="margin:0;color:var(--text-secondary);font-size:0.9rem;white-space:pre-line;line-height:1.65">
+              ${escapeHtml(item.description || 'Streamed directly from the Internet Archive public cinema repository.')}
+            </p>
+            ${(item.description || '').length > 180 ? `<button type="button" id="watch-desc-toggle" style="margin-top:8px;color:var(--brand-gold);font-weight:700;font-size:0.84rem">Show more</button>` : ''}
+            ${item.subjects.length ? `
+              <div class="pill-strip" style="margin-top:12px">
+                ${item.subjects.slice(0, 10).map((s) => `<a href="/search?q=${encodeURIComponent(`subject:"${s}"`)}&type=movies" class="chip-pill" style="min-height:32px;font-size:0.75rem" data-nav>#${escapeHtml(s)}</a>`).join('')}
+              </div>
+            ` : ''}
+          </section>
+
+          <!-- Real Archive.org Community Reviews Card -->
+          <section class="surface-card">
+            <h3>
+              <span>Community Reviews</span>
+              ${item.reviewsSummary.count ? `<span class="mono-tabular" style="font-size:0.8rem;color:var(--brand-gold)">★ ${item.reviewsSummary.avg.toFixed(1)} (${item.reviewsSummary.count})</span>` : ''}
+            </h3>
+            <div id="watch-reviews-slot"></div>
+          </section>
+        </div>
+
+        <!-- Right Column: Conditional Multi-Episode Playlist + Up Next Feed -->
+        <aside style="min-width:0">
+          ${isMultiEpisode ? `
+            <section class="surface-card" id="watch-playlist-card">
+              <h3>
+                <span>Playlist Videos</span>
+                <span class="mono-tabular" style="font-size:0.76rem;color:var(--brand-gold)">${groupedVideos.length} episodes</span>
+              </h3>
+              <div id="watch-playlist-list" style="display:flex;flex-direction:column;gap:6px;max-height:340px;overflow-y:auto"></div>
+            </section>
+          ` : ''}
+
+          <section class="surface-card">
+            <h3>
+              <span>Up Next</span>
+              <label style="display:inline-flex;align-items:center;gap:7px;font-size:0.78rem;color:var(--text-secondary);cursor:pointer;font-weight:600">
+                <input type="checkbox" id="watch-autoplay-toggle" ${autoPlayNext ? 'checked' : ''} />
+                Auto-Play
+              </label>
+            </h3>
+            <div id="watch-upnext-list" style="display:flex;flex-direction:column;gap:8px">
+              <div class="skeleton" style="height:74px"></div>
+              <div class="skeleton" style="height:74px"></div>
+              <div class="skeleton" style="height:74px"></div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </div>
+  `;
+
+  // DOM refs
+  const stage = root.querySelector('#cinema-stage');
+  const video = root.querySelector('#cinema-video');
+  const ambientGlow = root.querySelector('#watch-ambient-glow');
+  const playMainBtn = root.querySelector('#vid-play-main');
+  const scrubber = root.querySelector('#vid-scrubber');
+  const playBar = root.querySelector('#vid-play-bar');
+  const bufBar = root.querySelector('#vid-buf-bar');
+  const timecodeEl = root.querySelector('#vid-timecode');
+  const settingsBtn = root.querySelector('#vid-settings-btn');
+  const settingsOverlay = root.querySelector('#vid-settings-overlay');
+  const muteBtn = root.querySelector('#vid-mute-btn');
+  const aspectBtn = root.querySelector('#vid-aspect-btn');
+  const autoNextEl = root.querySelector('#autonext-overlay');
+
+  const showHud = () => {
+    stage.classList.remove('hud-hidden');
+    clearTimeout(hudTimer);
+    if (!video.paused && !settingsMode) {
+      hudTimer = setTimeout(() => stage.classList.add('hud-hidden'), 3200);
+    }
+  };
+
+  const flashSeek = (side) => {
+    const el = root.querySelector(side === 'left' ? '#seek-fb-left' : '#seek-fb-right');
+    if (!el) return;
+    el.classList.remove('hidden');
+    setTimeout(() => el.classList.add('hidden'), 650);
+  };
+
+  const updateMediaSession = () => {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: isMultiEpisode ? groupedVideos[episodeIdx].displayName : item.title,
+        artist: item.creator,
+        album: item.title,
+        artwork: [{ src: item.thumbnail, sizes: '512x512', type: 'image/jpeg' }]
+      });
+      navigator.mediaSession.playbackState = video.paused ? 'paused' : 'playing';
+      navigator.mediaSession.setActionHandler('play', () => video.play());
+      navigator.mediaSession.setActionHandler('pause', () => video.pause());
+      navigator.mediaSession.setActionHandler('seekbackward', () => { video.currentTime = Math.max(0, video.currentTime - 10); });
+      navigator.mediaSession.setActionHandler('seekforward', () => { video.currentTime = Math.min(video.duration || 0, video.currentTime + 10); });
+      navigator.mediaSession.setActionHandler('nexttrack', () => {
+        if (isMultiEpisode && episodeIdx < groupedVideos.length - 1) loadEpisode(episodeIdx + 1);
+        else if (upNextList[0]) navigate(`/watch/${encodeURIComponent(upNextList[0].identifier)}`);
+      });
+    } catch {}
+  };
+
+  // Sample video top visible edge every ~550ms (auto-skipping black letterbox bars!)
+  const sampleAmbientColor = () => {
+    if (!video || video.paused || video.readyState < 2 || !sampleCtx) return;
+    try {
+      sampleCtx.drawImage(video, 0, 0, 24, 14);
+      const { data } = sampleCtx.getImageData(0, 0, 24, 14);
+      let rSum = 0, gSum = 0, bSum = 0, count = 0;
+      for (let y = 0; y < 14; y++) {
+        for (let x = 2; x < 22; x++) {
+          const i = (y * 24 + x) * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (luma > 22) { // Skip black letterbox bars
+            rSum += r; gSum += g; bSum += b; count++;
+          }
+        }
+        if (count >= 16) break;
+      }
+      if (count > 0) {
+        const r = Math.round(rSum / count);
+        const g = Math.round(gSum / count);
+        const b = Math.round(bSum / count);
+        ambientGlow.style.background = `radial-gradient(ellipse at top, rgba(${r},${g},${b},0.65), transparent 74%)`;
+      }
+    } catch {
+      // CORS fallback: warm blurred cover glow
+      ambientGlow.style.background = `radial-gradient(ellipse at top, rgba(245,183,73,0.36), transparent 72%)`;
+    }
+  };
+
+  const renderSettingsOverlay = () => {
+    if (!settingsMode) {
+      settingsOverlay.classList.add('hidden');
+      settingsBtn.classList.remove('active');
+      return;
+    }
+    settingsOverlay.classList.remove('hidden');
+    settingsBtn.classList.add('active');
+    const ep = groupedVideos[episodeIdx];
+
+    if (settingsMode === 'root') {
+      settingsOverlay.innerHTML = `
+        <button type="button" class="settings-row" data-sub="quality">
+          <span>Quality</span>
+          <span class="sub-val">${escapeHtml(getShortQualityTag(activeVariant))} ${icon('chevronRight', 15)}</span>
+        </button>
+        <button type="button" class="settings-row" data-sub="speed">
+          <span>Playback Speed</span>
+          <span class="sub-val">${speed === 1 ? 'Normal' : `${speed}x`} ${icon('chevronRight', 15)}</span>
+        </button>
+      `;
+      settingsOverlay.querySelectorAll('[data-sub]').forEach((b) => {
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          settingsMode = b.dataset.sub;
+          renderSettingsOverlay();
+        });
+      });
+    } else if (settingsMode === 'quality') {
+      settingsOverlay.innerHTML = `
+        <button type="button" class="settings-row" data-back="root" style="border-bottom:1px solid rgba(255,255,255,0.1);margin-bottom:4px">
+          <span style="display:inline-flex;align-items:center;gap:6px">${icon('back', 16)} Quality</span>
+        </button>
+        ${ep.variants.map((v, i) => `
+          <button type="button" class="settings-row ${v.url === activeVariant.url ? 'selected' : ''}" data-qidx="${i}">
+            <span>${escapeHtml(getVideoQualityLabel(v))}</span>
+            ${v.url === activeVariant.url ? icon('check', 16) : ''}
+          </button>
+        `).join('')}
+      `;
+      settingsOverlay.querySelector('[data-back]')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        settingsMode = 'root';
+        renderSettingsOverlay();
+      });
+      settingsOverlay.querySelectorAll('[data-qidx]').forEach((b) => {
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const chosen = ep.variants[Number(b.dataset.qidx)];
+          if (chosen && chosen.url !== activeVariant.url) {
+            const wasPlaying = !video.paused;
+            const curSec = video.currentTime || 0;
+            activeVariant = chosen;
+            applySource(chosen, curSec, wasPlaying);
+            showToast(`Switched quality to ${getVideoQualityLabel(chosen)}`);
+          }
+          settingsMode = null;
+          renderSettingsOverlay();
+        });
+      });
+    } else if (settingsMode === 'speed') {
+      settingsOverlay.innerHTML = `
+        <button type="button" class="settings-row" data-back="root" style="border-bottom:1px solid rgba(255,255,255,0.1);margin-bottom:4px">
+          <span style="display:inline-flex;align-items:center;gap:6px">${icon('back', 16)} Playback Speed</span>
+        </button>
+        ${SPEEDS.map((r) => `
+          <button type="button" class="settings-row ${r === speed ? 'selected' : ''}" data-rate="${r}">
+            <span>${r === 1 ? 'Normal (1.0x)' : `${r}x`}</span>
+            ${r === speed ? icon('check', 16) : ''}
+          </button>
+        `).join('')}
+      `;
+      settingsOverlay.querySelector('[data-back]')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        settingsMode = 'root';
+        renderSettingsOverlay();
+      });
+      settingsOverlay.querySelectorAll('[data-rate]').forEach((b) => {
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          speed = Number(b.dataset.rate);
+          video.playbackRate = speed;
+          showToast(`Speed set to ${speed === 1 ? 'Normal' : `${speed}x`}`);
+          settingsMode = null;
+          renderSettingsOverlay();
+        });
+      });
+    }
+  };
+
+  const applySource = (variant, seekTo = 0, autoPlay = true) => {
+    activeVariant = variant;
+    // Enforce Fit default whenever loading a new video
+    aspectIdx = 0;
+    video.className = 'cinema-video';
+    aspectBtn.title = 'Aspect Ratio: Fit';
+
+    video.src = variant.url;
+    video.playbackRate = speed;
+    video.loop = loopEnabled;
+    video.load();
+
+    const tag = `${getCleanFormatLabel(variant)} • ${getShortQualityTag(variant)}`;
+    root.querySelector('#hud-quality-chip').textContent = tag;
+    root.querySelector('#watch-format-badge').textContent = tag;
+    const dl = root.querySelector('#act-download');
+    if (dl) dl.href = variant.url;
+
+    if (seekTo > 0) {
+      video.addEventListener('loadedmetadata', () => {
+        try { video.currentTime = seekTo; } catch {}
+      }, { once: true });
+    }
+    if (autoPlay) {
+      video.play().catch(() => {});
+    }
+    updateMediaSession();
+  };
+
+  const renderPlaylist = () => {
+    if (!isMultiEpisode) return;
+    const listEl = root.querySelector('#watch-playlist-list');
+    if (!listEl) return;
+    listEl.innerHTML = groupedVideos.map((ep, idx) => `
+      <button type="button" class="chapter-row ${idx === episodeIdx ? 'active' : ''}" data-ep="${idx}">
+        <span class="chapter-num">${idx + 1}</span>
+        <div style="min-width:0;flex:1">
+          <div class="text-truncate" style="font-weight:700;font-size:0.86rem">${escapeHtml(ep.displayName)}</div>
+          <div class="mono-tabular" style="font-size:0.7rem;color:var(--text-muted)">
+            ${ep.defaultFile.durationSec ? formatTimecode(ep.defaultFile.durationSec) : 'Video'} • ${ep.variants.length} ${ep.variants.length === 1 ? 'quality' : 'qualities'}
+          </div>
+        </div>
+        ${idx === episodeIdx ? '<span class="eq-bars"><i></i><i></i><i></i></span>' : icon('play', 16)}
+      </button>
+    `).join('');
+
+    listEl.querySelectorAll('[data-ep]').forEach((btn) => {
+      btn.addEventListener('click', () => loadEpisode(Number(btn.dataset.ep)));
+    });
+  };
+
+  const loadEpisode = (idx) => {
+    clearInterval(autoNextTimer);
+    autoNextEl.classList.add('hidden');
+    episodeIdx = Math.max(0, Math.min(groupedVideos.length - 1, idx));
+    const ep = groupedVideos[episodeIdx];
+    root.querySelector('#hud-video-title').textContent = ep.displayName;
+    applySource(ep.defaultFile, 0, true);
+    renderPlaylist();
+  };
+
+  const startAutoNextCountdown = () => {
+    if (!autoPlayNext || loopEnabled) return;
+    const hasNextEp = isMultiEpisode && episodeIdx < groupedVideos.length - 1;
+    const nextTarget = hasNextEp
+      ? { title: groupedVideos[episodeIdx + 1].displayName, go: () => loadEpisode(episodeIdx + 1) }
+      : (upNextList[0] ? { title: upNextList[0].title, go: () => navigate(`/watch/${encodeURIComponent(upNextList[0].identifier)}`) } : null);
+
+    if (!nextTarget) return;
+    let remaining = 5;
+    autoNextEl.classList.remove('hidden');
+
+    const draw = () => {
+      autoNextEl.innerHTML = `
+        <div class="mono-tabular" style="color:var(--brand-gold);font-size:0.78rem;letter-spacing:0.12em">UP NEXT IN ${remaining}s</div>
+        <h3 style="margin:0;font-family:var(--font-editorial);max-width:420px" class="line-clamp-2">${escapeHtml(nextTarget.title)}</h3>
+        <div style="display:flex;gap:10px;margin-top:6px">
+          <button type="button" class="btn-glass" id="autonext-cancel" style="min-height:42px">Cancel</button>
+          <button type="button" class="btn-gold" id="autonext-go" style="min-height:42px">${icon('play', 16)} Play Now</button>
+        </div>
+      `;
+      autoNextEl.querySelector('#autonext-cancel')?.addEventListener('click', () => {
+        clearInterval(autoNextTimer);
+        autoNextEl.classList.add('hidden');
+      });
+      autoNextEl.querySelector('#autonext-go')?.addEventListener('click', () => {
+        clearInterval(autoNextTimer);
+        autoNextEl.classList.add('hidden');
+        nextTarget.go();
+      });
+    };
+    draw();
+    autoNextTimer = setInterval(() => {
+      remaining--;
+      if (remaining <= 0) {
+        clearInterval(autoNextTimer);
+        autoNextEl.classList.add('hidden');
+        nextTarget.go();
+      } else {
+        draw();
+      }
+    }, 1000);
+  };
+
+  // Video event bindings
+  video.addEventListener('play', () => {
+    playMainBtn.innerHTML = icon('pause', 28);
+    updateMediaSession();
+    showHud();
+  });
+
+  video.addEventListener('pause', () => {
+    playMainBtn.innerHTML = icon('play', 28);
+    updateMediaSession();
+    stage.classList.remove('hud-hidden');
+  });
+
+  video.addEventListener('timeupdate', () => {
+    const dur = Number.isFinite(video.duration) ? video.duration : 0;
+    const cur = video.currentTime || 0;
+    timecodeEl.textContent = `${formatTimecode(cur)} / ${formatTimecode(dur)}`;
+    if (dur > 0) {
+      const pct = (cur / dur) * 100;
+      playBar.style.width = `${pct}%`;
+      scrubber.value = String(Math.round((cur / dur) * 1000));
+    }
+    if (video.buffered.length > 0 && dur > 0) {
+      const bufEnd = video.buffered.end(video.buffered.length - 1);
+      bufBar.style.width = `${Math.min(100, (bufEnd / dur) * 100)}%`;
+    }
+  });
+
+  video.addEventListener('ended', startAutoNextCountdown);
+
+  // Player controls
+  playMainBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (video.paused) video.play().catch(() => {});
+    else video.pause();
+  });
+
+  root.querySelector('#vid-rew10')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    video.currentTime = Math.max(0, (video.currentTime || 0) - 10);
+    flashSeek('left');
+    showHud();
+  });
+
+  root.querySelector('#vid-fwd10')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    video.currentTime = Math.min(video.duration || 0, (video.currentTime || 0) + 10);
+    flashSeek('right');
+    showHud();
+  });
+
+  root.querySelector('#vid-prev-ep')?.addEventListener('click', (e) => { e.stopPropagation(); if (episodeIdx > 0) loadEpisode(episodeIdx - 1); });
+  root.querySelector('#vid-next-ep')?.addEventListener('click', (e) => { e.stopPropagation(); if (episodeIdx < groupedVideos.length - 1) loadEpisode(episodeIdx + 1); });
+
+  scrubber.addEventListener('input', () => {
+    const dur = Number.isFinite(video.duration) ? video.duration : 0;
+    if (dur > 0) video.currentTime = (Number(scrubber.value) / 1000) * dur;
+    showHud();
+  });
+
+  settingsBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    settingsMode = settingsMode ? null : 'root';
+    renderSettingsOverlay();
+    showHud();
+  });
+
+  muteBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    video.muted = !video.muted;
+    muteBtn.innerHTML = icon(video.muted ? 'mute' : 'volume', 19);
+    showHud();
+  });
+
+  aspectBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    aspectIdx = (aspectIdx + 1) % ASPECTS.length;
+    const mode = ASPECTS[aspectIdx];
+    video.className = `cinema-video ${mode.cls}`.trim();
+    aspectBtn.title = `Aspect Ratio: ${mode.label}`;
+    showToast(`Aspect Ratio: ${mode.label}`);
+    showHud();
+  });
+
+  root.querySelector('#vid-fs-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!document.fullscreenElement) stage.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.().catch(() => {});
+  });
+
+  // Tap/Double-tap gesture & mouse move HUD wake
+  let lastTapTime = 0;
+  stage.addEventListener('mousemove', showHud);
+  stage.addEventListener('click', (e) => {
+    if (e.target.closest('button') || e.target.closest('input') || e.target.closest('.player-settings-overlay')) return;
+    if (settingsMode) {
+      settingsMode = null;
+      renderSettingsOverlay();
+      return;
+    }
+    const now = Date.now();
+    const rect = stage.getBoundingClientRect();
+    const relX = (e.clientX - rect.left) / rect.width;
+    if (now - lastTapTime < 280) {
+      if (relX < 0.35) {
+        video.currentTime = Math.max(0, (video.currentTime || 0) - 10);
+        flashSeek('left');
+      } else if (relX > 0.65) {
+        video.currentTime = Math.min(video.duration || 0, (video.currentTime || 0) + 10);
+        flashSeek('right');
+      }
+      lastTapTime = 0;
+    } else {
+      lastTapTime = now;
+      if (stage.classList.contains('hud-hidden')) showHud();
+      else if (!video.paused) stage.classList.add('hud-hidden');
+    }
+  });
+
+  // Desktop keyboard shortcuts
+  const onKeyDown = (e) => {
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (k === ' ' || k === 'k') { e.preventDefault(); video.paused ? video.play().catch(() => {}) : video.pause(); }
+    else if (k === 'j' || e.key === 'ArrowLeft') { e.preventDefault(); video.currentTime = Math.max(0, (video.currentTime || 0) - 10); flashSeek('left'); }
+    else if (k === 'l' || e.key === 'ArrowRight') { e.preventDefault(); video.currentTime = Math.min(video.duration || 0, (video.currentTime || 0) + 10); flashSeek('right'); }
+    else if (k === 'm') { video.muted = !video.muted; muteBtn.innerHTML = icon(video.muted ? 'mute' : 'volume', 19); }
+    else if (k === 'f') { if (!document.fullscreenElement) stage.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.().catch(() => {}); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); video.volume = Math.min(1, video.volume + 0.1); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); video.volume = Math.max(0, video.volume - 0.1); }
+  };
+  window.addEventListener('keydown', onKeyDown);
+
+  // Feed Interactions (Follow, Like/Dislike, Save, Watch Later, Loop, Share, Cite)
+  root.querySelector('#watch-follow-btn')?.addEventListener('click', (e) => {
+    isFollowing = libraryStore.toggleFollow(item.creator);
+    e.currentTarget.classList.toggle('following', isFollowing);
+    e.currentTarget.textContent = isFollowing ? 'Following' : '+ Follow';
+    root.querySelector('#watch-follower-lbl').textContent = deterministicFollowerCount(item.creator, isFollowing ? 1 : 0);
+    showToast(isFollowing ? `Following ${item.creator}` : `Unfollowed ${item.creator}`);
+  });
+
+  const syncLikes = () => {
+    root.querySelector('#act-like')?.classList.toggle('active', reaction === 'like');
+    root.querySelector('#act-dislike')?.classList.toggle('active', reaction === 'dislike');
+  };
+  root.querySelector('#act-like')?.addEventListener('click', () => { reaction = libraryStore.setReaction(item.identifier, 'like'); syncLikes(); });
+  root.querySelector('#act-dislike')?.addEventListener('click', () => { reaction = libraryStore.setReaction(item.identifier, 'dislike'); syncLikes(); });
+
+  root.querySelector('#act-save')?.addEventListener('click', (e) => {
+    isSaved = libraryStore.toggleBookmark(item);
+    e.currentTarget.classList.toggle('active', isSaved);
+    root.querySelector('#act-save-lbl').textContent = isSaved ? 'Saved' : 'Save';
+    showToast(isSaved ? 'Saved to Bookmarks' : 'Removed from Bookmarks');
+  });
+
+  root.querySelector('#act-wl')?.addEventListener('click', (e) => {
+    isWatchLater = libraryStore.toggleWatchLater(item);
+    e.currentTarget.classList.toggle('active', isWatchLater);
+    root.querySelector('#act-wl-lbl').textContent = isWatchLater ? 'In Watch Later' : 'Watch Later';
+    showToast(isWatchLater ? 'Added to Watch Later' : 'Removed from Watch Later');
+  });
+
+  root.querySelector('#act-loop')?.addEventListener('click', (e) => {
+    loopEnabled = !loopEnabled;
+    video.loop = loopEnabled;
+    e.currentTarget.classList.toggle('active', loopEnabled);
+    showToast(loopEnabled ? 'Loop enabled' : 'Loop disabled');
+  });
+
+  root.querySelector('#act-share')?.addEventListener('click', () => shareItem({ title: item.title }));
+  root.querySelector('#act-cite')?.addEventListener('click', () => openCitationModal(item));
+
+  root.querySelector('#watch-desc-toggle')?.addEventListener('click', (e) => {
+    descExpanded = !descExpanded;
+    root.querySelector('#watch-desc-text')?.classList.toggle('line-clamp-3', !descExpanded);
+    e.currentTarget.textContent = descExpanded ? 'Show less' : 'Show more';
+  });
+
+  root.querySelector('#watch-autoplay-toggle')?.addEventListener('change', (e) => {
+    autoPlayNext = e.target.checked;
+    libraryStore.updateSettings({ autoPlayNext });
+  });
+
+  // Render Reviews
+  const drawReviews = () => {
+    const slot = root.querySelector('#watch-reviews-slot');
+    if (!slot) return;
+    if (!item.reviews.length) {
+      slot.innerHTML = `<p style="margin:0;color:var(--text-secondary);font-size:0.88rem">No community reviews yet. <a href="${getArchiveDetailsUrl(item.identifier)}" target="_blank" rel="noopener noreferrer" style="color:var(--brand-gold);text-decoration:underline">Read on Archive.org</a></p>`;
+      return;
+    }
+    const list = showAllReviews ? item.reviews : item.reviews.slice(0, 3);
+    slot.innerHTML = `
+      ${list.map((r) => `
+        <div class="review-item">
+          <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px">
+            <strong style="font-size:0.88rem">${escapeHtml(r.reviewer)}</strong>
+            ${r.stars ? `<span class="review-stars">${'★'.repeat(Math.min(5, r.stars))}</span>` : ''}
+          </div>
+          ${r.title ? `<div style="font-weight:600;font-size:0.85rem;margin-bottom:4px">${escapeHtml(r.title)}</div>` : ''}
+          <p style="margin:0;color:var(--text-secondary);font-size:0.84rem;line-height:1.5">${escapeHtml(r.body)}</p>
+        </div>
+      `).join('')}
+      ${item.reviews.length > 3 ? `<button type="button" class="btn-glass" id="watch-reviews-more" style="min-height:38px;margin-top:10px">${showAllReviews ? 'Show fewer' : `Show all ${item.reviews.length} reviews`}</button>` : ''}
+    `;
+    slot.querySelector('#watch-reviews-more')?.addEventListener('click', () => {
+      showAllReviews = !showAllReviews;
+      drawReviews();
+    });
+  };
+  drawReviews();
+
+  // Start playback & ambient sampler
+  renderPlaylist();
+  applySource(activeVariant, 0, true);
+  ambientTimer = setInterval(sampleAmbientColor, 550);
+
+  // Load 4-Tier Cascading Up Next Related Videos
+  getRelatedItems(item, { mediatype: 'movies', limit: 10 }).then((related) => {
+    upNextList = related;
+    const listEl = root.querySelector('#watch-upnext-list');
+    if (!listEl) return;
+    listEl.innerHTML = related.map((v) => `
+      <a href="/watch/${encodeURIComponent(v.identifier)}" class="upnext-row" data-nav>
+        <img class="upnext-thumb" src="${escapeHtml(v.thumbnail)}" alt="${escapeHtml(v.title)}" loading="lazy" />
+        <div style="min-width:0">
+          <div class="line-clamp-2" style="font-family:var(--font-display);font-weight:700;font-size:0.86rem;line-height:1.3">${escapeHtml(v.title)}</div>
+          <div class="text-truncate" style="font-size:0.76rem;color:var(--text-secondary);margin-top:4px">${escapeHtml(v.creator)}</div>
+          <div class="mono-tabular" style="font-size:0.7rem;color:var(--text-muted);margin-top:2px">${escapeHtml(v.year || 'Cinema')}${v.downloads ? ` • ${formatCount(v.downloads)} views` : ''}</div>
+        </div>
+      </a>
+    `).join('') || `<p style="color:var(--text-muted);font-size:0.86rem">No related videos found.</p>`;
+  });
+
+  return () => {
+    clearTimeout(hudTimer);
+    clearInterval(ambientTimer);
+    clearInterval(autoNextTimer);
+    window.removeEventListener('keydown', onKeyDown);
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+  };
+}

@@ -1,0 +1,323 @@
+/**
+ * Full-Bleed Studio Audiobook & Audio Player (/audio/:identifier)
+ * Connects directly to persistent global audioEngine so audio stays alive when navigating away!
+ * Features:
+ * - Frosted top bar: Minimize, NOW PLAYING • X/Y, Voice-Reactive Wave Toggle, Download, Share
+ * - Rotating Vinyl/Cover Art + Real-Time Circular Voice-Reactive Canvas Visualizer
+ * - Scrubber, -10s, Prev, Play/Pause, Next, +10s, Speed Selector, Sleep Timer Modal
+ * - High-Craft Cleaned Chapters & Tracks Drawer
+ */
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js';
+import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js';
+import { audioEngine } from '../components/audioEngine.js';
+import { libraryStore } from '../store/libraryStore.js';
+import { escapeHtml, formatTimecode, icon } from '../utils/format.js';
+import { updatePageSeo } from '../utils/seo.js';
+import { openModal, shareItem, showToast } from '../components/ui.js';
+
+const AUDIO_SPEEDS = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+
+export async function renderAudioPlayerPage({ root, params, navigate }) {
+  const id = params.id;
+  root.classList.add('full-bleed');
+  root.innerHTML = `<div class="studio-audio-page"><div class="studio-audio-stage skeleton" style="min-height:540px"></div><div class="audio-chapters-panel skeleton" style="min-height:540px"></div></div>`;
+
+  let item;
+  try {
+    item = await getItemMetadata(id);
+  } catch (err) {
+    root.classList.remove('full-bleed');
+    root.innerHTML = `<div class="empty-state" style="margin:32px auto;max-width:520px"><h3>Audio unavailable</h3><p>${escapeHtml(err.message)}</p><a href="/audio" class="btn-gold" data-nav>Browse Audio</a></div>`;
+    return;
+  }
+
+  const tracks = item.audios
+    .map((g) => {
+      const playable = g.variants.filter(isBrowserPlayableAudio);
+      return {
+        ...g,
+        variants: playable.length ? playable : g.variants,
+        defaultFile: (playable.length ? playable : g.variants)[0]
+      };
+    })
+    .filter((g) => g.variants.length > 0);
+
+  if (!tracks.length) {
+    root.classList.remove('full-bleed');
+    root.innerHTML = `
+      <div class="empty-state" style="margin:32px auto;max-width:520px">
+        <h3>No playable audio tracks found</h3>
+        <p>Inspect item files or visit Internet Archive directly.</p>
+        <a href="/item/${encodeURIComponent(item.identifier)}" class="btn-gold" data-nav>Open Item Details</a>
+      </div>
+    `;
+    return;
+  }
+
+  updatePageSeo({
+    title: `${item.title} — Studio Audio`,
+    description: item.description || `Listen to ${item.title} by ${item.creator} on LibraVault.`,
+    image: item.thumbnail,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'AudioObject',
+      name: item.title,
+      author: { '@type': 'Person', name: item.creator },
+      contentUrl: tracks[0].defaultFile.url
+    }
+  });
+
+  // Start or attach to persistent global audio engine
+  audioEngine.loadItem(item, tracks, null, true);
+
+  let isSaved = libraryStore.isBookmarked(item.identifier);
+  let rafId = null;
+
+  root.innerHTML = `
+    <div class="studio-audio-page fade-in-up">
+      <!-- Left: Rotating Vinyl & Voice-Reactive Studio Stage -->
+      <section class="studio-audio-stage">
+        <div class="hero-backdrop" style="background-image:url('${escapeHtml(item.thumbnail)}')"></div>
+
+        <div class="studio-top-strip">
+          <button type="button" class="icon-btn" id="aud-minimize" title="Minimize to Mini Player" aria-label="Minimize player">${icon('back', 20)}</button>
+          <span class="mono-tabular" id="aud-counter" style="font-size:0.74rem;letter-spacing:0.12em;color:var(--brand-gold);font-weight:700">NOW PLAYING • 1/${tracks.length}</span>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="icon-btn" id="aud-wave-toggle" title="Toggle Voice-Reactive Wave" aria-label="Toggle audio wave visualizer">${icon('wave', 19)}</button>
+            <a class="icon-btn" id="aud-dl-btn" href="${escapeHtml(tracks[0].defaultFile.url)}" download target="_blank" rel="noopener noreferrer" title="Download chapter" aria-label="Download chapter">${icon('download', 19)}</a>
+            <button type="button" class="icon-btn" id="aud-share-btn" title="Share audiobook" aria-label="Share">${icon('share', 19)}</button>
+          </div>
+        </div>
+
+        <div class="vinyl-visualizer-stage">
+          <canvas id="aud-vis-canvas" class="visualizer-canvas" width="280" height="280"></canvas>
+          <div class="vinyl-disc" id="aud-vinyl-disc">
+            <img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" />
+          </div>
+        </div>
+
+        <div style="text-align:center;max-width:460px;z-index:2;width:100%">
+          <h1 id="aud-track-title" class="line-clamp-2" style="margin:0 0 6px;font-family:var(--font-editorial);font-size:1.35rem;line-height:1.25"></h1>
+          <a href="/creator/${encodeURIComponent(item.creator)}" data-nav style="color:var(--brand-gold);font-family:var(--font-display);font-weight:600;font-size:0.9rem">
+            ${escapeHtml(item.creator)} • ${escapeHtml(item.title)}
+          </a>
+        </div>
+
+        <!-- Scrubber & Timecode -->
+        <div style="width:100%;max-width:480px;z-index:2">
+          <div class="cinema-scrubber-wrap">
+            <div class="cinema-scrubber-rail">
+              <div class="cinema-scrubber-played" id="aud-play-bar"></div>
+            </div>
+            <input type="range" id="aud-scrubber" class="cinema-scrubber-range" min="0" max="1000" value="0" aria-label="Audio timeline" />
+          </div>
+          <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.75rem;color:var(--text-secondary)">
+            <span id="aud-cur-time">00:00</span>
+            <span id="aud-dur-time">00:00</span>
+          </div>
+        </div>
+
+        <!-- Transport Controls -->
+        <div class="audio-controls-row">
+          <button type="button" class="icon-btn" id="aud-rew10" aria-label="Rewind 10 seconds">${icon('rewind10', 20)}</button>
+          <button type="button" class="icon-btn" id="aud-prev" aria-label="Previous track">${icon('prev', 20)}</button>
+          <button type="button" class="cinema-play-main" id="aud-play-btn" aria-label="Play or pause">${icon('play', 26)}</button>
+          <button type="button" class="icon-btn" id="aud-next" aria-label="Next track">${icon('next', 20)}</button>
+          <button type="button" class="icon-btn" id="aud-fwd10" aria-label="Forward 10 seconds">${icon('forward10', 20)}</button>
+        </div>
+
+        <!-- Secondary Studio Strip: Speed, Sleep Timer, Bookmark, Item Details -->
+        <div class="pill-strip" style="z-index:2;justify-content:center;width:100%">
+          <button type="button" class="chip-pill mono-tabular" id="aud-speed-btn">1.0x Speed</button>
+          <button type="button" class="chip-pill" id="aud-sleep-btn">${icon('clock', 15)} <span id="aud-sleep-lbl">Sleep Timer</span></button>
+          <button type="button" class="chip-pill ${isSaved ? 'active' : ''}" id="aud-save-btn">${icon(isSaved ? 'bookmarkFill' : 'bookmark', 15)} <span id="aud-save-lbl">${isSaved ? 'Saved' : 'Save'}</span></button>
+          <a href="/item/${encodeURIComponent(item.identifier)}" class="chip-pill" data-nav>${icon('files', 15)} Details</a>
+        </div>
+      </section>
+
+      <!-- Right: High-Craft Chapters & Tracks Drawer -->
+      <aside class="audio-chapters-panel">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <div>
+            <div class="section-eyebrow" style="color:var(--accent-audio)">Studio Chapters</div>
+            <h2 style="margin:0;font-family:var(--font-display);font-size:1.12rem">${tracks.length} ${tracks.length === 1 ? 'Track' : 'Chapters & Tracks'}</h2>
+          </div>
+          <a href="${getArchiveDetailsUrl(item.identifier)}" target="_blank" rel="noopener noreferrer" class="icon-btn" title="Open on Archive.org" aria-label="Open on Archive.org">${icon('external', 18)}</a>
+        </div>
+        <div class="chapter-list" id="aud-chapter-list"></div>
+      </aside>
+    </div>
+  `;
+
+  const canvas = root.querySelector('#aud-vis-canvas');
+  const ctx = canvas.getContext('2d');
+  const vinyl = root.querySelector('#aud-vinyl-disc');
+  const playBtn = root.querySelector('#aud-play-btn');
+  const waveBtn = root.querySelector('#aud-wave-toggle');
+  const scrubber = root.querySelector('#aud-scrubber');
+  const playBar = root.querySelector('#aud-play-bar');
+  const curTimeEl = root.querySelector('#aud-cur-time');
+  const durTimeEl = root.querySelector('#aud-dur-time');
+  const counterEl = root.querySelector('#aud-counter');
+  const trackTitleEl = root.querySelector('#aud-track-title');
+  const dlBtn = root.querySelector('#aud-dl-btn');
+  const speedBtn = root.querySelector('#aud-speed-btn');
+  const sleepLbl = root.querySelector('#aud-sleep-lbl');
+  const chapterListEl = root.querySelector('#aud-chapter-list');
+
+  const renderChapters = (snap) => {
+    chapterListEl.innerHTML = tracks.map((t, idx) => {
+      const isActive = snap.item?.identifier === item.identifier && snap.trackIndex === idx;
+      return `
+        <button type="button" class="chapter-row ${isActive ? 'active' : ''}" data-tidx="${idx}">
+          <span class="chapter-num">${idx + 1}</span>
+          <div style="min-width:0;flex:1">
+            <div class="text-truncate" style="font-weight:700;font-size:0.88rem">${escapeHtml(t.displayName)}</div>
+            <div class="mono-tabular" style="font-size:0.72rem;color:var(--text-muted)">
+              ${escapeHtml(getCleanFormatLabel(t.defaultFile))}${t.defaultFile.durationSec ? ` • ${formatTimecode(t.defaultFile.durationSec)}` : ''}
+            </div>
+          </div>
+          ${isActive && snap.isPlaying ? '<span class="eq-bars"><i></i><i></i><i></i></span>' : icon('play', 16)}
+        </button>
+      `;
+    }).join('');
+
+    chapterListEl.querySelectorAll('[data-tidx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        audioEngine.loadItem(item, tracks, Number(btn.dataset.tidx), true);
+      });
+    });
+  };
+
+  let lastRenderedTrackIdx = -1;
+  let lastPlayingState = null;
+
+  const syncUi = (snap) => {
+    if (!snap.item || snap.item.identifier !== item.identifier) return;
+    counterEl.textContent = `NOW PLAYING • ${snap.trackIndex + 1}/${tracks.length}`;
+    trackTitleEl.textContent = snap.currentTrack ? snap.currentTrack.displayName : item.title;
+    if (snap.currentTrack) dlBtn.href = snap.currentTrack.defaultFile.url;
+
+    vinyl.classList.toggle('playing', snap.isPlaying);
+    playBtn.innerHTML = icon(snap.isPlaying ? 'pause' : 'play', 26);
+    waveBtn.classList.toggle('active', snap.visualizerEnabled);
+    speedBtn.textContent = `${snap.speed}x Speed`;
+
+    if (snap.sleepEndOfTrack) sleepLbl.textContent = 'End of Track';
+    else if (snap.sleepEndAt) {
+      const minsLeft = Math.max(1, Math.ceil((snap.sleepEndAt - Date.now()) / 60000));
+      sleepLbl.textContent = `${minsLeft}m left`;
+    } else sleepLbl.textContent = 'Sleep Timer';
+
+    curTimeEl.textContent = formatTimecode(snap.currentTime);
+    durTimeEl.textContent = formatTimecode(snap.duration);
+    const pct = snap.duration > 0 ? Math.min(100, (snap.currentTime / snap.duration) * 100) : 0;
+    playBar.style.width = `${pct}%`;
+    scrubber.value = String(Math.round((pct / 100) * 1000));
+
+    if (lastRenderedTrackIdx !== snap.trackIndex || lastPlayingState !== snap.isPlaying) {
+      lastRenderedTrackIdx = snap.trackIndex;
+      lastPlayingState = snap.isPlaying;
+      renderChapters(snap);
+    }
+  };
+
+  // Real-time circular Voice-Reactive Visualizer around vinyl art
+  const drawVisualizer = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const snap = audioEngine.getSnapshot();
+    if (snap.visualizerEnabled && snap.isPlaying && snap.item?.identifier === item.identifier) {
+      const bars = 40;
+      const levels = audioEngine.sampleVisualizerLevels(bars);
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const baseR = 104;
+      for (let i = 0; i < bars; i++) {
+        const angle = (i / bars) * Math.PI * 2 - Math.PI / 2;
+        const len = 8 + levels[i] * 28;
+        const x1 = cx + Math.cos(angle) * baseR;
+        const y1 = cy + Math.sin(angle) * baseR;
+        const x2 = cx + Math.cos(angle) * (baseR + len);
+        const y2 = cy + Math.sin(angle) * (baseR + len);
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(245, 183, 73, 0.88)' : 'rgba(79, 209, 165, 0.72)';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+    }
+    rafId = requestAnimationFrame(drawVisualizer);
+  };
+  rafId = requestAnimationFrame(drawVisualizer);
+
+  // Control bindings
+  root.querySelector('#aud-minimize')?.addEventListener('click', () => {
+    navigate('/audio');
+  });
+  waveBtn.addEventListener('click', () => {
+    audioEngine.toggleVisualizer();
+    showToast(audioEngine.visualizerEnabled ? 'Voice-reactive wave ON' : 'Voice-reactive wave OFF');
+  });
+  root.querySelector('#aud-share-btn')?.addEventListener('click', () => shareItem({ title: item.title }));
+  playBtn.addEventListener('click', () => audioEngine.togglePlay());
+  root.querySelector('#aud-rew10')?.addEventListener('click', () => audioEngine.seekBy(-10));
+  root.querySelector('#aud-fwd10')?.addEventListener('click', () => audioEngine.seekBy(10));
+  root.querySelector('#aud-prev')?.addEventListener('click', () => audioEngine.prevTrack());
+  root.querySelector('#aud-next')?.addEventListener('click', () => audioEngine.nextTrack());
+
+  scrubber.addEventListener('input', () => {
+    const snap = audioEngine.getSnapshot();
+    if (snap.duration > 0) {
+      audioEngine.seekTo((Number(scrubber.value) / 1000) * snap.duration);
+    }
+  });
+
+  speedBtn.addEventListener('click', () => {
+    const cur = audioEngine.getSnapshot().speed;
+    const next = AUDIO_SPEEDS[(AUDIO_SPEEDS.indexOf(cur) + 1) % AUDIO_SPEEDS.length];
+    audioEngine.setSpeed(next);
+    showToast(`Audio speed: ${next}x`);
+  });
+
+  root.querySelector('#aud-sleep-btn')?.addEventListener('click', () => {
+    openModal('Sleep Timer', `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        ${[
+          { v: '15', l: '15 Minutes' },
+          { v: '30', l: '30 Minutes' },
+          { v: '45', l: '45 Minutes' },
+          { v: '60', l: '60 Minutes' },
+          { v: 'track', l: 'End of Chapter' },
+          { v: 'off', l: 'Turn Off Timer' }
+        ].map((opt) => `<button type="button" class="btn-glass" data-sleep="${opt.v}">${opt.l}</button>`).join('')}
+      </div>
+    `, (modalEl, close) => {
+      modalEl.querySelectorAll('[data-sleep]').forEach((b) => {
+        b.addEventListener('click', () => {
+          audioEngine.setSleepTimer(b.dataset.sleep);
+          close();
+        });
+      });
+    });
+  });
+
+  root.querySelector('#aud-save-btn')?.addEventListener('click', (e) => {
+    isSaved = libraryStore.toggleBookmark(item);
+    e.currentTarget.classList.toggle('active', isSaved);
+    root.querySelector('#aud-save-lbl').textContent = isSaved ? 'Saved' : 'Save';
+    showToast(isSaved ? 'Saved to My Library' : 'Removed from Saved');
+  });
+
+  const unsub = audioEngine.subscribe(syncUi);
+  syncUi(audioEngine.getSnapshot());
+  audioEngine.renderMiniPlayer();
+
+  return () => {
+    cancelAnimationFrame(rafId);
+    unsub();
+    root.classList.remove('full-bleed');
+    setTimeout(() => audioEngine.renderMiniPlayer(), 0);
+  };
+}

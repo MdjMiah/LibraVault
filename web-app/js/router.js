@@ -1,0 +1,125 @@
+/**
+ * Clean History API Router with automatic file:// hash fallback
+ * Supports semantic SEO routes: /, /books, /audio, /video, /images,
+ * /search, /item/:id, /watch/:id, /audio/:id, /read/:id, /image/:id,
+ * /creator/:name, /library, /tools, /settings
+ */
+
+const useHashMode = window.location.protocol === 'file:';
+
+export class Router {
+  constructor() {
+    this.routes = [];
+    this.currentCleanup = null;
+    this.onRouteChange = null;
+  }
+
+  add(pattern, handler) {
+    const paramNames = [];
+    const regexStr = pattern
+      .replace(/\//g, '\\/')
+      .replace(/:([A-Za-z0-9_]+)/g, (_, name) => {
+        paramNames.push(name);
+        return '([^/]+)';
+      });
+    this.routes.push({
+      pattern,
+      regex: new RegExp(`^${regexStr}\\/?$`),
+      paramNames,
+      handler
+    });
+  }
+
+  getCurrentPath() {
+    if (useHashMode) {
+      const h = window.location.hash.replace(/^#/, '');
+      return h || '/';
+    }
+    return (window.location.pathname || '/') + (window.location.search || '');
+  }
+
+  navigate(path, { replace = false } = {}) {
+    const cleanPath = path.startsWith('/') ? path : `/${path}`;
+    if (useHashMode) {
+      if (replace) window.location.replace(`#${cleanPath}`);
+      else window.location.hash = cleanPath;
+    } else {
+      if (replace) window.history.replaceState({}, '', cleanPath);
+      else window.history.pushState({}, '', cleanPath);
+      this.resolve();
+    }
+  }
+
+  start(onRouteChange) {
+    this.onRouteChange = onRouteChange;
+
+    if (useHashMode) {
+      window.addEventListener('hashchange', () => this.resolve());
+    } else {
+      window.addEventListener('popstate', () => this.resolve());
+    }
+
+    // Intercept internal links marked with data-nav
+    document.addEventListener('click', (e) => {
+      const anchor = e.target.closest('a[data-nav]');
+      if (!anchor) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      const href = anchor.getAttribute('href');
+      if (!href || href.startsWith('http') || href.startsWith('mailto:')) return;
+      e.preventDefault();
+      this.navigate(href);
+    });
+
+    this.resolve();
+  }
+
+  async resolve() {
+    if (typeof this.currentCleanup === 'function') {
+      try { this.currentCleanup(); } catch {}
+      this.currentCleanup = null;
+    }
+
+    const fullPath = this.getCurrentPath();
+    const [pathname, searchStr = ''] = fullPath.split('?');
+    const query = new URLSearchParams(searchStr);
+
+    let matched = null;
+    let params = {};
+
+    for (const route of this.routes) {
+      const m = route.regex.exec(pathname || '/');
+      if (m) {
+        matched = route;
+        route.paramNames.forEach((name, idx) => {
+          params[name] = decodeURIComponent(m[idx + 1] || '');
+        });
+        break;
+      }
+    }
+
+    if (!matched) {
+      matched = this.routes[0];
+    }
+
+    const pageRoot = document.getElementById('page-root');
+    if (pageRoot) {
+      pageRoot.classList.remove('full-bleed');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    if (this.onRouteChange) this.onRouteChange(pathname || '/', query);
+
+    if (matched && pageRoot) {
+      const maybeCleanup = await matched.handler({
+        root: pageRoot,
+        params,
+        query,
+        pathname: pathname || '/',
+        navigate: (p, opts) => this.navigate(p, opts)
+      });
+      if (typeof maybeCleanup === 'function') {
+        this.currentCleanup = maybeCleanup;
+      }
+    }
+  }
+}

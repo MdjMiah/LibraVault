@@ -1,0 +1,231 @@
+/**
+ * Explore Home Page (/)
+ * Hero Spotlight Carousel, Continue Rail (localStorage), 4 Live Curated Shelves,
+ * and Subject Collections Grid.
+ */
+import { searchArchive } from '../services/archiveApi.js';
+import { libraryStore } from '../store/libraryStore.js';
+import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js';
+import { updatePageSeo } from '../utils/seo.js';
+import {
+  renderMediaCard,
+  renderSkeletonCards,
+  bindImageFallbacks,
+  getItemRoute
+} from '../components/ui.js';
+
+const SUBJECT_COLLECTIONS = [
+  { title: 'Science Fiction', query: 'subject:"science fiction"', sub: 'Classic futures & pulp', type: 'texts' },
+  { title: 'Philosophy & Ethics', query: 'subject:"philosophy"', sub: 'Stoics to Enlightenment', type: 'texts' },
+  { title: 'LibriVox Audiobooks', query: 'collection:librivoxaudio', sub: 'Human-read classics', type: 'audio' },
+  { title: 'Classic Cinema', query: 'collection:feature_films', sub: 'Golden Age & Noir', type: 'movies' },
+  { title: 'World History', query: 'subject:"history"', sub: 'Chronicles & manuscripts', type: 'texts' },
+  { title: 'NASA & Astronomy', query: 'collection:nasa', sub: 'Space imagery & films', type: 'image' },
+  { title: 'Vintage Posters', query: 'subject:"posters"', sub: 'Retro art & illustration', type: 'image' },
+  { title: 'Classical Symphonies', query: 'subject:"classical music"', sub: 'Orchestral recordings', type: 'audio' }
+];
+
+export async function renderExplorePage({ root, navigate }) {
+  updatePageSeo({
+    title: 'LibraVault — Open Books, Audiobooks, Cinema & Visual Archives',
+    description: 'Explore millions of public domain books, classic audiobooks, cinema films, and high-resolution historical images streamed directly from the Internet Archive.'
+  });
+
+  const history = libraryStore.getState().history || [];
+  let heroTimer = null;
+
+  root.innerHTML = `
+    <section id="explore-hero-slot">
+      <div class="hero-spotlight">
+        <div class="hero-copy">
+          <div class="skeleton" style="width:140px;height:28px;border-radius:999px"></div>
+          <div class="skeleton" style="width:82%;height:42px"></div>
+          <div class="skeleton" style="width:68%;height:18px"></div>
+          <div style="display:flex;gap:12px;margin-top:8px">
+            <div class="skeleton" style="width:150px;height:48px;border-radius:999px"></div>
+            <div class="skeleton" style="width:130px;height:48px;border-radius:999px"></div>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <div class="hero-cover-frame skeleton"></div>
+        </div>
+      </div>
+    </section>
+
+    ${history.length ? `
+      <section class="fade-in-up">
+        <div class="section-head">
+          <div>
+            <div class="section-eyebrow">Pick Up Where You Left Off</div>
+            <h2 class="section-title">Continue Exploring</h2>
+          </div>
+          <a href="/library?tab=history" class="section-more" data-nav>History ${icon('chevronRight', 16)}</a>
+        </div>
+        <div class="pill-strip" style="gap:12px">
+          ${history.slice(0, 8).map((item) => {
+            const meta = mediaTypeMeta(item.mediatype);
+            return `
+              <a href="${getItemRoute(item)}" class="continue-card" data-nav>
+                <img class="continue-thumb" src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" loading="lazy" />
+                <div class="continue-info">
+                  <div class="mono-tabular" style="font-size:0.68rem;color:${meta.accent};text-transform:uppercase">${escapeHtml(meta.label)}</div>
+                  <div class="text-truncate" style="font-family:var(--font-display);font-weight:700;font-size:0.9rem">${escapeHtml(item.title)}</div>
+                  <div class="text-truncate" style="font-size:0.76rem;color:var(--text-muted)">${escapeHtml(item.creator)}</div>
+                </div>
+              </a>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    ` : ''}
+
+    <section>
+      <div class="section-head">
+        <div>
+          <div class="section-eyebrow" style="color:var(--accent-books)">Curated Reading Room</div>
+          <h2 class="section-title">Trending Books &amp; Classics</h2>
+        </div>
+        <a href="/books" class="section-more" data-nav>Browse All ${icon('chevronRight', 16)}</a>
+      </div>
+      <div id="shelf-books" class="shelf-rail">${renderSkeletonCards(6)}</div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <div>
+          <div class="section-eyebrow" style="color:var(--accent-audio)">LibriVox &amp; Spoken Word</div>
+          <h2 class="section-title">Classic Audiobooks &amp; Sound</h2>
+        </div>
+        <a href="/audio" class="section-more" data-nav>Listen All ${icon('chevronRight', 16)}</a>
+      </div>
+      <div id="shelf-audio" class="shelf-rail">${renderSkeletonCards(6)}</div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <div>
+          <div class="section-eyebrow" style="color:var(--accent-video)">Cinema Vault</div>
+          <h2 class="section-title">Featured Cinema &amp; Short Films</h2>
+        </div>
+        <a href="/video" class="section-more" data-nav>Watch All ${icon('chevronRight', 16)}</a>
+      </div>
+      <div id="shelf-video" class="shelf-rail landscape-rail">${renderSkeletonCards(5, true)}</div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <div>
+          <div class="section-eyebrow" style="color:var(--accent-images)">Gallery &amp; Plates</div>
+          <h2 class="section-title">Vintage Visual Archives</h2>
+        </div>
+        <a href="/images" class="section-more" data-nav>Explore Gallery ${icon('chevronRight', 16)}</a>
+      </div>
+      <div id="shelf-images" class="shelf-rail">${renderSkeletonCards(6)}</div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <div>
+          <div class="section-eyebrow">Curated Topics</div>
+          <h2 class="section-title">Browse by Subject Collection</h2>
+        </div>
+      </div>
+      <div class="subject-grid">
+        ${SUBJECT_COLLECTIONS.map((s) => `
+          <button type="button" class="subject-tile" data-subject-q="${escapeHtml(s.query)}" data-subject-type="${escapeHtml(s.type)}">
+            <span class="subject-tile-title">${escapeHtml(s.title)}</span>
+            <span class="subject-tile-sub">${escapeHtml(s.sub)}</span>
+          </button>
+        `).join('')}
+      </div>
+    </section>
+  `;
+
+  root.querySelectorAll('[data-subject-q]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      navigate(`/search?q=${encodeURIComponent(btn.dataset.subjectQ)}&type=${encodeURIComponent(btn.dataset.subjectType)}`);
+    });
+  });
+
+  // Fetch all 4 live Archive.org shelves in parallel (direct browser -> Archive.org)
+  const [booksRes, audioRes, videoRes, imagesRes] = await Promise.allSettled([
+    searchArchive({ query: 'collection:americana OR subject:classic', mediatype: 'texts', rows: 12, sort: 'downloads desc' }),
+    searchArchive({ query: 'collection:librivoxaudio', mediatype: 'audio', rows: 12, sort: 'downloads desc' }),
+    searchArchive({ query: 'collection:(feature_films OR classic_cartoons OR opensource_movies)', mediatype: 'movies', rows: 10, sort: 'downloads desc' }),
+    searchArchive({ query: 'collection:(nasa OR metropolitanmuseumofart-gallery OR brooklynmuseum)', mediatype: 'image', rows: 12, sort: 'downloads desc' })
+  ]);
+
+  const fillShelf = (id, settled) => {
+    const el = root.querySelector(`#${id}`);
+    if (!el) return [];
+    if (settled.status === 'fulfilled' && settled.value.docs.length) {
+      el.innerHTML = settled.value.docs.map((d) => renderMediaCard(d)).join('');
+      bindImageFallbacks(el);
+      return settled.value.docs;
+    }
+    el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><p>Could not load this shelf from Internet Archive right now.</p></div>`;
+    return [];
+  };
+
+  const books = fillShelf('shelf-books', booksRes);
+  const audios = fillShelf('shelf-audio', audioRes);
+  const videos = fillShelf('shelf-video', videoRes);
+  fillShelf('shelf-images', imagesRes);
+
+  // Build Hero Spotlight Carousel from top live items across Books, Audio, Video
+  const heroItems = [books[0], videos[0], audios[0], books[1]].filter(Boolean);
+  let activeSlide = 0;
+
+  const renderHero = () => {
+    const slot = root.querySelector('#explore-hero-slot');
+    if (!slot || !heroItems.length) return;
+    const item = heroItems[activeSlide];
+    const meta = mediaTypeMeta(item.mediatype);
+    const primaryLabel = item.mediatype === 'movies' ? 'Watch Now' : item.mediatype === 'audio' ? 'Listen Now' : 'Open Work';
+
+    slot.innerHTML = `
+      <div class="hero-spotlight fade-in-up">
+        <div class="hero-backdrop" style="background-image:url('${escapeHtml(item.thumbnail)}')"></div>
+        <div class="hero-scrim"></div>
+        <div class="hero-copy">
+          <span class="hero-pill">Featured ${escapeHtml(meta.label)} • Open Archive</span>
+          <h1 class="hero-title line-clamp-2">${escapeHtml(item.title)}</h1>
+          <p class="hero-meta line-clamp-2">
+            ${escapeHtml(item.description || `Curated from the Internet Archive by ${item.creator}. Stream directly with zero tracking.`)}
+          </p>
+          <div class="hero-actions">
+            <a href="${getItemRoute(item)}" class="btn-gold" data-nav>${icon('play', 18)} ${primaryLabel}</a>
+            <a href="/item/${encodeURIComponent(item.identifier)}" class="btn-glass" data-nav>${icon('files', 18)} Details &amp; Files</a>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <a href="${getItemRoute(item)}" class="hero-cover-frame" data-nav>
+            <img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" style="width:100%;height:100%;object-fit:cover" />
+          </a>
+        </div>
+        <div class="hero-dots" aria-label="Spotlight slides">
+          ${heroItems.map((_, idx) => `<button type="button" class="hero-dot ${idx === activeSlide ? 'active' : ''}" data-slide="${idx}" aria-label="Slide ${idx + 1}"></button>`).join('')}
+        </div>
+      </div>
+    `;
+
+    slot.querySelectorAll('[data-slide]').forEach((dot) => {
+      dot.addEventListener('click', () => {
+        activeSlide = Number(dot.dataset.slide);
+        renderHero();
+      });
+    });
+  };
+
+  renderHero();
+  if (heroItems.length > 1) {
+    heroTimer = setInterval(() => {
+      activeSlide = (activeSlide + 1) % heroItems.length;
+      renderHero();
+    }, 7000);
+  }
+
+  return () => {
+    if (heroTimer) clearInterval(heroTimer);
+  };
+}

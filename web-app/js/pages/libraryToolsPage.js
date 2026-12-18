@@ -1,0 +1,276 @@
+/**
+ * Personal Library (/library) + Studio Tools & Settings (/tools, /settings)
+ * - Library tabs: Saved Bookmarks, Watch Later, Following Creators, History
+ * - Studio Tools: Daily Reading Goal Ring & Streak, Quick Citation Builder,
+ *   API Cache Manager, Zero-Cloud JSON Backup Export/Import, Theme & Auto-Play Settings.
+ */
+import { libraryStore } from '../store/libraryStore.js';
+import { clearApiCache } from '../services/archiveApi.js';
+import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon } from '../utils/format.js';
+import { updatePageSeo } from '../utils/seo.js';
+import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js';
+
+export function renderLibraryPage({ root, query }) {
+  let activeTab = query.get('tab') || 'bookmarks';
+
+  updatePageSeo({
+    title: 'My Library | LibraVault',
+    description: 'Your personal bookmarks, watch later queue, followed creators, and browsing history stored privately in your browser.'
+  });
+
+  const draw = () => {
+    const st = libraryStore.getState();
+    const tabs = [
+      { id: 'bookmarks', label: `Saved (${st.bookmarks.length})` },
+      { id: 'watchlater', label: `Watch Later (${st.watchLater.length})` },
+      { id: 'following', label: `Following (${st.followedCreators.length})` },
+      { id: 'history', label: `History (${st.history.length})` }
+    ];
+
+    let bodyHtml = '';
+    if (activeTab === 'bookmarks') {
+      bodyHtml = st.bookmarks.length
+        ? `<div class="media-grid">${st.bookmarks.map((d) => renderMediaCard(d)).join('')}</div>`
+        : `<div class="empty-state"><h3>No saved bookmarks yet</h3><p>Tap Save on any book, audiobook, film, or image to build your personal vault.</p><a href="/" class="btn-gold" data-nav>Explore Archives</a></div>`;
+    } else if (activeTab === 'watchlater') {
+      bodyHtml = st.watchLater.length
+        ? `<div class="media-grid video-grid">${st.watchLater.map((d) => renderMediaCard(d)).join('')}</div>`
+        : `<div class="empty-state"><h3>Watch Later is empty</h3><p>Queue films and documentaries from any Video Watch page.</p><a href="/video" class="btn-gold" data-nav>Browse Cinema</a></div>`;
+    } else if (activeTab === 'following') {
+      bodyHtml = st.followedCreators.length
+        ? `<div class="subject-grid">${st.followedCreators.map((c) => `
+            <a href="/creator/${encodeURIComponent(c.name)}" class="subject-tile" data-nav>
+              <div style="display:flex;align-items:center;gap:12px">
+                <span class="avatar-circle lg">${escapeHtml(getInitials(c.name))}</span>
+                <div style="min-width:0">
+                  <div class="subject-tile-title text-truncate">${escapeHtml(c.name)}</div>
+                  <div class="subject-tile-sub mono-tabular">${deterministicFollowerCount(c.name, 1)}</div>
+                </div>
+              </div>
+            </a>
+          `).join('')}</div>`
+        : `<div class="empty-state"><h3>Not following any creators yet</h3><p>Follow authors, LibriVox readers, and film archives to find their catalogs fast.</p><a href="/" class="btn-gold" data-nav>Discover Creators</a></div>`;
+    } else {
+      bodyHtml = st.history.length
+        ? `
+          <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+            <button type="button" class="btn-glass" id="lib-clear-history" style="min-height:40px">Clear History</button>
+          </div>
+          <div class="media-grid">${st.history.map((d) => renderMediaCard(d)).join('')}</div>
+        `
+        : `<div class="empty-state"><h3>No recent history</h3><p>Works you open, read, listen to, or watch appear here automatically.</p></div>`;
+    }
+
+    root.innerHTML = `
+      <div class="section-head" style="margin-top:4px">
+        <div>
+          <div class="section-eyebrow">100% Local-First Personal Vault</div>
+          <h1 class="section-title">My Library</h1>
+        </div>
+        <a href="/tools" class="btn-glass" style="min-height:42px" data-nav>${icon('tools', 17)} Backup &amp; Goals</a>
+      </div>
+
+      <div class="pill-strip" id="lib-tabs" style="margin-bottom:18px">
+        ${tabs.map((t) => `<button type="button" class="chip-pill ${t.id === activeTab ? 'active' : ''}" data-tab="${t.id}">${t.label}</button>`).join('')}
+      </div>
+
+      <div class="fade-in-up">${bodyHtml}</div>
+    `;
+
+    bindImageFallbacks(root);
+    root.querySelectorAll('#lib-tabs button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        draw();
+      });
+    });
+    root.querySelector('#lib-clear-history')?.addEventListener('click', () => {
+      libraryStore.clearHistory();
+      showToast('Browsing history cleared');
+      draw();
+    });
+  };
+
+  draw();
+}
+
+export function renderToolsSettingsPage({ root, mode = 'tools' }) {
+  updatePageSeo({
+    title: mode === 'settings' ? 'Appearance & Settings | LibraVault' : 'Studio Tools & JSON Backup | LibraVault',
+    description: 'Track your daily reading goal, generate academic citations, customize Dark/Light theme, and export/import local JSON backups.'
+  });
+
+  const draw = () => {
+    const st = libraryStore.getState();
+    const goal = st.readingGoal;
+    const pct = Math.min(100, Math.round((goal.todayMinutes / Math.max(1, goal.dailyMinutesTarget)) * 100));
+    const deg = Math.round((pct / 100) * 360);
+
+    root.innerHTML = `
+      <div class="section-head" style="margin-top:4px">
+        <div>
+          <div class="section-eyebrow">Zero-Cloud Utility Atelier</div>
+          <h1 class="section-title">${mode === 'settings' ? 'Appearance & Settings' : 'Studio Tools & Backup'}</h1>
+        </div>
+      </div>
+
+      <div class="tools-grid fade-in-up">
+        <!-- Daily Reading Goal Card -->
+        <section class="surface-card" style="margin:0">
+          <h3><span>Daily Reading Goal</span><span class="footer-badge">${goal.streakDays}d Streak</span></h3>
+          <div class="goal-ring-wrap">
+            <div class="goal-ring" style="background:conic-gradient(var(--brand-gold) ${deg}deg, var(--pill-bg) ${deg}deg)">
+              <div class="goal-ring-inner">
+                <strong class="mono-tabular" style="font-size:1.15rem">${pct}%</strong>
+                <span style="font-size:0.65rem;color:var(--text-muted)">TODAY</span>
+              </div>
+            </div>
+            <div>
+              <div style="font-family:var(--font-display);font-weight:700;font-size:1.05rem">${goal.todayMinutes.toFixed(0)} / ${goal.dailyMinutesTarget} min</div>
+              <p style="margin:4px 0 8px;font-size:0.82rem;color:var(--text-secondary)">Total lifetime reading tracked: ${goal.totalMinutes.toFixed(0)} min</p>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" class="chip-pill" id="goal-add-5" style="min-height:34px">+5 min</button>
+                <select id="goal-target-sel" class="hub-sort-select" style="min-height:34px;font-size:0.8rem">
+                  ${[10, 15, 20, 30, 45, 60].map((m) => `<option value="${m}" ${goal.dailyMinutesTarget === m ? 'selected' : ''}>Target: ${m}m/day</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Zero-Cloud JSON Backup Card -->
+        <section class="surface-card" style="margin:0">
+          <h3><span>Zero-Cloud JSON Backup</span></h3>
+          <p style="margin:0 0 14px;font-size:0.88rem;color:var(--text-secondary);line-height:1.6">
+            Move your Bookmarks (${st.bookmarks.length}), Watch Later (${st.watchLater.length}), Following (${st.followedCreators.length}), and Reading Goals across devices without any cloud account.
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px">
+            <button type="button" class="btn-gold" id="btn-export-json">${icon('download', 18)} Export Backup (.json)</button>
+            <label class="btn-glass" style="cursor:pointer">
+              ${icon('files', 18)} Import Backup
+              <input type="file" id="input-import-json" accept="application/json" class="sr-only" />
+            </label>
+          </div>
+        </section>
+
+        <!-- Appearance & Playback Settings Card -->
+        <section class="surface-card" style="margin:0">
+          <h3><span>Appearance &amp; Preferences</span></h3>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div>
+              <div style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:8px">Studio Theme</div>
+              <div class="pill-strip" style="padding:0">
+                ${[
+                  { id: 'dark', label: 'Obsidian Dark' },
+                  { id: 'light', label: 'Parchment Light' },
+                  { id: 'system', label: 'System Auto' }
+                ].map((t) => `<button type="button" class="chip-pill ${st.settings.themeMode === t.id ? 'active' : ''}" data-theme-set="${t.id}">${t.label}</button>`).join('')}
+              </div>
+            </div>
+
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer">
+              <span style="font-size:0.9rem;font-weight:600">Auto-Play Next Video (5s countdown)</span>
+              <input type="checkbox" id="pref-autoplay" ${st.settings.autoPlayNext !== false ? 'checked' : ''} />
+            </label>
+
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer">
+              <span style="font-size:0.9rem;font-weight:600">Studio Audio Voice-Reactive Wave</span>
+              <input type="checkbox" id="pref-visualizer" ${st.settings.visualizerEnabled !== false ? 'checked' : ''} />
+            </label>
+
+            <div style="padding-top:6px;border-top:1px solid var(--divider-subtle);display:flex;align-items:center;justify-content:space-between">
+              <span style="font-size:0.84rem;color:var(--text-secondary)">Session API Cache (10-min TTL)</span>
+              <button type="button" class="btn-glass" id="btn-clear-cache" style="min-height:38px;padding:0 14px;font-size:0.82rem">Clear Cache</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Quick Academic Citation Generator -->
+        <section class="surface-card" style="margin:0">
+          <h3><span>Quick Citation Generator</span></h3>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <input id="cite-title" class="topbar-search-input" style="padding:0 14px;height:40px" placeholder="Work Title (e.g. Meditations)" />
+            <div style="display:grid;grid-template-columns:1fr 110px;gap:8px">
+              <input id="cite-author" class="topbar-search-input" style="padding:0 14px;height:40px" placeholder="Author" />
+              <input id="cite-year" class="topbar-search-input" style="padding:0 14px;height:40px" placeholder="Year" />
+            </div>
+            <input id="cite-id" class="topbar-search-input" style="padding:0 14px;height:40px" placeholder="Archive.org Identifier (optional)" />
+            <button type="button" class="btn-glass" id="btn-gen-cite" style="min-height:42px;margin-top:4px">${icon('quote', 17)} Generate APA / MLA / BibTeX</button>
+            <pre id="quick-cite-out" class="cite-box hidden" style="margin:6px 0 0"></pre>
+          </div>
+        </section>
+      </div>
+    `;
+
+    root.querySelector('#goal-add-5')?.addEventListener('click', () => {
+      libraryStore.addReadingMinutes(5);
+      showToast('+5 reading minutes logged!');
+      draw();
+    });
+
+    root.querySelector('#goal-target-sel')?.addEventListener('change', (e) => {
+      libraryStore.setReadingGoalTarget(Number(e.target.value));
+      showToast(`Daily reading goal updated to ${e.target.value} min`);
+      draw();
+    });
+
+    root.querySelector('#btn-export-json')?.addEventListener('click', () => {
+      const blob = new Blob([libraryStore.exportJson()], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `libravault-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exported');
+    });
+
+    root.querySelector('#input-import-json')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        libraryStore.importJson(text);
+        showToast('Library backup restored successfully!');
+        draw();
+      } catch {
+        showToast('Invalid JSON backup file');
+      }
+    });
+
+    root.querySelectorAll('[data-theme-set]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        libraryStore.applyTheme(btn.dataset.themeSet);
+        draw();
+      });
+    });
+
+    root.querySelector('#pref-autoplay')?.addEventListener('change', (e) => {
+      libraryStore.updateSettings({ autoPlayNext: e.target.checked });
+      showToast('Auto-play preference saved');
+    });
+
+    root.querySelector('#pref-visualizer')?.addEventListener('change', (e) => {
+      libraryStore.updateSettings({ visualizerEnabled: e.target.checked });
+      showToast('Audio wave visualizer preference saved');
+    });
+
+    root.querySelector('#btn-clear-cache')?.addEventListener('click', () => {
+      clearApiCache();
+      showToast('Session API cache cleared');
+    });
+
+    root.querySelector('#btn-gen-cite')?.addEventListener('click', () => {
+      const title = root.querySelector('#cite-title').value.trim() || 'Untitled Archive Work';
+      const creator = root.querySelector('#cite-author').value.trim() || 'Unknown Author';
+      const year = root.querySelector('#cite-year').value.trim() || 'n.d.';
+      const identifier = root.querySelector('#cite-id').value.trim() || title.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+      const cites = buildCitations({ title, creator, year, identifier });
+      const out = root.querySelector('#quick-cite-out');
+      out.classList.remove('hidden');
+      out.textContent = `APA:\n${cites.APA}\n\nMLA:\n${cites.MLA}\n\nBibTeX:\n${cites.BibTeX}`;
+    });
+  };
+
+  draw();
+}
