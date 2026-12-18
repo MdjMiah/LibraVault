@@ -3,37 +3,37 @@
  * Wires together Theme, Responsive Shell (Desktop Sidebar, Sticky Topbar, Mobile 5-Tab Nav,
  * Luxury Footer), Persistent Audio Engine, and Clean History API Routes.
  */
-import { Router } from './router.js?v=20261218f';
-import { libraryStore } from './store/libraryStore.js?v=20261218f';
-import { authStore } from './store/authStore.js?v=20261218f';
-import { audioEngine } from './components/audioEngine.js?v=20261218f';
-import { renderGlobalFooter } from './components/ui.js?v=20261218f';
-import { icon, getInitials, escapeHtml } from './utils/format.js?v=20261218f';
-import { APP_VERSION } from './data/updates.js?v=20261218f';
-import { initDevicePreview, mountDevicePreview } from './components/devicePreview.js?v=20261218f';
-import { mountUserMenu } from './components/userMenu.js?v=20261218f';
-import { initMobileDrawer } from './components/mobileDrawer.js?v=20261218f';
+import { Router } from './router.js?v=20261218g';
+import { libraryStore } from './store/libraryStore.js?v=20261218g';
+import { authStore } from './store/authStore.js?v=20261218g';
+import { audioEngine } from './components/audioEngine.js?v=20261218g';
+import { renderGlobalFooter } from './components/ui.js?v=20261218g';
+import { icon, getInitials, escapeHtml } from './utils/format.js?v=20261218g';
+import { APP_VERSION } from './data/updates.js?v=20261218g';
+import { initDevicePreview, mountDevicePreview } from './components/devicePreview.js?v=20261218g';
+import { mountUserMenu } from './components/userMenu.js?v=20261218g';
+import { initMobileDrawer } from './components/mobileDrawer.js?v=20261218g';
 
-import { renderExplorePage } from './pages/explorePage.js?v=20261218f';
+import { renderExplorePage } from './pages/explorePage.js?v=20261218g';
 // Non-home pages load on demand (dynamic import) so first paint ships
 // ~110KB less JS; the router awaits handlers and keeps their cleanup.
 const lazyPage = (path, name) => async (ctx) => (await import(path))[name](ctx);
-const renderHubPage = lazyPage('./pages/hubPage.js?v=20261218f', 'renderHubPage');
-const renderSearchPage = lazyPage('./pages/searchPage.js?v=20261218f', 'renderSearchPage');
-const renderItemDetailsPage = lazyPage('./pages/itemDetailsPage.js?v=20261218f', 'renderItemDetailsPage');
-const renderBookReaderPage = lazyPage('./pages/bookReaderPage.js?v=20261218f', 'renderBookReaderPage');
-const renderImageLightboxPage = lazyPage('./pages/imageLightboxPage.js?v=20261218f', 'renderImageLightboxPage');
-const renderVideoWatchPage = lazyPage('./pages/videoWatchPage.js?v=20261218f', 'renderVideoWatchPage');
-const renderAudioPlayerPage = lazyPage('./pages/audioPlayerPage.js?v=20261218f', 'renderAudioPlayerPage');
-const renderCreatorPage = lazyPage('./pages/creatorPage.js?v=20261218f', 'renderCreatorPage');
-const renderUpdatesPage = lazyPage('./pages/updatesPage.js?v=20261218f', 'renderUpdatesPage');
-const renderFeaturesPage = lazyPage('./pages/featuresPage.js?v=20261218f', 'renderFeaturesPage');
-const renderLoginPage = lazyPage('./pages/authPages.js?v=20261218f', 'renderLoginPage');
-const renderSignupPage = lazyPage('./pages/authPages.js?v=20261218f', 'renderSignupPage');
-const renderDashboardPage = lazyPage('./pages/dashboardPage.js?v=20261218f', 'renderDashboardPage');
-const renderAdminPage = lazyPage('./pages/dashboardPage.js?v=20261218f', 'renderAdminPage');
-const renderLibraryPage = lazyPage('./pages/libraryToolsPage.js?v=20261218f', 'renderLibraryPage');
-const renderToolsSettingsPage = lazyPage('./pages/libraryToolsPage.js?v=20261218f', 'renderToolsSettingsPage');
+const renderHubPage = lazyPage('./pages/hubPage.js?v=20261218g', 'renderHubPage');
+const renderSearchPage = lazyPage('./pages/searchPage.js?v=20261218g', 'renderSearchPage');
+const renderItemDetailsPage = lazyPage('./pages/itemDetailsPage.js?v=20261218g', 'renderItemDetailsPage');
+const renderBookReaderPage = lazyPage('./pages/bookReaderPage.js?v=20261218g', 'renderBookReaderPage');
+const renderImageLightboxPage = lazyPage('./pages/imageLightboxPage.js?v=20261218g', 'renderImageLightboxPage');
+const renderVideoWatchPage = lazyPage('./pages/videoWatchPage.js?v=20261218g', 'renderVideoWatchPage');
+const renderAudioPlayerPage = lazyPage('./pages/audioPlayerPage.js?v=20261218g', 'renderAudioPlayerPage');
+const renderCreatorPage = lazyPage('./pages/creatorPage.js?v=20261218g', 'renderCreatorPage');
+const renderUpdatesPage = lazyPage('./pages/updatesPage.js?v=20261218g', 'renderUpdatesPage');
+const renderFeaturesPage = lazyPage('./pages/featuresPage.js?v=20261218g', 'renderFeaturesPage');
+const renderLoginPage = lazyPage('./pages/authPages.js?v=20261218g', 'renderLoginPage');
+const renderSignupPage = lazyPage('./pages/authPages.js?v=20261218g', 'renderSignupPage');
+const renderDashboardPage = lazyPage('./pages/dashboardPage.js?v=20261218g', 'renderDashboardPage');
+const renderAdminPage = lazyPage('./pages/dashboardPage.js?v=20261218g', 'renderAdminPage');
+const renderLibraryPage = lazyPage('./pages/libraryToolsPage.js?v=20261218g', 'renderLibraryPage');
+const renderToolsSettingsPage = lazyPage('./pages/libraryToolsPage.js?v=20261218g', 'renderToolsSettingsPage');
 
 const PRIMARY_NAV = [
   { href: '/', label: 'Explore', icon: 'explore', match: (p) => p === '/' },
@@ -166,6 +166,38 @@ function renderShell(activePath = '/') {
   }
 }
 
+/* Header style (Settings): compact = always-visible one-row,
+   hide-on-scroll = one-row, slides away scrolling down / back on up
+   (mobile only), classic = old two-row. CSS keys off the html attribute. */
+function applyHeaderStyle() {
+  const style = libraryStore.getState().settings.headerStyle || 'hide-on-scroll';
+  document.documentElement.setAttribute('data-header-style', style);
+  if (style !== 'hide-on-scroll') {
+    document.getElementById('topbar')?.classList.remove('topbar-hidden');
+  }
+}
+
+let lastScrollY = window.scrollY;
+window.addEventListener('scroll', () => {
+  const topbar = document.getElementById('topbar');
+  if (!topbar) return;
+  const y = window.scrollY;
+  const hideMode = document.documentElement.getAttribute('data-header-style') === 'hide-on-scroll'
+    && window.innerWidth <= 767;
+  if (!hideMode || y < 90) {
+    topbar.classList.remove('topbar-hidden');
+  } else if (y > lastScrollY + 8) {
+    // Never hide while search is focused or a menu/drawer is open
+    if (!topbar.contains(document.activeElement)
+      && !document.querySelector('.user-menu:not([hidden])')) {
+      topbar.classList.add('topbar-hidden');
+    }
+  } else if (y < lastScrollY - 8) {
+    topbar.classList.remove('topbar-hidden');
+  }
+  lastScrollY = y;
+}, { passive: true });
+
 function renderTopbar() {
   const topbar = document.getElementById('topbar');
   if (!topbar) return;
@@ -255,6 +287,7 @@ router.setNotFound(({ root, pathname }) => {
 
 // Initialize application
 libraryStore.applyTheme();
+applyHeaderStyle();
 renderTopbar();
 renderGlobalFooter();
 audioEngine.init((path) => router.navigate(path));
@@ -262,6 +295,7 @@ audioEngine.init((path) => router.navigate(path));
 // Keep sidebar badge & theme toggle synced when store updates
 libraryStore.subscribe(() => {
   const path = router.getCurrentPath().split('?')[0];
+  applyHeaderStyle();
   renderShell(path);
   const btn = document.getElementById('theme-toggle-btn');
   if (btn) {

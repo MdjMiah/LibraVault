@@ -9,9 +9,10 @@
  * authStore.currentUser()). Links carry data-nav for the router's global
  * interception; Log Out uses authStore and the navigate callback passed in.
  */
-import { authStore } from '../store/authStore.js?v=20261218f';
-import { icon, escapeHtml } from '../utils/format.js?v=20261218f';
-import { APP_VERSION } from '../data/updates.js?v=20261218f';
+import { authStore } from '../store/authStore.js?v=20261218g';
+import { libraryStore } from '../store/libraryStore.js?v=20261218g';
+import { icon, escapeHtml } from '../utils/format.js?v=20261218g';
+import { APP_VERSION } from '../data/updates.js?v=20261218g';
 
 // Logout glyph in the same stroke style as utils/format.js icon()
 // (no logout glyph exists there, and that file is outside this ownership).
@@ -64,7 +65,14 @@ function ensureStyles() {
     .user-menu-sep{height:1px;background:var(--divider-subtle);margin:6px 4px}
     .user-menu-item.is-danger{color:var(--brand-crimson)}
     .user-menu-item.is-danger svg{color:var(--brand-crimson)}
-    .user-menu-item.is-danger:hover svg,.user-menu-item.is-danger:focus-visible svg{color:var(--brand-crimson)}`;
+    .user-menu-item.is-danger:hover svg,.user-menu-item.is-danger:focus-visible svg{color:var(--brand-crimson)}
+    .user-menu-theme{padding:8px 12px 10px}
+    .user-menu-theme-label{display:flex;align-items:center;gap:11px;font-size:0.9rem;font-weight:600;margin-bottom:8px}
+    .user-menu-theme-label svg{color:var(--text-secondary)}
+    .user-menu-theme-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+    .user-menu-theme-opt{min-height:38px;padding:6px 4px;border:1px solid var(--card-border);border-radius:10px;background:var(--pill-bg);color:var(--text-secondary);font-size:0.8rem;font-weight:700;cursor:pointer}
+    .user-menu-theme-opt:hover{color:var(--brand-gold);border-color:var(--brand-gold-border)}
+    .user-menu-theme-opt[aria-checked="true"]{background:var(--brand-gold-soft);border-color:var(--brand-gold-border);color:var(--brand-gold)}`;
   document.head.appendChild(style);
 }
 
@@ -116,6 +124,18 @@ export function mountUserMenu(slot, { navigate } = {}) {
       ${item('/settings', 'settings', 'Settings')}
       ${item('/updates', 'clock', 'Version & Updates', `v${APP_VERSION}`)}
       ${item('/features', 'check', 'Features')}
+      <div class="user-menu-sep" role="separator"></div>
+      <div class="user-menu-theme">
+        <div class="user-menu-theme-label">${icon('moon', 18)}<span>Theme</span></div>
+        <div class="user-menu-theme-opts" role="radiogroup" aria-label="Theme">
+          ${['dark', 'light', 'system'].map((mode) => `
+            <button type="button" class="user-menu-theme-opt" role="radio"
+              data-theme-mode="${mode}"
+              aria-checked="${libraryStore.getState().settings.themeMode === mode}">
+              ${mode[0].toUpperCase() + mode.slice(1)}
+            </button>`).join('')}
+        </div>
+      </div>
       ${user ? `
         <div class="user-menu-sep" role="separator"></div>
         <button type="button" class="user-menu-item is-danger" role="menuitem" id="user-menu-logout">
@@ -160,6 +180,16 @@ export function mountUserMenu(slot, { navigate } = {}) {
   // Navigating via a menu link closes the dropdown (router handles data-nav).
   menu.addEventListener('click', (e) => {
     if (e.target.closest('a[data-nav]')) closeMenu();
+  });
+
+  // Theme lives here on mobile (topbar toggle hidden ≤767px); desktop
+  // keeps its topbar toggle too — both drive libraryStore.applyTheme.
+  menu.querySelectorAll('[data-theme-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      libraryStore.applyTheme(btn.dataset.themeMode);
+      menu.querySelectorAll('[data-theme-mode]').forEach((b) =>
+        b.setAttribute('aria-checked', String(b === btn)));
+    });
   });
 
   wrap.querySelector('#user-menu-logout')?.addEventListener('click', () => {

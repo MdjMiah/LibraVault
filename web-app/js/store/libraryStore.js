@@ -29,6 +29,7 @@ const DEFAULT_STATE = {
   },
   settings: {
     themeMode: localStorage.getItem(THEME_KEY) || 'dark',
+    headerStyle: 'hide-on-scroll', // 'compact' | 'hide-on-scroll' | 'classic'
     autoPlayNext: true,
     sidebarCollapsed: false,
     visualizerEnabled: true

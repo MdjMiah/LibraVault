@@ -11,9 +11,21 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.6.1';
+export const APP_VERSION = '1.6.2';
 
 export const UPDATES = [
+  {
+    version: '1.6.2',
+    date: '2026-12-18',
+    time: 'Night IST',
+    title: 'Compact one-row mobile header',
+    summary: 'Search in the middle, theme in the user menu, header hides on scroll — and you can choose the style in Settings.',
+    items: [
+      { tag: 'Improved', text: 'Mobile header is now one compact row (~121px to ~50px): hamburger, logo, search in the middle, user icon.' },
+      { tag: 'New', text: 'Header hides when scrolling down and returns on scroll up; Settings offers Compact / Hide on Scroll / Classic Two-Row.' },
+      { tag: 'Improved', text: 'Theme Dark/Light/System moved into the user dropdown on mobile.' }
+    ]
+  },
   {
     version: '1.6.1',
     date: '2026-12-18',

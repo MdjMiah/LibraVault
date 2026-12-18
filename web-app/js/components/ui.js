@@ -10,8 +10,8 @@ import {
   mediaTypeMeta,
   buildCitations,
   icon
-} from '../utils/format.js?v=20261218f';
-import { APP_VERSION } from '../data/updates.js?v=20261218f';
+} from '../utils/format.js?v=20261218g';
+import { APP_VERSION } from '../data/updates.js?v=20261218g';
 
 export function showToast(message) {
   const root = document.getElementById('toast-root');

@@ -4,11 +4,11 @@
  * - Studio Tools: Daily Reading Goal Ring & Streak, Quick Citation Builder,
  *   API Cache Manager, Zero-Cloud JSON Backup Export/Import, Theme & Auto-Play Settings.
  */
-import { libraryStore } from '../store/libraryStore.js?v=20261218f';
-import { clearApiCache } from '../services/archiveApi.js?v=20261218f';
-import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon } from '../utils/format.js?v=20261218f';
-import { updatePageSeo } from '../utils/seo.js?v=20261218f';
-import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261218f';
+import { libraryStore } from '../store/libraryStore.js?v=20261218g';
+import { clearApiCache } from '../services/archiveApi.js?v=20261218g';
+import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon } from '../utils/format.js?v=20261218g';
+import { updatePageSeo } from '../utils/seo.js?v=20261218g';
+import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261218g';
 
 export function renderLibraryPage({ root, query }) {
   let activeTab = query.get('tab') || 'bookmarks';
@@ -168,6 +168,17 @@ export function renderToolsSettingsPage({ root, mode = 'tools' }) {
               </div>
             </div>
 
+            <div>
+              <div style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:8px">Header Style (mobile)</div>
+              <div class="pill-strip" style="padding:0;flex-wrap:wrap;overflow:visible">
+                ${[
+                  { id: 'compact', label: 'Compact' },
+                  { id: 'hide-on-scroll', label: 'Hide on Scroll' },
+                  { id: 'classic', label: 'Classic Two-Row' }
+                ].map((t) => `<button type="button" class="chip-pill ${(st.settings.headerStyle || 'hide-on-scroll') === t.id ? 'active' : ''}" data-header-style-set="${t.id}">${t.label}</button>`).join('')}
+              </div>
+            </div>
+
             <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer">
               <span style="font-size:0.9rem;font-weight:600">Auto-Play Next Video (5s countdown)</span>
               <input type="checkbox" id="pref-autoplay" ${st.settings.autoPlayNext !== false ? 'checked' : ''} />
@@ -241,6 +252,14 @@ export function renderToolsSettingsPage({ root, mode = 'tools' }) {
     root.querySelectorAll('[data-theme-set]').forEach((btn) => {
       btn.addEventListener('click', () => {
         libraryStore.applyTheme(btn.dataset.themeSet);
+        draw();
+      });
+    });
+
+    root.querySelectorAll('[data-header-style-set]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        libraryStore.updateSettings({ headerStyle: btn.dataset.headerStyleSet });
+        showToast('Header style saved');
         draw();
       });
     });
