@@ -986,3 +986,55 @@
 @media (max-height: 500px) and (max-width: 950px) {
   .lightbox-stage { height: calc(100dvh - 140px); min-height: 0; }
 }
+
+/* ===== Transparent glass player HUD (user order 2026-12-18) =====
+   Video stays visible behind controls; blur + shadow keep text readable. */
+.cinema-hud {
+  background: linear-gradient(180deg,
+    rgba(6,8,14,0.34) 0%, rgba(6,8,14,0.04) 26%,
+    rgba(6,8,14,0.04) 64%, rgba(6,8,14,0.46) 100%);
+}
+.cinema-ctrl-btn {
+  background: rgba(10,13,20,0.32);
+  backdrop-filter: blur(12px) saturate(1.5);
+  -webkit-backdrop-filter: blur(12px) saturate(1.5);
+  border: 1px solid rgba(255,255,255,0.35);
+  box-shadow: 0 4px 18px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.25);
+  text-shadow: 0 1px 6px rgba(0,0,0,0.8);
+}
+.cinema-ctrl-btn:hover { background: rgba(245,183,73,0.34); }
+.cinema-play-main {
+  background: linear-gradient(135deg, rgba(255,223,155,0.52), rgba(245,183,73,0.44), rgba(199,131,22,0.40));
+  backdrop-filter: blur(12px) saturate(1.6);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6);
+  border: 1px solid rgba(255,223,155,0.65);
+  box-shadow: 0 6px 26px rgba(0,0,0,0.4), 0 0 32px rgba(245,183,73,0.35), inset 0 1px 0 rgba(255,255,255,0.45);
+  color: #14100a;
+}
+.cinema-play-main:hover { background: linear-gradient(135deg, rgba(255,223,155,0.66), rgba(245,183,73,0.56), rgba(199,131,22,0.5)); }
+.player-settings-overlay {
+  background: rgba(12,16,26,0.38);
+  backdrop-filter: blur(16px) saturate(1.6);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  border: 1px solid rgba(255,255,255,0.28);
+  box-shadow: 0 18px 42px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.18);
+  text-shadow: 0 1px 8px rgba(0,0,0,0.85);
+}
+.settings-row { text-shadow: 0 1px 8px rgba(0,0,0,0.85); }
+.settings-row:hover { background: rgba(255,255,255,0.16); }
+.settings-row.selected { background: rgba(245,183,73,0.28); }
+.cinema-timecode, .cinema-controls-row { text-shadow: 0 1px 8px rgba(0,0,0,0.9); }
+.cinema-mini-btn {
+  background: rgba(10,13,20,0.26);
+  backdrop-filter: blur(10px) saturate(1.4);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  border: 1px solid rgba(255,255,255,0.22);
+}
+.cinema-mini-btn:hover, .cinema-mini-btn.active { background: rgba(245,183,73,0.32); }
+.seek-feedback-pill {
+  background: rgba(10,13,20,0.36);
+  backdrop-filter: blur(12px) saturate(1.5);
+  -webkit-backdrop-filter: blur(12px) saturate(1.5);
+  text-shadow: 0 1px 8px rgba(0,0,0,0.85);
+}
+.autonext-overlay { background: rgba(8,10,16,0.42); }

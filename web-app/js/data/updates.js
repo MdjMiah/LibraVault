@@ -11,9 +11,19 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.7.1';
+export const APP_VERSION = '1.7.2';
 
 export const UPDATES = [
+  {
+    version: '1.7.2',
+    date: '2026-12-18',
+    time: 'Night IST',
+    title: 'Transparent glass player controls',
+    summary: 'Play buttons, settings menu and bottom bar are now glass — video shows through, everything stays readable.',
+    items: [
+      { tag: 'Improved', text: 'Center controls, Quality/Speed menu and HUD use transparent blur glass over the video.' }
+    ]
+  },
   {
     version: '1.7.1',
     date: '2026-12-18',
