@@ -3,7 +3,7 @@
  * Direct 1:1 port of Android ArchiveFileGrouper so duplicate quality/format
  * variants collapse cleanly and NEVER create fake duplicate playlists.
  */
-import { parseDurationSeconds, cleanTrackTitle } from './format.js?v=20261218w';
+import { parseDurationSeconds, cleanTrackTitle } from './format.js?v=20261218x';
 
 const TRAILING_QUALITY_REGEX = /([_.\-\s]+|\()(?:ia|archive|vbr|abr|hq|lq|hi|lo|high|low|med|medium|small|large|full|mobile|web|stream|hd|sd|fhd|uhd|4k|2k|2160p|1440p|1080p|720p|540p|480p|360p|240p|\d{2,5}k(?:b|bps)?|\d+(?:\.\d+)?mbps|h\.?26[45]|x26[45]|hevc|mpeg[124]?|mp4|webm|ogv|vp[89]|av1|divx|xvid|quicktime|spectrogram|waveform|text|djvu|ocr|chp|thumb|itemimage)\)?$/i;
 
@@ -298,12 +298,54 @@ export function groupArchiveFiles(identifier, rawFiles = []) {
   });
 }
 
+// Capability probe for containers whose support varies by browser.
+// Verified on this VM's Chrome (2026-12-19): x-matroska+h264 = "probably",
+// quicktime = "" and ogg/theora = "" — so .mkv-only popular items (e.g.
+// pmovie-20hin_20221006, ps-19trlr in the Explore cinema rail) CAN stream
+// in Chrome and must get the full watch UI there, while .mov/.ogv-only
+// items must fall back in Chrome but play in Safari/Firefox. Asking the
+// browser is the only correct test; extension alone got both wrong.
+const _canPlayCache = new Map();
+function browserCanPlay(mime) {
+  if (typeof document === 'undefined') return null; // node/tests: unknown
+  if (!_canPlayCache.has(mime)) {
+    let ok = false;
+    try { ok = Boolean(document.createElement('video').canPlayType(mime)); } catch { ok = false; }
+    _canPlayCache.set(mime, ok);
+  }
+  return _canPlayCache.get(mime);
+}
+
 export function isBrowserPlayableVideo(file) {
-  const n = String(file.name || '').toLowerCase();
+  const n = String(file.name || '').toLowerCase().split(/[?#]/)[0];
   const fmt = String(file.format || '').toLowerCase();
-  if (/\.(mp4|webm|ogv|m4v|mov)$/.test(n)) return true;
-  // h.264/MPEG4 derivatives sometimes carry odd names; container must still be mp4-family
-  if (/h\.?264|mpeg4|512kb/.test(fmt) && /\.(mp4|m4v|mov|3gp)$/.test(n)) return true;
+  // Universally streamable containers
+  if (/\.(mp4|m4v|webm)$/.test(n)) return true;
+  // Browser-dependent containers: playable only where the browser says so.
+  // Unknown environment (node/tests) keeps the legacy .ogv/.mov verdict and
+  // treats .mkv as unplayable, so server-side checks stay conservative.
+  if (/\.mkv$/.test(n) || fmt.includes('matroska')) {
+    return browserCanPlay('video/x-matroska; codecs="avc1.640028, mp4a.40.2"') === true;
+  }
+  if (/\.mov$/.test(n)) {
+    const can = browserCanPlay('video/quicktime');
+    return can === null ? true : can;
+  }
+  if (/\.(ogv|ogg)$/.test(n)) {
+    const can = browserCanPlay('video/ogg; codecs="theora, vorbis"');
+    return can === null ? true : can;
+  }
+  if (/\.(3gp|3g2)$/.test(n)) {
+    const can = browserCanPlay('video/3gpp');
+    return can === null ? false : can;
+  }
+  // h.264/MPEG4 derivatives sometimes carry odd names (e.g. "film.h264" or
+  // no extension); playable unless the name is a known unstreamable
+  // container (avi/wmv/flv/mpeg/divx/rm/vob/ts/swf).
+  if (/h\.?264|mpeg4|512kb/.test(fmt)
+    && !/\.(avi|wmv|asf|flv|f4v|mpeg|mpg|mp2|mpe|divx|rm|rmvb|vob|ts|mts|m2ts|swf)$/.test(n)) {
+    return true;
+  }
   return false;
 }
 

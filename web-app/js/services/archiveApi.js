@@ -3,8 +3,8 @@
  * Includes in-memory + sessionStorage 10-minute TTL caching,
  * Solr clause sanitization, and 4-tier related video discovery.
  */
-import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261218w';
-import { groupArchiveFiles } from '../utils/fileGrouper.js?v=20261218w';
+import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261218x';
+import { groupArchiveFiles, isBrowserPlayableVideo } from '../utils/fileGrouper.js?v=20261218x';
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const memCache = new Map();
@@ -165,16 +165,34 @@ export async function getItemMetadata(identifier) {
   const cleanId = String(identifier || '').trim();
   if (!cleanId) throw new Error('Missing Archive identifier');
 
-  const cacheKey = `meta_${cleanId}`;
+  // Cache key is versioned and the cached shape validated: a sessionStorage
+  // entry written by an older deploy (missing groupedFiles/videos) must
+  // never be served to a newer watch page — that shape mismatch is one
+  // route to the "lone card, no watch UI" fallback on playable films.
+  const cacheKey = `meta_v2_${cleanId}`;
   const cached = readCache(cacheKey);
-  if (cached) return cached;
+  if (cached && Array.isArray(cached.groupedFiles) && Array.isArray(cached.videos)) return cached;
   if (inflight.has(cacheKey)) return inflight.get(cacheKey);
   const promise = (async () => {
-  const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(cleanId)}`);
-  if (!res.ok) throw new Error(`Could not load item metadata (${res.status})`);
-  const json = await res.json();
+  const fetchMeta = async (opts) => {
+    const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(cleanId)}`, opts);
+    if (!res.ok) throw new Error(`Could not load item metadata (${res.status})`);
+    return res.json();
+  };
+  let json = await fetchMeta();
   if (!json || !json.metadata) {
     throw new Error('Archive item not found or unavailable');
+  }
+  // archive.org occasionally returns metadata with an empty/missing files
+  // list for items that do have streams; one cache-busting retry before
+  // declaring the item unplayable. Truly file-less items (e.g.
+  // HisNewJobCharlesChaplin-1915: only *_meta.xml + thumb) still fall
+  // through to the embed fallback after the retry confirms it.
+  if (!Array.isArray(json.files) || json.files.length === 0) {
+    try {
+      const retry = await fetchMeta({ cache: 'no-store' });
+      if (retry?.metadata && Array.isArray(retry.files) && retry.files.length) json = retry;
+    } catch { /* keep first response */ }
   }
 
   const m = json.metadata;
@@ -204,6 +222,12 @@ export async function getItemMetadata(identifier) {
     thumbnail: getThumbnailUrl(cleanId),
     groupedFiles,
     videos: groupedFiles.filter((g) => g.category === 'VIDEO'),
+    // True only when at least one variant can actually stream in THIS
+    // browser (capability-aware, see isBrowserPlayableVideo). The watch
+    // page's embed fallback should key off this, not off file presence.
+    hasPlayableVideo: groupedFiles.some(
+      (g) => g.category === 'VIDEO' && g.variants.some(isBrowserPlayableVideo)
+    ),
     audios: groupedFiles.filter((g) => g.category === 'AUDIO'),
     documents: groupedFiles.filter((g) => g.category === 'DOCUMENTS'),
     images: groupedFiles.filter((g) => g.category === 'IMAGES'),

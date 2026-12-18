@@ -7,15 +7,15 @@
  * - Conditional Multi-Episode Playlist (NEVER shown for same-video quality variants!)
  * - 4-Tier Up Next Discovery + 5-Second Auto-Play Next Countdown
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218w';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218x';
 import {
   getVideoQualityLabel,
   getShortQualityTag,
   getCleanFormatLabel,
   isBrowserPlayableVideo
-} from '../utils/fileGrouper.js?v=20261218w';
-import { libraryStore } from '../store/libraryStore.js?v=20261218w';
-import { audioEngine } from '../components/audioEngine.js?v=20261218w';
+} from '../utils/fileGrouper.js?v=20261218x';
+import { libraryStore } from '../store/libraryStore.js?v=20261218x';
+import { audioEngine } from '../components/audioEngine.js?v=20261218x';
 import {
   escapeHtml,
   formatTimecode,
@@ -24,9 +24,9 @@ import {
   limitCreatorName,
   deterministicFollowerCount,
   icon
-} from '../utils/format.js?v=20261218w';
-import { updatePageSeo } from '../utils/seo.js?v=20261218w';
-import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261218w';
+} from '../utils/format.js?v=20261218x';
+import { updatePageSeo } from '../utils/seo.js?v=20261218x';
+import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261218x';
 
 const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const ASPECTS = [
@@ -38,9 +38,9 @@ const ASPECTS = [
 export async function renderVideoWatchPage({ root, params, query, navigate }) {
   const id = params.id;
   // Pause persistent background audio if user starts watching video
-  if (audioEngine.getSnapshot().isPlaying) {
-    audioEngine.togglePlay();
-  }
+  try {
+    if (audioEngine.getSnapshot().isPlaying) audioEngine.togglePlay();
+  } catch {}
 
   root.innerHTML = `
     <div class="watch-grid">
@@ -75,7 +75,7 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
   }
 
   // Group logical video episodes (same-video quality variants already merged!)
-  const groupedVideos = item.videos
+  const groupedVideos = (item.videos || [])
     .map((g) => {
       const playable = g.variants.filter(isBrowserPlayableVideo);
       return {
@@ -86,26 +86,130 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
     })
     .filter((g) => g.variants.length > 0);
 
+  let upNextList = [];
   const hasPlayable = groupedVideos.some((g) => g.variants.some(isBrowserPlayableVideo));
-  if (!groupedVideos.length || !hasPlayable) {
-    // No dead ends: archive.org's own embed player handles formats the
-    // browser cannot stream directly (mkv/avi/wmv/flv-only items etc.)
+
+  // Up Next loader shared by the full player AND the embed fallback, so
+  // neither state can dead-end on a lone card / forever-skeleton.
+  const loadUpNext = () => {
+    getRelatedItems(item, { mediatype: 'movies', limit: 10 }).then((related) => {
+      upNextList = Array.isArray(related) ? related : [];
+      const listEl = root.querySelector('#watch-upnext-list');
+      if (!listEl) return;
+      listEl.innerHTML = upNextList.map((v) => `
+        <a href="/watch/${encodeURIComponent(v.identifier)}" class="upnext-row" data-nav>
+          <img class="upnext-thumb" src="${escapeHtml(v.thumbnail)}" alt="${escapeHtml(v.title)}" loading="lazy" />
+          <div style="min-width:0">
+            <div class="line-clamp-2" style="font-family:var(--font-display);font-weight:700;font-size:0.86rem;line-height:1.3">${escapeHtml(v.title)}</div>
+            <div class="text-truncate" style="font-size:0.76rem;color:var(--text-secondary);margin-top:4px">${escapeHtml(v.creator)}</div>
+            <div class="mono-tabular" style="font-size:0.7rem;color:var(--text-muted);margin-top:2px">${escapeHtml(v.year || 'Cinema')}${v.downloads ? ` • ${formatCount(v.downloads)} views` : ''}</div>
+          </div>
+        </a>
+      `).join('') || `<p style="color:var(--text-muted);font-size:0.86rem">No related videos found. <a href="/video" data-nav style="color:var(--brand-gold);text-decoration:underline">Browse Cinema</a></p>`;
+    }).catch(() => {
+      const listEl = root.querySelector('#watch-upnext-list');
+      if (listEl) listEl.innerHTML = `<p style="color:var(--text-muted);font-size:0.86rem">Could not load related videos. <a href="/video" data-nav style="color:var(--brand-gold);text-decoration:underline">Browse Cinema</a></p>`;
+    });
+  };
+
+  // Embed fallback: archive.org's own player for formats the browser
+  // cannot stream directly (mkv/avi/wmv/flv-only items) or when the
+  // direct stream errors. MUST render the full watch UI around the
+  // embed — title/meta/creator/actions/description/Up Next — never a
+  // lone card with three buttons (user-reported "elements removed").
+  const renderEmbedFallback = (reason = '') => {
     libraryStore.recordHistory(item, 'Video');
     updatePageSeo({ title: `${item.title} — Watch`, description: item.description || `Watch ${item.title} on LibraVault.`, image: item.thumbnail, type: 'video.other' });
+    let fbSaved = libraryStore.isBookmarked(item.identifier);
+    let fbWatchLater = libraryStore.isWatchLater(item.identifier);
+    let fbFollowing = libraryStore.isFollowing(item.creator);
     root.innerHTML = `
-      <div style="max-width:960px;margin:0 auto">
-        <div class="cinema-stage" style="aspect-ratio:16/9;background:#000;border-radius:18px;overflow:hidden">
-          <iframe src="https://archive.org/embed/${encodeURIComponent(item.identifier)}" title="${escapeHtml(item.title)}" style="width:100%;height:100%;border:0" allowfullscreen loading="eager"></iframe>
+    <div class="watch-shell">
+      <div class="watch-grid">
+        <div style="min-width:0">
+          <div class="cinema-stage" style="aspect-ratio:16/9;background:#000;border-radius:18px;overflow:hidden">
+            <iframe src="https://archive.org/embed/${encodeURIComponent(item.identifier)}" title="${escapeHtml(item.title)}" style="width:100%;height:100%;border:0;display:block" allowfullscreen loading="eager"></iframe>
+          </div>
+          <div style="margin-top:16px">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px">
+              <span class="footer-badge">Archive.org Player</span>
+              ${item.year ? `<span class="mono-tabular" style="font-size:0.78rem;color:var(--text-muted)">${escapeHtml(item.year)}</span>` : ''}
+              ${item.runtime ? `<span class="mono-tabular" style="font-size:0.78rem;color:var(--text-muted)">• ${escapeHtml(item.runtime)}</span>` : ''}
+            </div>
+            <h1 style="margin:0;font-family:var(--font-editorial);font-size:clamp(1.28rem,2.3vw,1.72rem);line-height:1.25">${escapeHtml(item.title)}</h1>
+            <p style="color:var(--text-muted);margin:8px 0 0;font-size:0.88rem">${escapeHtml(reason || "Playing via the Internet Archive player — this item's files are not in a directly streamable format.")}</p>
+          </div>
+          <div class="watch-creator-row">
+            <div class="watch-creator-left">
+              <a href="/creator/${encodeURIComponent(item.creator)}" class="avatar-circle lg" data-nav aria-label="${escapeHtml(item.creator)}">${escapeHtml(getInitials(item.creator))}</a>
+              <div style="min-width:0">
+                <a href="/creator/${encodeURIComponent(item.creator)}" class="watch-creator-name" data-nav>
+                  <span class="text-truncate">${escapeHtml(limitCreatorName(item.creator, 30))}</span>
+                  ${icon('external', 14)}
+                </a>
+                <div class="mono-tabular" id="fb-follower-lbl" style="font-size:0.76rem;color:var(--text-muted)">${deterministicFollowerCount(item.creator, fbFollowing ? 1 : 0)}</div>
+              </div>
+            </div>
+            <button type="button" class="follow-pill ${fbFollowing ? 'following' : ''}" id="fb-follow-btn">${fbFollowing ? 'Following' : '+ Follow'}</button>
+          </div>
+          <div class="pill-strip" style="margin:12px 0 16px">
+            <button type="button" class="chip-pill ${fbSaved ? 'active' : ''}" id="fb-save">${icon(fbSaved ? 'bookmarkFill' : 'bookmark', 16)} <span id="fb-save-lbl">${fbSaved ? 'Saved' : 'Save'}</span></button>
+            <button type="button" class="chip-pill ${fbWatchLater ? 'active' : ''}" id="fb-wl">${icon('clock', 16)} <span id="fb-wl-lbl">${fbWatchLater ? 'In Watch Later' : 'Watch Later'}</span></button>
+            <button type="button" class="chip-pill" id="fb-share">${icon('share', 16)} Share</button>
+            <button type="button" class="chip-pill" id="fb-cite">${icon('quote', 16)} Cite</button>
+            <a class="chip-pill" href="/item/${encodeURIComponent(item.identifier)}" data-nav>${icon('files', 16)} Open Item Details</a>
+            <a class="chip-pill" href="${getArchiveDetailsUrl(item.identifier)}" target="_blank" rel="noopener noreferrer">${icon('external', 16)} View on Archive.org</a>
+            <a class="chip-pill" href="/video" data-nav>${icon('video', 16)} Browse Cinema</a>
+          </div>
+          <section class="surface-card">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-family:var(--font-mono);font-size:0.74rem;color:var(--brand-gold)">
+              ${item.year ? `<span>YEAR ${escapeHtml(item.year)}</span>` : ''}
+              ${item.language ? `<span>• LANG ${escapeHtml(item.language)}</span>` : ''}
+              <span>• ${escapeHtml(item.rights || 'Open Archive')}</span>
+            </div>
+            <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;white-space:pre-line;line-height:1.65">${escapeHtml(item.description || 'Streamed directly from the Internet Archive public cinema repository.')}</p>
+            ${(item.subjects || []).length ? `<div class="pill-strip" style="margin-top:12px">${item.subjects.slice(0, 10).map((sub) => `<a href="/search?q=${encodeURIComponent(`subject:"${sub}"`)}&type=movies" class="chip-pill" style="min-height:32px;font-size:0.75rem" data-nav>#${escapeHtml(sub)}</a>`).join('')}</div>` : ''}
+          </section>
         </div>
-        <h1 style="font-family:var(--font-editorial);font-size:1.4rem;margin:18px 0 6px">${escapeHtml(item.title)}</h1>
-        <p style="color:var(--text-muted);margin:0 0 16px">Playing via the Internet Archive player — this item's files are not in a directly streamable format.</p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <a href="/item/${encodeURIComponent(item.identifier)}" class="btn-gold" data-nav>Open Item Details</a>
-          <a href="${getArchiveDetailsUrl(item.identifier)}" target="_blank" rel="noopener noreferrer" class="btn-glass">View on Archive.org</a>
-          <a href="/video" class="btn-glass" data-nav>Browse Cinema</a>
-        </div>
+        <aside style="min-width:0">
+          <section class="surface-card">
+            <h3><span>Up Next</span></h3>
+            <div id="watch-upnext-list" style="display:flex;flex-direction:column;gap:8px">
+              <div class="skeleton" style="height:74px"></div>
+              <div class="skeleton" style="height:74px"></div>
+              <div class="skeleton" style="height:74px"></div>
+            </div>
+          </section>
+        </aside>
       </div>
-    `;
+    </div>`;
+    root.querySelector('#fb-follow-btn')?.addEventListener('click', (e) => {
+      fbFollowing = libraryStore.toggleFollow(item.creator);
+      e.currentTarget.classList.toggle('following', fbFollowing);
+      e.currentTarget.textContent = fbFollowing ? 'Following' : '+ Follow';
+      const lbl = root.querySelector('#fb-follower-lbl');
+      if (lbl) lbl.textContent = deterministicFollowerCount(item.creator, fbFollowing ? 1 : 0);
+      showToast(fbFollowing ? `Following ${item.creator}` : `Unfollowed ${item.creator}`);
+    });
+    root.querySelector('#fb-save')?.addEventListener('click', (e) => {
+      fbSaved = libraryStore.toggleBookmark(item);
+      e.currentTarget.classList.toggle('active', fbSaved);
+      const lbl = root.querySelector('#fb-save-lbl'); if (lbl) lbl.textContent = fbSaved ? 'Saved' : 'Save';
+      showToast(fbSaved ? 'Saved to Bookmarks' : 'Removed from Bookmarks');
+    });
+    root.querySelector('#fb-wl')?.addEventListener('click', (e) => {
+      fbWatchLater = libraryStore.toggleWatchLater(item);
+      e.currentTarget.classList.toggle('active', fbWatchLater);
+      const lbl = root.querySelector('#fb-wl-lbl'); if (lbl) lbl.textContent = fbWatchLater ? 'In Watch Later' : 'Watch Later';
+      showToast(fbWatchLater ? 'Added to Watch Later' : 'Removed from Watch Later');
+    });
+    root.querySelector('#fb-share')?.addEventListener('click', () => shareItem({ title: item.title }));
+    root.querySelector('#fb-cite')?.addEventListener('click', () => openCitationModal(item));
+    loadUpNext();
+  };
+
+  if (!groupedVideos.length || !hasPlayable) {
+    renderEmbedFallback();
     return;
   }
 
@@ -135,12 +239,12 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
   let speed = 1.0;
   let aspectIdx = 0; // ALWAYS defaults to Fit (0) on video load
   let loopEnabled = false;
-  let autoPlayNext = libraryStore.getState().settings.autoPlayNext !== false;
+  let autoPlayNext = libraryStore.getState().settings?.autoPlayNext !== false;
   let settingsMode = null; // null | 'root' | 'quality' | 'speed'
   let hudTimer = null;
   let ambientTimer = null;
   let autoNextTimer = null;
-  let upNextList = [];
+  let isScrubbing = false;
   let descExpanded = false;
   let showAllReviews = false;
 
@@ -279,7 +383,7 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
               ${escapeHtml(item.description || 'Streamed directly from the Internet Archive public cinema repository.')}
             </p>
             ${(item.description || '').length > 180 ? `<button type="button" id="watch-desc-toggle" style="margin-top:8px;color:var(--brand-gold);font-weight:700;font-size:0.84rem">Show more</button>` : ''}
-            ${item.subjects.length ? `
+            ${(item.subjects || []).length ? `
               <div class="pill-strip" style="margin-top:12px">
                 ${item.subjects.slice(0, 10).map((s) => `<a href="/search?q=${encodeURIComponent(`subject:"${s}"`)}&type=movies" class="chip-pill" style="min-height:32px;font-size:0.75rem" data-nav>#${escapeHtml(s)}</a>`).join('')}
               </div>
@@ -290,7 +394,7 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
           <section class="surface-card">
             <h3>
               <span>Community Reviews</span>
-              ${item.reviewsSummary.count ? `<span class="mono-tabular" style="font-size:0.8rem;color:var(--brand-gold)">★ ${item.reviewsSummary.avg.toFixed(1)} (${item.reviewsSummary.count})</span>` : ''}
+              ${item.reviewsSummary?.count ? `<span class="mono-tabular" style="font-size:0.8rem;color:var(--brand-gold)">★ ${(item.reviewsSummary.avg || 0).toFixed(1)} (${item.reviewsSummary.count})</span>` : ''}
             </h3>
             <div id="watch-reviews-slot"></div>
           </section>
@@ -346,12 +450,30 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
   const aspectBtn = root.querySelector('#vid-aspect-btn');
   const autoNextEl = root.querySelector('#autonext-overlay');
 
+  // HUD rule: visible whenever paused/ended/buffering/settings/scrubbing/
+  // volume-open; auto-hides ONLY while actually playing after idle.
+  // The hide timer re-checks state at fire time — a timer armed while
+  // playing must never hide the HUD after a pause (keyboard/media-session
+  // pause, ended, buffering) or mid-scrub.
+  const hudBlocked = () => Boolean(settingsMode) || isScrubbing
+    || volumeWrap?.classList.contains('open')
+    || !autoNextEl.classList.contains('hidden');
+  const scheduleHudHide = () => {
+    clearTimeout(hudTimer);
+    if (video.paused || video.ended) return;
+    hudTimer = setTimeout(() => {
+      if (video.paused || video.ended) return; // stay visible, do not re-arm
+      if (hudBlocked()) { scheduleHudHide(); return; }
+      stage.classList.add('hud-hidden');
+    }, 3200);
+  };
   const showHud = () => {
     stage.classList.remove('hud-hidden');
+    scheduleHudHide();
+  };
+  const pinHud = () => { // paused/ended/buffering: show + cancel any pending hide
     clearTimeout(hudTimer);
-    if (!video.paused && !settingsMode) {
-      hudTimer = setTimeout(() => stage.classList.add('hud-hidden'), 3200);
-    }
+    stage.classList.remove('hud-hidden');
   };
 
   const flashSeek = (side) => {
@@ -470,6 +592,7 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
           }
           settingsMode = null;
           renderSettingsOverlay();
+          showHud();
         });
       });
     } else if (settingsMode === 'speed') {
@@ -497,6 +620,7 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
           showToast(`Speed set to ${speed === 1 ? 'Normal' : `${speed}x`}`);
           settingsMode = null;
           renderSettingsOverlay();
+          showHud();
         });
       });
     }
@@ -515,7 +639,8 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
     video.load();
 
     const tag = `${getCleanFormatLabel(variant)} • ${getShortQualityTag(variant)}`;
-    root.querySelector('#watch-format-badge').textContent = tag;
+    const badgeEl = root.querySelector('#watch-format-badge');
+    if (badgeEl) badgeEl.textContent = tag;
     const dl = root.querySelector('#act-download');
     if (dl) dl.href = variant.url;
 
@@ -524,8 +649,15 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
         try { video.currentTime = seekTo; } catch {}
       }, { once: true });
     }
+    if (seekTo === 0) {
+      if (scrubber) scrubber.value = '0';
+      if (playBar) playBar.style.width = '0%';
+      if (bufBar) bufBar.style.width = '0%';
+      if (timecodeEl) timecodeEl.textContent = '00:00 / 00:00';
+    }
+    showHud();
     if (autoPlay) {
-      video.play().catch(() => {});
+      video.play().catch(() => pinHud());
     }
     updateMediaSession();
   };
@@ -627,7 +759,21 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
     playMainBtn.innerHTML = icon('play', 28);
     if (playBtn) playBtn.innerHTML = icon('play', 19);
     updateMediaSession();
-    stage.classList.remove('hud-hidden');
+    pinHud();
+  });
+  video.addEventListener('waiting', pinHud);
+  video.addEventListener('playing', showHud);
+  let streamErrorHandled = false;
+  video.addEventListener('error', () => {
+    // Direct stream failed (unsupported codec/container, dead derivative):
+    // never leave a black stage with vanishing controls — full embed UI.
+    if (streamErrorHandled || !video.getAttribute('src')) return;
+    streamErrorHandled = true;
+    clearTimeout(hudTimer);
+    clearInterval(ambientTimer);
+    clearInterval(autoNextTimer);
+    window.removeEventListener('keydown', onKeyDown);
+    renderEmbedFallback('The direct stream could not play in this browser, so this video is playing via the Internet Archive player.');
   });
 
   video.addEventListener('timeupdate', () => {
@@ -674,6 +820,7 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
   };
 
   video.addEventListener('ended', () => {
+    pinHud();
     if (autoPlayNext) startAutoNextCountdown();
     else showEndedSuggestion();
   });
@@ -702,10 +849,9 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
     showHud();
   });
 
-  root.querySelector('#vid-prev-ep')?.addEventListener('click', (e) => { e.stopPropagation(); if (episodeIdx > 0) loadEpisode(episodeIdx - 1); });
-  root.querySelector('#vid-next-ep')?.addEventListener('click', (e) => { e.stopPropagation(); if (episodeIdx < groupedVideos.length - 1) loadEpisode(episodeIdx + 1); });
+  root.querySelector('#vid-prev-ep')?.addEventListener('click', (e) => { e.stopPropagation(); showHud(); if (episodeIdx > 0) loadEpisode(episodeIdx - 1); });
+  root.querySelector('#vid-next-ep')?.addEventListener('click', (e) => { e.stopPropagation(); showHud(); if (episodeIdx < groupedVideos.length - 1) loadEpisode(episodeIdx + 1); });
 
-  let isScrubbing = false;
   const seekFromScrubber = () => {
     const dur = Number.isFinite(video.duration) ? video.duration : 0;
     if (dur <= 0) return;
@@ -721,7 +867,7 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
   };
   scrubber.addEventListener('pointerdown', (e) => { isScrubbing = true; volumeWrap?.classList.remove('open'); scrubber.setPointerCapture?.(e.pointerId); seekFromScrubber(); showHud(); });
   scrubber.addEventListener('input', () => { seekFromScrubber(); showHud(); });
-  const endScrub = () => { isScrubbing = false; seekPreview?.classList.add('hidden'); };
+  const endScrub = () => { isScrubbing = false; seekPreview?.classList.add('hidden'); showHud(); };
   scrubber.addEventListener('pointerup', endScrub);
   scrubber.addEventListener('pointercancel', endScrub);
   scrubber.addEventListener('change', endScrub);
@@ -734,8 +880,12 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
   });
 
   // Volume: persisted, slider synced with mute
-  const savedVol = Number(localStorage.getItem('libravault_volume'));
-  if (Number.isFinite(savedVol) && savedVol >= 0 && savedVol <= 1 && localStorage.getItem('libravault_volume') !== null) video.volume = savedVol;
+  // localStorage can throw (privacy mode / blocked storage); an unguarded
+  // throw here would abort every binding below + applySource (no video!).
+  let savedVolRaw = null;
+  try { savedVolRaw = localStorage.getItem('libravault_volume'); } catch {}
+  const savedVol = Number(savedVolRaw);
+  if (savedVolRaw !== null && Number.isFinite(savedVol) && savedVol >= 0 && savedVol <= 1) video.volume = savedVol;
   const syncVolumeUI = () => {
     const v = video.muted ? 0 : video.volume;
     if (volumeRange) { volumeRange.value = String(Math.round(v * 100)); volumeRange.style.setProperty('--vol-pct', `${v * 100}%`); }
@@ -750,17 +900,17 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
     syncVolumeUI();
     volumeWrap?.classList.add('open');
     clearTimeout(volPopTimer);
-    volPopTimer = setTimeout(() => volumeWrap?.classList.remove('open'), 3500);
+    volPopTimer = setTimeout(() => { volumeWrap?.classList.remove('open'); showHud(); }, 3500);
     showHud();
   });
   volumeRange?.addEventListener('input', (e) => {
     e.stopPropagation();
     video.volume = Number(volumeRange.value) / 100;
     video.muted = video.volume === 0;
-    localStorage.setItem('libravault_volume', String(video.volume));
+    try { localStorage.setItem('libravault_volume', String(video.volume)); } catch {}
     syncVolumeUI();
     clearTimeout(volPopTimer);
-    volPopTimer = setTimeout(() => volumeWrap?.classList.remove('open'), 3500);
+    volPopTimer = setTimeout(() => { volumeWrap?.classList.remove('open'); showHud(); }, 3500);
     showHud();
   });
   volumeRange?.addEventListener('click', (e) => e.stopPropagation());
@@ -776,20 +926,33 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
     showHud();
   });
 
+  const toggleFullscreen = () => {
+    showHud();
+    try {
+      if (!document.fullscreenElement) {
+        if (stage.requestFullscreen) Promise.resolve(stage.requestFullscreen()).catch(() => {});
+        else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen(); // iOS Safari
+      } else {
+        Promise.resolve(document.exitFullscreen?.()).catch(() => {});
+      }
+    } catch {}
+  };
   root.querySelector('#vid-fs-btn')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (!document.fullscreenElement) stage.requestFullscreen?.().catch(() => {});
-    else document.exitFullscreen?.().catch(() => {});
+    toggleFullscreen();
   });
 
   // Tap/Double-tap gesture & mouse move HUD wake
   let lastTapTime = 0;
   stage.addEventListener('mousemove', showHud);
+  stage.addEventListener('pointerdown', showHud, { passive: true });
+  stage.addEventListener('touchstart', showHud, { passive: true });
   stage.addEventListener('click', (e) => {
     if (e.target.closest('button') || e.target.closest('input') || e.target.closest('.player-settings-overlay')) return;
     if (settingsMode) {
       settingsMode = null;
       renderSettingsOverlay();
+      showHud();
       return;
     }
     const now = Date.now();
@@ -804,10 +967,12 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
         flashSeek('right');
       }
       lastTapTime = 0;
+      showHud();
     } else {
       lastTapTime = now;
-      if (stage.classList.contains('hud-hidden')) showHud();
-      else if (!video.paused) stage.classList.add('hud-hidden');
+      // Single tap/click only wakes the HUD; it hides again after idle
+      // while playing (instant hide made controls feel "removed").
+      showHud();
     }
   });
 
@@ -815,11 +980,11 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
   const onKeyDown = (e) => {
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
     const k = e.key.toLowerCase();
-    if (k === ' ' || k === 'k') { e.preventDefault(); video.paused ? video.play().catch(() => {}) : video.pause(); }
+    if (k === ' ' || k === 'k') { e.preventDefault(); if (video.paused) video.play().catch(() => {}); else video.pause(); showHud(); }
     else if (k === 'j' || e.key === 'ArrowLeft') { e.preventDefault(); video.currentTime = Math.max(0, (video.currentTime || 0) - 10); flashSeek('left'); }
     else if (k === 'l' || e.key === 'ArrowRight') { e.preventDefault(); video.currentTime = Math.min(video.duration || 0, (video.currentTime || 0) + 10); flashSeek('right'); }
-    else if (k === 'm') { video.muted = !video.muted; muteBtn.innerHTML = icon(video.muted ? 'mute' : 'volume', 19); }
-    else if (k === 'f') { if (!document.fullscreenElement) stage.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.().catch(() => {}); }
+    else if (k === 'm') { video.muted = !video.muted; syncVolumeUI(); showHud(); }
+    else if (k === 'f') { toggleFullscreen(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); video.volume = Math.min(1, video.volume + 0.1); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); video.volume = Math.max(0, video.volume - 0.1); }
   };
@@ -830,7 +995,8 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
     isFollowing = libraryStore.toggleFollow(item.creator);
     e.currentTarget.classList.toggle('following', isFollowing);
     e.currentTarget.textContent = isFollowing ? 'Following' : '+ Follow';
-    root.querySelector('#watch-follower-lbl').textContent = deterministicFollowerCount(item.creator, isFollowing ? 1 : 0);
+    const followerLbl = root.querySelector('#watch-follower-lbl');
+    if (followerLbl) followerLbl.textContent = deterministicFollowerCount(item.creator, isFollowing ? 1 : 0);
     showToast(isFollowing ? `Following ${item.creator}` : `Unfollowed ${item.creator}`);
   });
 
@@ -844,14 +1010,14 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
   root.querySelector('#act-save')?.addEventListener('click', (e) => {
     isSaved = libraryStore.toggleBookmark(item);
     e.currentTarget.classList.toggle('active', isSaved);
-    root.querySelector('#act-save-lbl').textContent = isSaved ? 'Saved' : 'Save';
+    const saveLbl = root.querySelector('#act-save-lbl'); if (saveLbl) saveLbl.textContent = isSaved ? 'Saved' : 'Save';
     showToast(isSaved ? 'Saved to Bookmarks' : 'Removed from Bookmarks');
   });
 
   root.querySelector('#act-wl')?.addEventListener('click', (e) => {
     isWatchLater = libraryStore.toggleWatchLater(item);
     e.currentTarget.classList.toggle('active', isWatchLater);
-    root.querySelector('#act-wl-lbl').textContent = isWatchLater ? 'In Watch Later' : 'Watch Later';
+    const wlLbl = root.querySelector('#act-wl-lbl'); if (wlLbl) wlLbl.textContent = isWatchLater ? 'In Watch Later' : 'Watch Later';
     showToast(isWatchLater ? 'Added to Watch Later' : 'Removed from Watch Later');
   });
 
@@ -902,7 +1068,7 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
   const drawReviews = () => {
     const slot = root.querySelector('#watch-reviews-slot');
     if (!slot) return;
-    if (!item.reviews.length) {
+    if (!(item.reviews || []).length) {
       slot.innerHTML = `<p style="margin:0;color:var(--text-secondary);font-size:0.88rem">No community reviews yet. <a href="${getArchiveDetailsUrl(item.identifier)}" target="_blank" rel="noopener noreferrer" style="color:var(--brand-gold);text-decoration:underline">Read on Archive.org</a></p>`;
       return;
     }
@@ -925,29 +1091,13 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
       drawReviews();
     });
   };
-  drawReviews();
-
-  // Start playback & ambient sampler
+  // Start playback first — reviews/related must never block the player.
   renderPlaylist();
   applySource(activeVariant, 0, true);
+  showHud();
   ambientTimer = setInterval(sampleAmbientColor, 550);
-
-  // Load 4-Tier Cascading Up Next Related Videos
-  getRelatedItems(item, { mediatype: 'movies', limit: 10 }).then((related) => {
-    upNextList = related;
-    const listEl = root.querySelector('#watch-upnext-list');
-    if (!listEl) return;
-    listEl.innerHTML = related.map((v) => `
-      <a href="/watch/${encodeURIComponent(v.identifier)}" class="upnext-row" data-nav>
-        <img class="upnext-thumb" src="${escapeHtml(v.thumbnail)}" alt="${escapeHtml(v.title)}" loading="lazy" />
-        <div style="min-width:0">
-          <div class="line-clamp-2" style="font-family:var(--font-display);font-weight:700;font-size:0.86rem;line-height:1.3">${escapeHtml(v.title)}</div>
-          <div class="text-truncate" style="font-size:0.76rem;color:var(--text-secondary);margin-top:4px">${escapeHtml(v.creator)}</div>
-          <div class="mono-tabular" style="font-size:0.7rem;color:var(--text-muted);margin-top:2px">${escapeHtml(v.year || 'Cinema')}${v.downloads ? ` • ${formatCount(v.downloads)} views` : ''}</div>
-        </div>
-      </a>
-    `).join('') || `<p style="color:var(--text-muted);font-size:0.86rem">No related videos found.</p>`;
-  });
+  drawReviews();
+  loadUpNext();
 
   return () => {
     clearTimeout(hudTimer);

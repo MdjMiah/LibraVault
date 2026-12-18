@@ -3,9 +3,9 @@
  * Public timeline (line-map) of every release. Data: js/data/updates.js —
  * append one entry there and this page updates itself.
  */
-import { UPDATES, APP_VERSION } from '../data/updates.js?v=20261218w';
-import { escapeHtml } from '../utils/format.js?v=20261218w';
-import { updatePageSeo } from '../utils/seo.js?v=20261218w';
+import { UPDATES, APP_VERSION } from '../data/updates.js?v=20261218x';
+import { escapeHtml } from '../utils/format.js?v=20261218x';
+import { updatePageSeo } from '../utils/seo.js?v=20261218x';
 
 const TAG_CLASS = { New: 'is-new', Improved: 'is-improved', Fixed: 'is-fixed' };
 
@@ -15,7 +15,7 @@ export function renderUpdatesPage({ root }) {
     description: 'Every LibraVault release on one public timeline — new features, improvements and fixes, version by version.'
   });
 
-  const cards = UPDATES.map((u, i) => `
+  const cards = (UPDATES || []).map((u, i) => `
     <article class="upd-card${i === 0 ? ' is-current' : ''}">
       <span class="upd-dot" aria-hidden="true"></span>
       <header class="upd-head">
@@ -26,7 +26,7 @@ export function renderUpdatesPage({ root }) {
       <h2 class="upd-title">${escapeHtml(u.title)}</h2>
       ${u.summary ? `<p class="upd-summary">${escapeHtml(u.summary)}</p>` : ''}
       <ul class="upd-items">
-        ${u.items.map((it) => `
+        ${(u.items || []).map((it) => `
           <li>
             <span class="upd-tag ${TAG_CLASS[it.tag] || ''}">${escapeHtml(it.tag)}</span>
             <span>${escapeHtml(it.text)}</span>

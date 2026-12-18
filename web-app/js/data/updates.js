@@ -11,9 +11,21 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.8.0';
+export const APP_VERSION = '1.8.1';
 
 export const UPDATES = [
+  {
+    version: '1.8.1',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'Watch page UI fully restored',
+    summary: 'Every film opens the full watch page — player, controls and Up Next — never a lone card.',
+    items: [
+      { tag: 'Fixed', text: 'Unplayable-stream films now get the full watch UI with embed player, actions and Up Next.' },
+      { tag: 'Fixed', text: 'Controls clearly visible again; HUD never hides while paused and wakes on tap.' },
+      { tag: 'Improved', text: 'MKV films play directly in Chrome; version number visible in mobile topbar too.' }
+    ]
+  },
   {
     version: '1.8.0',
     date: '2026-12-19',

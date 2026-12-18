@@ -2,10 +2,10 @@
  * Dedicated 5 Media Hubs (/books, /audio, /video, /images, /software)
  * Domain accent styling, curated sub-topic chips, Sort selector, and Load More pagination.
  */
-import { searchArchive } from '../services/archiveApi.js?v=20261218w';
-import { escapeHtml, icon } from '../utils/format.js?v=20261218w';
-import { updatePageSeo } from '../utils/seo.js?v=20261218w';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261218w';
+import { searchArchive } from '../services/archiveApi.js?v=20261218x';
+import { escapeHtml, icon } from '../utils/format.js?v=20261218x';
+import { updatePageSeo } from '../utils/seo.js?v=20261218x';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261218x';
 
 const HUB_CONFIG = {
   books: {

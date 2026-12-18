@@ -1242,3 +1242,261 @@
   .vinyl-disc, .vinyl-disc.playing{ animation:none !important; }
   .vinyl-visualizer-stage::after{ transition:none; }
 }
+
+/* ==========================================================================
+   Watch HUD visibility guarantee (2026-12-19) — FINAL cascade layer.
+   Audit root causes of "controls seem removed" (no element was deleted):
+   1) The transparent-glass layer above faded every surface to 0.26–0.52
+      alpha (mini-btn 0.26, ctrl-btn 0.32, play-main 0.40–0.52, settings
+      0.38, HUD gradient bottom 0.46). On a bright poster/video the white
+      icons and gold play button effectively vanished.
+   2) Auto-hide had no paused-state guard in CSS: .hud-hidden alone set
+      opacity:0, so any stale JS hide timer firing after pause (pause
+      handler removes the class but does not clear the timer) left a
+      paused player with NO visible controls until the next tap/move.
+   3) Volume slider was width:0/opacity:0 until hover/focus/.open, the
+      autoplay-off toggle sat at opacity:0.55, the scrubber rail was
+      rgba(255,255,255,0.24), and .cinema-hud had no z-index at all.
+   Fix: one consolidated layer, last in the file so it wins every
+   equal-specificity tie against the appended blocks above. Auto-hide
+   still happens ONLY via .hud-hidden (JS-owned); paused / settings-open
+   / keyboard-focus states force the HUD visible in CSS. Glass look is
+   kept, but at alphas that stay readable on bright video.
+   ========================================================================== */
+
+/* --- HUD shell: explicit stacking + visibility, hide ONLY via class --- */
+.cinema-hud {
+  z-index: 10;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 260ms ease, visibility 0s linear 0s;
+  background: linear-gradient(180deg,
+    rgba(6, 8, 14, 0.55) 0%, rgba(6, 8, 14, 0.10) 26%,
+    rgba(6, 8, 14, 0.10) 62%, rgba(6, 8, 14, 0.80) 100%);
+}
+.cinema-stage.hud-hidden .cinema-hud {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 260ms ease, visibility 0s linear 260ms;
+}
+.cinema-stage.hud-hidden { cursor: none; }
+
+/* Settings open or keyboard focus inside the HUD: never fade out from
+   under the user, even if a stale .hud-hidden is present. */
+.cinema-stage:has(> .player-settings-overlay:not(.hidden)) .cinema-hud,
+.cinema-stage:has(.cinema-hud :focus-visible) .cinema-hud {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
+/* Paused (incl. not-yet-started and ended) always shows every control.
+   :paused is Baseline since Chrome/Edge 158, Firefox 150, Safari 15.4;
+   the @supports wrapper keeps older browsers on the JS class behaviour
+   alone instead of dropping neighbouring rules. */
+@supports selector(:paused) {
+  .cinema-stage:has(> .cinema-video:paused) .cinema-hud {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  .cinema-stage:has(> .cinema-video:paused) { cursor: auto; }
+}
+
+/* --- Center controls: truly centered, bounded, always opaque --- */
+.cinema-center-controls {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  max-width: calc(100% - 16px);
+  flex-wrap: nowrap;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.cinema-ctrl-btn {
+  flex: 0 0 auto;
+  opacity: 1;
+  visibility: visible;
+  color: #FFFFFF;
+  background: rgba(10, 13, 20, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.cinema-ctrl-btn:hover { background: rgba(245, 183, 73, 0.45); }
+.cinema-play-main {
+  flex: 0 0 auto;
+  opacity: 1;
+  visibility: visible;
+  color: #14100A;
+  background: linear-gradient(135deg, rgba(255, 223, 155, 0.96), rgba(245, 183, 73, 0.92), rgba(199, 131, 22, 0.90));
+  border: 1px solid rgba(255, 223, 155, 0.85);
+  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.5), 0 0 32px rgba(245, 183, 73, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.cinema-play-main:hover {
+  background: linear-gradient(135deg, #FFE9B8, #F5B749, #C78316);
+}
+.cinema-hud svg { display: block; flex: 0 0 auto; }
+
+/* --- Bottom bar: in-flow at stage bottom, every button opaque --- */
+.cinema-bottom-bar {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  box-sizing: border-box;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.cinema-controls-row { opacity: 1; visibility: visible; }
+.cinema-mini-btn {
+  flex: 0 0 auto;
+  opacity: 1;
+  visibility: visible;
+  color: #FFFFFF;
+  background: rgba(10, 13, 20, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.cinema-mini-btn:hover,
+.cinema-mini-btn.active { background: rgba(245, 183, 73, 0.48); color: #FFE1A1; }
+.cinema-timecode {
+  opacity: 1;
+  visibility: visible;
+  color: #FFFFFF;
+  font-weight: 600;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.8);
+}
+/* Autoplay toggle: off state must still read as a present control */
+.cinema-mini-btn.autoplay-toggle.active {
+  background: rgba(245, 183, 73, 0.60);
+  color: #FFE1A1;
+  border-color: rgba(245, 183, 73, 0.8);
+}
+.cinema-mini-btn.autoplay-toggle.is-off { opacity: 0.88; }
+
+/* --- Scrubber: rail/buffered/thumb readable on bright frames --- */
+.cinema-scrubber-wrap { opacity: 1; visibility: visible; }
+.cinema-scrubber-rail {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.42);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+.cinema-scrubber-buffered { background: rgba(255, 255, 255, 0.62); }
+.cinema-scrubber-played { box-shadow: 0 0 8px rgba(245, 183, 73, 0.65); }
+.cinema-scrubber-range {
+  z-index: 3;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.cinema-scrubber-range::-webkit-slider-thumb { width: 18px; height: 18px; }
+.cinema-scrubber-range::-moz-range-thumb { width: 16px; height: 16px; }
+.cinema-seek-preview {
+  z-index: 5;
+  background: rgba(10, 13, 20, 0.88);
+  color: #FFDF9B;
+}
+
+/* --- Volume: slider permanently visible on desktop; on mobile it is a
+       solid glass popover above the bar when .open (JS tap) --- */
+@media (min-width: 768px) {
+  .cinema-volume-pop {
+    width: 78px;
+    opacity: 1;
+    visibility: visible;
+    overflow: visible;
+  }
+}
+.cinema-volume-range { touch-action: pan-y; }
+@media (max-width: 767px) {
+  .cinema-volume-pop {
+    visibility: hidden;
+    background: rgba(10, 13, 20, 0.88);
+    border: 1px solid rgba(245, 183, 73, 0.55);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  }
+  .cinema-volume-wrap:hover .cinema-volume-pop,
+  .cinema-volume-wrap:focus-within .cinema-volume-pop,
+  .cinema-volume-wrap.open .cinema-volume-pop {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* --- Settings overlay: solid enough to read, clears the bottom bar,
+       capped so it can never clip off the top of a short stage --- */
+.player-settings-overlay {
+  z-index: 20;
+  bottom: 104px;
+  max-height: min(280px, calc(100% - 112px));
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  background: rgba(12, 16, 26, 0.92);
+  border: 1px solid rgba(245, 183, 73, 0.45);
+  color: #F8F4EC;
+}
+.settings-row { opacity: 1; visibility: visible; color: #F8F4EC; }
+.settings-row:hover { background: rgba(255, 255, 255, 0.14); }
+.settings-row.selected { background: rgba(245, 183, 73, 0.30); color: #FFDF9B; }
+@media (max-width: 767px) {
+  .player-settings-overlay {
+    left: auto;
+    right: 8px;
+    bottom: 72px;
+    width: min(300px, calc(100% - 16px));
+    max-height: calc(100% - 80px);
+  }
+}
+
+/* --- Seek feedback + Up Next countdown overlay: readable, topmost --- */
+.seek-feedback-pill {
+  z-index: 14;
+  background: rgba(10, 13, 20, 0.82);
+  color: #FFDF9B;
+}
+.autonext-overlay {
+  z-index: 24;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  background: rgba(8, 10, 16, 0.84);
+  color: #F8F4EC;
+}
+/* .hidden (tokens.css, !important) still governs overlays; restated here
+   so no rule in this layer can ever resurrect a JS-hidden overlay. */
+.player-settings-overlay.hidden,
+.autonext-overlay.hidden,
+.seek-feedback-pill.hidden,
+.cinema-seek-preview.hidden { display: none !important; }
+
+/* --- Up Next list (aside): rows, thumbs and Auto-Play toggle visible --- */
+.watch-shell .surface-card { opacity: 1; visibility: visible; }
+.upnext-row { opacity: 1; visibility: visible; }
+.upnext-thumb { display: block; opacity: 1; visibility: visible; }
+#watch-autoplay-toggle {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  opacity: 1;
+  visibility: visible;
+  accent-color: var(--brand-gold);
+}
+
+/* HUD auto-hidden: children must not stay clickable/visible */
+.cinema-hud.hud-hidden *, .hud-hidden .cinema-hud * {
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+@supports selector(:paused) {
+  .cinema-stage:has(> .cinema-video:paused) .cinema-hud * {
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+}

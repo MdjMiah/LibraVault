@@ -44,16 +44,26 @@ export async function onRequest(context) {
     });
     if (metaCheck.ok) {
       const checkData = await metaCheck.json();
-      const mt = String(checkData?.metadata?.mediatype || '').toLowerCase();
+      const rawMt = checkData?.metadata?.mediatype;
+      const mt = String(Array.isArray(rawMt) ? (rawMt[0] || '') : (rawMt || '')).toLowerCase();
+      // Only real books canonicalise to /book/. Software/data/collection/
+      // web/unknown types belong on the universal /item/ details page —
+      // the old fallback sent them to /book/ (verified live 2026-12-19:
+      // /watch/vidmate_201912 and /item/ccmnews both 301'd to /book/...).
       const primary = (mt === 'movies' || mt === 'video') ? 'watch'
         : (mt === 'audio' || mt === 'etree') ? 'audio'
         : mt === 'image' ? 'image'
-        : 'book';
+        : mt === 'texts' ? 'book'
+        : 'item';
+      // /item/:id is the universal Details & Files page for EVERY type
+      // (every "Open Item Details" button links there), so it must never
+      // redirect away — the old rule bounced /item/<book> to /book/<book>.
       const allowed = routeKind === primary
-        || (routeKind === 'item' && primary !== 'book')
+        || routeKind === 'item'
         || (routeKind === 'read' && primary === 'book');
       if (mt && !allowed) {
-        return Response.redirect(`${url.origin}/${primary}/${encodeURIComponent(identifier)}`, 301);
+        // Preserve the query string (e.g. /book/<film>?ep=2 -> /watch/<film>?ep=2)
+        return Response.redirect(`${url.origin}/${primary}/${encodeURIComponent(identifier)}${url.search}`, 301);
       }
     }
   } catch { /* metadata unreachable: serve the page as before */ }
