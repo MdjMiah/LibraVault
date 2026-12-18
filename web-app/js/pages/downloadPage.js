@@ -7,8 +7,8 @@
  * SECURITY: only https://archive.org/download/... URLs are accepted;
  * anything else shows an error (no open redirect).
  */
-import { escapeHtml, formatBytes, icon, isArchiveDownloadUrl } from '../utils/format.js?v=20261219c';
-import { updatePageSeo } from '../utils/seo.js?v=20261219c';
+import { escapeHtml, formatBytes, icon, isArchiveDownloadUrl } from '../utils/format.js?v=20261219d';
+import { updatePageSeo } from '../utils/seo.js?v=20261219d';
 
 const WAIT_SECONDS = 10;
 const RING_C = 2 * Math.PI * 54;

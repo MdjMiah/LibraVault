@@ -3,9 +3,9 @@
  * Available-now features + clearly marked upcoming/planned features.
  * Content lives in js/data/features.js — append there, not here.
  */
-import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261219c';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219c';
-import { updatePageSeo } from '../utils/seo.js?v=20261219c';
+import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261219d';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219d';
+import { updatePageSeo } from '../utils/seo.js?v=20261219d';
 
 const card = (f, upcoming = false) => `
   <article class="feat-card${upcoming ? ' feat-soon' : ''}">

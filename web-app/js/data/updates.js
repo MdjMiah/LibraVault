@@ -11,9 +11,19 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.8.6';
+export const APP_VERSION = '1.8.7';
 
 export const UPDATES = [
+  {
+    version: '1.8.7',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'Copy download link icons',
+    summary: 'Every file now has a copy icon — tap it to copy the shareable download link.',
+    items: [
+      { tag: 'New', text: 'Copy-link icon beside every download button, with copied confirmation.' }
+    ]
+  },
   {
     version: '1.8.6',
     date: '2026-12-19',

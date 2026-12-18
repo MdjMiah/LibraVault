@@ -1162,3 +1162,26 @@ a.license-badge{text-decoration:none}
 @media (prefers-reduced-motion:reduce){
   .license-icon-btn,.license-tip{transition:none}
 }
+
+/* Copy download-link icon beside every download action (injected in app.js) */
+.copy-dl-wrap{display:inline-flex;align-items:center;gap:6px;max-width:100%}
+.copy-dl-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;cursor:pointer;color:var(--text-secondary);background:var(--surface-2,rgba(127,127,127,.12));border:1px solid var(--card-border);transition:color 160ms ease,border-color 160ms ease,transform 160ms ease}
+.copy-dl-btn:hover,.copy-dl-btn:focus-visible{color:var(--brand-gold);border-color:var(--brand-gold);outline:none;transform:scale(1.06)}
+.copy-dl-btn.copied{color:#0d8a68;border-color:rgba(15,148,110,.6)}
+html[data-theme="dark"] .copy-dl-btn.copied{color:#3fd9ae}
+/* File cards: wrapper is the grid item, copy icon overlays card corner */
+.copy-dl-wrap:has(> .dl-card){display:block;position:relative}
+.copy-dl-wrap:has(> .dl-card) > .dl-card{height:100%;box-sizing:border-box;padding-right:52px}
+.copy-dl-wrap:has(> .dl-card) > .copy-dl-btn{position:absolute;top:10px;right:10px;width:32px;height:32px}
+/* Technical rows: anchor flexes, icon at row end */
+.copy-dl-wrap:has(> .tech-row){display:flex}
+.copy-dl-wrap:has(> .tech-row) > .tech-row{flex:1 1 auto;min-width:0}
+.copy-dl-wrap:has(> .tech-row) > .copy-dl-btn{width:30px;height:30px}
+/* Hero quick tile: wrapper is the tile cell, icon in tile corner */
+.copy-dl-wrap:has(> .quick-tile){display:block;position:relative}
+.copy-dl-wrap:has(> .quick-tile) > .quick-tile{width:100%;height:100%;box-sizing:border-box}
+.copy-dl-wrap:has(> .quick-tile) > .copy-dl-btn{position:absolute;top:6px;right:6px;width:28px;height:28px}
+/* Image lightbox download spans the action grid */
+.copy-dl-wrap:has(> #lb-download-btn){grid-column:1/-1;display:flex}
+.copy-dl-wrap:has(> #lb-download-btn) > #lb-download-btn{flex:1 1 auto}
+@media (prefers-reduced-motion:reduce){.copy-dl-btn{transition:none}}
