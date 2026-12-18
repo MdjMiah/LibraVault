@@ -3,55 +3,65 @@
  * Wires together Theme, Responsive Shell (Desktop Sidebar, Sticky Topbar, Mobile 5-Tab Nav,
  * Luxury Footer), Persistent Audio Engine, and Clean History API Routes.
  */
-import { Router } from './router.js?v=20261218d';
-import { libraryStore } from './store/libraryStore.js?v=20261218d';
-import { authStore } from './store/authStore.js?v=20261218d';
-import { audioEngine } from './components/audioEngine.js?v=20261218d';
-import { renderGlobalFooter } from './components/ui.js?v=20261218d';
-import { icon } from './utils/format.js?v=20261218d';
-import { initDevicePreview } from './components/devicePreview.js?v=20261218d';
+import { Router } from './router.js?v=20261218e';
+import { libraryStore } from './store/libraryStore.js?v=20261218e';
+import { authStore } from './store/authStore.js?v=20261218e';
+import { audioEngine } from './components/audioEngine.js?v=20261218e';
+import { renderGlobalFooter } from './components/ui.js?v=20261218e';
+import { icon, getInitials, escapeHtml } from './utils/format.js?v=20261218e';
+import { APP_VERSION } from './data/updates.js?v=20261218e';
+import { initDevicePreview, mountDevicePreview } from './components/devicePreview.js?v=20261218e';
+import { mountUserMenu } from './components/userMenu.js?v=20261218e';
+import { initMobileDrawer } from './components/mobileDrawer.js?v=20261218e';
 
-import { renderExplorePage } from './pages/explorePage.js?v=20261218d';
+import { renderExplorePage } from './pages/explorePage.js?v=20261218e';
 // Non-home pages load on demand (dynamic import) so first paint ships
 // ~110KB less JS; the router awaits handlers and keeps their cleanup.
 const lazyPage = (path, name) => async (ctx) => (await import(path))[name](ctx);
-const renderHubPage = lazyPage('./pages/hubPage.js?v=20261218d', 'renderHubPage');
-const renderSearchPage = lazyPage('./pages/searchPage.js?v=20261218d', 'renderSearchPage');
-const renderItemDetailsPage = lazyPage('./pages/itemDetailsPage.js?v=20261218d', 'renderItemDetailsPage');
-const renderBookReaderPage = lazyPage('./pages/bookReaderPage.js?v=20261218d', 'renderBookReaderPage');
-const renderImageLightboxPage = lazyPage('./pages/imageLightboxPage.js?v=20261218d', 'renderImageLightboxPage');
-const renderVideoWatchPage = lazyPage('./pages/videoWatchPage.js?v=20261218d', 'renderVideoWatchPage');
-const renderAudioPlayerPage = lazyPage('./pages/audioPlayerPage.js?v=20261218d', 'renderAudioPlayerPage');
-const renderCreatorPage = lazyPage('./pages/creatorPage.js?v=20261218d', 'renderCreatorPage');
-const renderUpdatesPage = lazyPage('./pages/updatesPage.js?v=20261218d', 'renderUpdatesPage');
-const renderFeaturesPage = lazyPage('./pages/featuresPage.js?v=20261218d', 'renderFeaturesPage');
-const renderLoginPage = lazyPage('./pages/authPages.js?v=20261218d', 'renderLoginPage');
-const renderSignupPage = lazyPage('./pages/authPages.js?v=20261218d', 'renderSignupPage');
-const renderDashboardPage = lazyPage('./pages/dashboardPage.js?v=20261218d', 'renderDashboardPage');
-const renderAdminPage = lazyPage('./pages/dashboardPage.js?v=20261218d', 'renderAdminPage');
-const renderLibraryPage = lazyPage('./pages/libraryToolsPage.js?v=20261218d', 'renderLibraryPage');
-const renderToolsSettingsPage = lazyPage('./pages/libraryToolsPage.js?v=20261218d', 'renderToolsSettingsPage');
+const renderHubPage = lazyPage('./pages/hubPage.js?v=20261218e', 'renderHubPage');
+const renderSearchPage = lazyPage('./pages/searchPage.js?v=20261218e', 'renderSearchPage');
+const renderItemDetailsPage = lazyPage('./pages/itemDetailsPage.js?v=20261218e', 'renderItemDetailsPage');
+const renderBookReaderPage = lazyPage('./pages/bookReaderPage.js?v=20261218e', 'renderBookReaderPage');
+const renderImageLightboxPage = lazyPage('./pages/imageLightboxPage.js?v=20261218e', 'renderImageLightboxPage');
+const renderVideoWatchPage = lazyPage('./pages/videoWatchPage.js?v=20261218e', 'renderVideoWatchPage');
+const renderAudioPlayerPage = lazyPage('./pages/audioPlayerPage.js?v=20261218e', 'renderAudioPlayerPage');
+const renderCreatorPage = lazyPage('./pages/creatorPage.js?v=20261218e', 'renderCreatorPage');
+const renderUpdatesPage = lazyPage('./pages/updatesPage.js?v=20261218e', 'renderUpdatesPage');
+const renderFeaturesPage = lazyPage('./pages/featuresPage.js?v=20261218e', 'renderFeaturesPage');
+const renderLoginPage = lazyPage('./pages/authPages.js?v=20261218e', 'renderLoginPage');
+const renderSignupPage = lazyPage('./pages/authPages.js?v=20261218e', 'renderSignupPage');
+const renderDashboardPage = lazyPage('./pages/dashboardPage.js?v=20261218e', 'renderDashboardPage');
+const renderAdminPage = lazyPage('./pages/dashboardPage.js?v=20261218e', 'renderAdminPage');
+const renderLibraryPage = lazyPage('./pages/libraryToolsPage.js?v=20261218e', 'renderLibraryPage');
+const renderToolsSettingsPage = lazyPage('./pages/libraryToolsPage.js?v=20261218e', 'renderToolsSettingsPage');
 
 const PRIMARY_NAV = [
   { href: '/', label: 'Explore', icon: 'explore', match: (p) => p === '/' },
   { href: '/books', label: 'Books', icon: 'books', match: (p) => p.startsWith('/books') || p.startsWith('/book/') || p.startsWith('/read/') },
   { href: '/audio', label: 'Audio', icon: 'audio', match: (p) => p === '/audio' || p.startsWith('/audio/') },
   { href: '/video', label: 'Video', icon: 'video', match: (p) => p.startsWith('/video') || p.startsWith('/watch/') },
-  { href: '/images', label: 'Images', icon: 'images', match: (p) => p.startsWith('/images') || p.startsWith('/image/') }
+  { href: '/images', label: 'Images', icon: 'images', match: (p) => p.startsWith('/images') || p.startsWith('/image/') },
+  { href: '/software', label: 'Software', icon: 'software', match: (p) => p.startsWith('/software') }
 ];
 
-const secondaryNav = () => {
-  const user = authStore.currentUser();
-  return [
-  ...(user
-    ? [{ href: '/dashboard', label: 'My Dashboard', icon: 'users', match: (p) => p.startsWith('/dashboard') },
-       ...(user.role === 'admin' ? [{ href: '/admin', label: 'Admin Dashboard', icon: 'lock', match: (p) => p.startsWith('/admin') }] : [])]
-    : [{ href: '/login', label: 'Log In', icon: 'users', match: (p) => p.startsWith('/login') || p.startsWith('/signup') }]),
+// Personal Vault — sign-in lives in the sidebar user card, not here.
+const personalNav = () => [
   { href: '/library', label: 'My Library', icon: 'bookmark', match: (p) => p.startsWith('/library') },
   { href: '/tools', label: 'Studio Tools', icon: 'tools', match: (p) => p.startsWith('/tools') },
-  { href: '/settings', label: 'Settings', icon: 'settings', match: (p) => p.startsWith('/settings') },
-  { href: '/updates', label: 'Version & Updates', icon: 'clock', match: (p) => p.startsWith('/updates') },
-  { href: '/features', label: 'Features', icon: 'check', match: (p) => p.startsWith('/features') }
+  { href: '/settings', label: 'Settings', icon: 'settings', match: (p) => p.startsWith('/settings') }
+];
+
+// App — version/features stay discoverable below Personal Vault.
+// (Admin Dashboard rides along here for local admins; the user card
+// below links to My Dashboard, so neither dashboard is orphaned.)
+const appNav = () => {
+  const user = authStore.currentUser();
+  return [
+    ...(user?.role === 'admin'
+      ? [{ href: '/admin', label: 'Admin Dashboard', icon: 'lock', match: (p) => p.startsWith('/admin') }]
+      : []),
+    { href: '/updates', label: 'Version & Updates', icon: 'clock', match: (p) => p.startsWith('/updates') },
+    { href: '/features', label: 'Features', icon: 'check', match: (p) => p.startsWith('/features') }
   ];
 };
 
@@ -65,52 +75,82 @@ function renderShell(activePath = '/') {
   // Desktop Sidebar
   const sidebar = document.getElementById('sidebar');
   if (sidebar) {
+    const collapsed = Boolean(st.settings.sidebarCollapsed);
+    const user = authStore.currentUser();
+    const sidebarLinks = (items) => items.map((item) => `
+            <a href="${item.href}" class="sidebar-link ${item.match(activePath) ? 'active' : ''}" ${item.match(activePath) ? 'aria-current="page"' : ''} title="${item.label}" data-nav>
+              ${icon(item.icon, 20)}
+              <span>${item.label}</span>
+              ${item.href === '/library' && st.bookmarks.length ? `<span class="nav-badge">${st.bookmarks.length}</span>` : ''}
+            </a>
+          `).join('');
+
     sidebar.innerHTML = `
       <div class="sidebar-brand">
-        <a href="/" class="brand-logo-link" data-nav>
+        <a href="/" class="brand-logo-link" data-nav aria-label="LibraVault Home">
           <span class="brand-mark">L</span>
-          <span class="brand-wordmark">LIBRAVAULT</span>
+          <span class="brand-text">
+            <span class="brand-wordmark">LIBRAVAULT</span>
+            <span class="brand-version">v${APP_VERSION}</span>
+          </span>
         </a>
-        <button type="button" class="sidebar-collapse-btn" id="sidebar-collapse-btn" title="Collapse or expand navigation" aria-label="Toggle sidebar">
-          ${icon('menu', 19)}
+        <button type="button" class="sidebar-collapse-btn" id="sidebar-collapse-btn" title="${collapsed ? 'Expand sidebar' : 'Collapse sidebar'}" aria-label="${collapsed ? 'Expand sidebar' : 'Collapse sidebar'}" aria-expanded="${!collapsed}">
+          ${icon(collapsed ? 'panelLeftOpen' : 'panelLeftClose', 20)}
         </button>
       </div>
 
       <div class="sidebar-section">
         <div class="sidebar-section-label">Open Archives</div>
         <nav class="sidebar-nav-list" aria-label="Browse archives">
-          ${PRIMARY_NAV.map((item) => `
-            <a href="${item.href}" class="sidebar-link ${item.match(activePath) ? 'active' : ''}" ${item.match(activePath) ? 'aria-current="page"' : ''} data-nav>
-              ${icon(item.icon, 20)}
-              <span>${item.label}</span>
-            </a>
-          `).join('')}
+          ${sidebarLinks(PRIMARY_NAV)}
         </nav>
       </div>
 
       <div class="sidebar-section">
         <div class="sidebar-section-label">Personal Vault</div>
         <nav class="sidebar-nav-list" aria-label="Personal vault">
-          ${secondaryNav().map((item) => `
-            <a href="${item.href}" class="sidebar-link ${item.match(activePath) ? 'active' : ''}" ${item.match(activePath) ? 'aria-current="page"' : ''} data-nav>
-              ${icon(item.icon, 20)}
-              <span>${item.label}</span>
-              ${item.href === '/library' && st.bookmarks.length ? `<span class="nav-badge">${st.bookmarks.length}</span>` : ''}
-            </a>
-          `).join('')}
+          ${sidebarLinks(personalNav())}
         </nav>
       </div>
 
-      <div class="sidebar-footer-card">
-        <div class="eyebrow">Direct Browser Stream</div>
-        <p>100% open Internet Archive media. Zero tracking, zero server proxy, instant local backup.</p>
+      <div class="sidebar-section sidebar-section-app">
+        <div class="sidebar-section-label">App</div>
+        <nav class="sidebar-nav-list" aria-label="App">
+          ${sidebarLinks(appNav())}
+        </nav>
+      </div>
+
+      <div class="sidebar-user-wrap">
+        <div class="sidebar-user-card">
+          <a href="${user ? '/dashboard' : '/login'}" class="sidebar-user-identity" data-nav title="${user ? 'My Dashboard' : 'Log In'}">
+            <span class="sidebar-user-avatar" aria-hidden="true">${user ? escapeHtml(getInitials(user.name)) : 'G'}</span>
+            <span class="sidebar-user-meta">
+              <span class="sidebar-user-name">${user ? escapeHtml(user.name) : 'Guest'}</span>
+              <span class="sidebar-user-sub">${user ? escapeHtml(user.role === 'admin' ? `Admin · ${user.email}` : user.email) : 'Browsing as guest'}</span>
+            </span>
+          </a>
+          ${user
+            ? `<button type="button" class="sidebar-user-action" id="sidebar-logout-btn" title="Log Out" aria-label="Log Out">
+                 ${icon('logout', 18)}
+                 <span>Log Out</span>
+               </button>`
+            : `<a href="/login" class="sidebar-user-action ${activePath.startsWith('/login') || activePath.startsWith('/signup') ? 'active' : ''}" data-nav title="Log In" aria-label="Log In">
+                 ${icon('login', 18)}
+                 <span>Log In</span>
+               </a>`}
+        </div>
       </div>
     `;
 
     sidebar.querySelector('#sidebar-collapse-btn')?.addEventListener('click', () => {
-      const collapsed = !libraryStore.getState().settings.sidebarCollapsed;
-      libraryStore.updateSettings({ sidebarCollapsed: collapsed });
-      shell.classList.toggle('sidebar-collapsed', collapsed);
+      const next = !libraryStore.getState().settings.sidebarCollapsed;
+      libraryStore.updateSettings({ sidebarCollapsed: next });
+      shell.classList.toggle('sidebar-collapsed', next);
+    });
+
+    sidebar.querySelector('#sidebar-logout-btn')?.addEventListener('click', () => {
+      authStore.logout();
+      router.navigate('/');
     });
   }
 
@@ -132,6 +172,7 @@ function renderTopbar() {
   const resolvedTheme = document.documentElement.getAttribute('data-theme') || 'dark';
 
   topbar.innerHTML = `
+    <button type="button" class="icon-btn topbar-hamburger" id="mobile-drawer-btn" data-mobile-drawer-open aria-label="Open navigation menu" aria-controls="mobile-drawer" aria-expanded="false">${icon('menu', 20)}</button>
     <a href="/" class="topbar-mobile-brand" data-nav aria-label="LibraVault Home">
       <span class="brand-mark">L</span>
       <span class="brand-wordmark">LIBRAVAULT</span>
@@ -149,12 +190,13 @@ function renderTopbar() {
     </form>
 
     <div class="topbar-actions">
-      <a href="${authStore.currentUser() ? '/dashboard' : '/login'}" class="icon-btn" title="${authStore.currentUser() ? 'My Dashboard' : 'Log In (local account)'}" aria-label="${authStore.currentUser() ? 'My Dashboard' : 'Log In'}" data-nav>${icon('users', 19)}</a>
       <a href="/library" class="icon-btn" title="My Library" aria-label="My Library" data-nav>${icon('bookmark', 19)}</a>
       <a href="/tools" class="icon-btn" title="Studio Tools & Reading Goal" aria-label="Studio Tools" data-nav>${icon('tools', 19)}</a>
+      <span id="device-preview-slot"></span>
       <button type="button" class="icon-btn" id="theme-toggle-btn" title="Switch Dark / Light Theme" aria-label="Toggle dark and light theme">
         ${icon(resolvedTheme === 'dark' ? 'sun' : 'moon', 19)}
       </button>
+      <span id="user-menu-slot"></span>
     </div>
   `;
 
@@ -169,6 +211,13 @@ function renderTopbar() {
     const nowTheme = document.documentElement.getAttribute('data-theme') || 'dark';
     topbar.querySelector('#theme-toggle-btn').innerHTML = icon(nowTheme === 'dark' ? 'sun' : 'moon', 19);
   });
+
+  // Device button (desktop-only, hidden <900px) + user dropdown, mounted
+  // into their topbar slots on every render so auth changes stay in sync.
+  mountDevicePreview(topbar.querySelector('#device-preview-slot'));
+  mountUserMenu(topbar.querySelector('#user-menu-slot'), {
+    navigate: (path) => router.navigate(path)
+  });
 }
 
 // Register all clean SEO routes
@@ -177,6 +226,7 @@ router.add('/books', (ctx) => renderHubPage({ ...ctx, hubKey: 'books' }));
 router.add('/audio', (ctx) => renderHubPage({ ...ctx, hubKey: 'audio' }));
 router.add('/video', (ctx) => renderHubPage({ ...ctx, hubKey: 'video' }));
 router.add('/images', (ctx) => renderHubPage({ ...ctx, hubKey: 'images' }));
+router.add('/software', (ctx) => renderHubPage({ ...ctx, hubKey: 'software' }));
 router.add('/search', (ctx) => renderSearchPage(ctx));
 router.add('/item/:id', (ctx) => renderItemDetailsPage(ctx));
 router.add('/book/:id', (ctx) => renderItemDetailsPage(ctx));
@@ -238,6 +288,7 @@ router.start((pathname) => {
 });
 
 initDevicePreview();
+initMobileDrawer({ navigate: (path) => router.navigate(path) });
 
 // PWA: register service worker (app shell only)
 if ('serviceWorker' in navigator) {

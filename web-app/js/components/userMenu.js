@@ -1,0 +1,170 @@
+/**
+ * Topbar user menu — the login/user icon opens a dropdown (never direct
+ * navigation) holding the account + extra tools: Dashboard (or Log In /
+ * Sign Up when logged out), Saved / My Library, Studio Tools, Settings,
+ * Version & Updates, Features, and Log Out when logged in.
+ *
+ * Mounted by renderTopbar() into #user-menu-slot on every topbar render
+ * (auth changes re-render the topbar, so the menu always reflects
+ * authStore.currentUser()). Links carry data-nav for the router's global
+ * interception; Log Out uses authStore and the navigate callback passed in.
+ */
+import { authStore } from '../store/authStore.js?v=20261218e';
+import { icon, escapeHtml } from '../utils/format.js?v=20261218e';
+import { APP_VERSION } from '../data/updates.js?v=20261218e';
+
+// Logout glyph in the same stroke style as utils/format.js icon()
+// (no logout glyph exists there, and that file is outside this ownership).
+const LOGOUT_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
+
+// The topbar re-renders replace the slot; keep a pointer to the live
+// instance so the once-installed document listeners never act on a
+// detached menu.
+let current = null;
+let listenersInstalled = false;
+
+function closeMenu({ refocus = false } = {}) {
+  if (!current || current.menu.hidden) return;
+  current.menu.hidden = true;
+  current.toggle.setAttribute('aria-expanded', 'false');
+  if (refocus) current.toggle.focus();
+}
+
+function installGlobalListeners() {
+  if (listenersInstalled) return;
+  listenersInstalled = true;
+  document.addEventListener('click', (e) => {
+    if (current && !current.wrap.contains(e.target)) closeMenu();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && current && !current.menu.hidden) {
+      closeMenu({ refocus: true });
+    }
+  });
+}
+
+function ensureStyles() {
+  if (document.getElementById('user-menu-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'user-menu-styles';
+  style.textContent = `
+    #user-menu-slot{display:contents}
+    .user-menu-wrap{position:relative;display:inline-flex;flex-shrink:0}
+    .user-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:60;width:min(284px,calc(100vw - 24px));max-height:calc(100dvh - 96px);overflow:auto;background:var(--bg-glass-strong);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--card-border);border-radius:18px;padding:8px;box-shadow:var(--card-shadow);color:var(--text-primary)}
+    .user-menu[hidden]{display:none}
+    .user-menu-head{padding:10px 12px 12px;border-bottom:1px solid var(--divider-subtle);margin-bottom:6px}
+    .user-menu-name{font-weight:700;font-size:0.95rem;line-height:1.3;overflow-wrap:anywhere}
+    .user-menu-sub{color:var(--text-muted);font-size:0.8rem;line-height:1.4;overflow-wrap:anywhere}
+    .user-menu-badge{display:inline-block;margin-top:6px;padding:2px 9px;border-radius:999px;background:var(--brand-gold-soft);border:1px solid var(--brand-gold-border);color:var(--brand-gold);font-size:0.68rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase}
+    .user-menu-item{display:flex;align-items:center;gap:11px;width:100%;min-height:44px;padding:9px 12px;border:0;border-radius:11px;background:none;color:var(--text-primary);font-size:0.9rem;font-weight:600;text-align:left;cursor:pointer;text-decoration:none}
+    .user-menu-item svg{flex-shrink:0;color:var(--text-secondary)}
+    .user-menu-item:hover,.user-menu-item:focus-visible{background:var(--pill-bg-hover);outline:none}
+    .user-menu-item:hover svg,.user-menu-item:focus-visible svg{color:var(--brand-gold)}
+    .user-menu-item .user-menu-meta{margin-left:auto;color:var(--text-muted);font-size:0.76rem;font-weight:600;font-variant-numeric:tabular-nums}
+    .user-menu-sep{height:1px;background:var(--divider-subtle);margin:6px 4px}
+    .user-menu-item.is-danger{color:var(--brand-crimson)}
+    .user-menu-item.is-danger svg{color:var(--brand-crimson)}
+    .user-menu-item.is-danger:hover svg,.user-menu-item.is-danger:focus-visible svg{color:var(--brand-crimson)}`;
+  document.head.appendChild(style);
+}
+
+const item = (href, iconName, label, meta = '') => `
+  <a href="${href}" class="user-menu-item" role="menuitem" data-nav>
+    ${icon(iconName, 18)}<span>${label}</span>${meta ? `<span class="user-menu-meta">${meta}</span>` : ''}
+  </a>`;
+
+/**
+ * Mount the user icon + dropdown into a topbar slot element.
+ * @param {Element} slot host element inside the topbar icon row
+ * @param {{ navigate?: (path: string) => void }} [opts]
+ */
+export function mountUserMenu(slot, { navigate } = {}) {
+  if (!slot) return;
+  ensureStyles();
+  installGlobalListeners();
+
+  const user = authStore.currentUser();
+  const wrap = document.createElement('div');
+  wrap.className = 'user-menu-wrap';
+  wrap.innerHTML = `
+    <button type="button" class="icon-btn" id="user-menu-toggle"
+      title="${user ? escapeHtml(user.name) : 'Account'}"
+      aria-label="${user ? `Account menu for ${escapeHtml(user.name)}` : 'Account menu'}"
+      aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu">
+      ${icon('users', 19)}
+    </button>
+    <div class="user-menu" id="user-menu" role="menu"
+      aria-label="${user ? 'Account and tools' : 'Account and tools — not logged in'}" hidden>
+      ${user ? `
+        <div class="user-menu-head">
+          <div class="user-menu-name">${escapeHtml(user.name)}</div>
+          <div class="user-menu-sub">${escapeHtml(user.email)}</div>
+          ${user.role === 'admin' ? '<span class="user-menu-badge">Admin</span>' : ''}
+        </div>
+        ${item('/dashboard', 'users', 'Dashboard')}
+        ${user.role === 'admin' ? item('/admin', 'lock', 'Admin Dashboard') : ''}
+      ` : `
+        <div class="user-menu-head">
+          <div class="user-menu-name">Welcome to LibraVault</div>
+          <div class="user-menu-sub">Local account — stored only in this browser.</div>
+        </div>
+        ${item('/login', 'lock', 'Log In')}
+        ${item('/signup', 'users', 'Sign Up')}
+      `}
+      ${item('/library', 'bookmark', 'Saved / My Library')}
+      ${item('/tools', 'tools', 'Studio Tools')}
+      ${item('/settings', 'settings', 'Settings')}
+      ${item('/updates', 'clock', 'Version & Updates', `v${APP_VERSION}`)}
+      ${item('/features', 'check', 'Features')}
+      ${user ? `
+        <div class="user-menu-sep" role="separator"></div>
+        <button type="button" class="user-menu-item is-danger" role="menuitem" id="user-menu-logout">
+          ${LOGOUT_ICON}<span>Log Out</span>
+        </button>` : ''}
+    </div>`;
+  slot.replaceChildren(wrap);
+
+  const toggle = wrap.querySelector('#user-menu-toggle');
+  const menu = wrap.querySelector('#user-menu');
+  current = { wrap, toggle, menu };
+
+  const setOpen = (open) => {
+    menu.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+  };
+
+  toggle.addEventListener('click', () => setOpen(menu.hidden));
+  toggle.addEventListener('keydown', (e) => {
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && menu.hidden) {
+      e.preventDefault();
+      setOpen(true);
+      const items = menu.querySelectorAll('.user-menu-item');
+      (e.key === 'ArrowDown' ? items[0] : items[items.length - 1])?.focus();
+    }
+  });
+
+  menu.addEventListener('keydown', (e) => {
+    const items = [...menu.querySelectorAll('.user-menu-item')];
+    const idx = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const next = e.key === 'ArrowDown'
+        ? items[(idx + 1) % items.length]
+        : items[(idx - 1 + items.length) % items.length];
+      next?.focus();
+    } else if (e.key === 'Home') { e.preventDefault(); items[0]?.focus(); }
+    else if (e.key === 'End') { e.preventDefault(); items[items.length - 1]?.focus(); }
+    else if (e.key === 'Tab') closeMenu();
+  });
+
+  // Navigating via a menu link closes the dropdown (router handles data-nav).
+  menu.addEventListener('click', (e) => {
+    if (e.target.closest('a[data-nav]')) closeMenu();
+  });
+
+  wrap.querySelector('#user-menu-logout')?.addEventListener('click', () => {
+    closeMenu();
+    authStore.logout(); // app re-renders shell + topbar via authStore.subscribe
+    if (navigate) navigate('/');
+  });
+}

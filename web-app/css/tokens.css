@@ -45,6 +45,7 @@
   --accent-audio: #1DA684;
   --accent-video: #E04F5F;
   --accent-images: #8B6CE8;
+  --accent-software: #2FA8C9;
 
   /* Hairlines & Overlays */
   --divider-subtle: rgba(255, 255, 255, 0.08);
@@ -97,6 +98,7 @@
   --accent-audio: #0F7C60;
   --accent-video: #C73647;
   --accent-images: #6B4BC4;
+  --accent-software: #157A9E;
 
   /* Hairlines & Overlays */
   --divider-subtle: rgba(26, 21, 16, 0.09);

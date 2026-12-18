@@ -1,28 +1,76 @@
 /**
  * Login / Signup pages (/login, /signup) — LOCAL accounts only.
  * There is no backend: accounts live in this browser's localStorage.
- * The UI says so plainly; never present this as server security.
+ * Studio split layout: brand/visual panel + form panel.
+ * Social buttons are UI only (coming-soon toast) — never fake auth.
  */
-import { authStore } from '../store/authStore.js?v=20261218d';
-import { icon } from '../utils/format.js?v=20261218d';
-import { updatePageSeo } from '../utils/seo.js?v=20261218d';
-import { showToast } from '../components/ui.js?v=20261218d';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261218d';
+import { authStore } from '../store/authStore.js?v=20261218e';
+import { icon } from '../utils/format.js?v=20261218e';
+import { updatePageSeo } from '../utils/seo.js?v=20261218e';
+import { showToast } from '../components/ui.js?v=20261218e';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261218e';
 
-const LOCAL_NOTE = `
-  <div class="acct-note" role="note">
-    <b>Local account — this browser only.</b>
-    LibraVault has no account server, so your account is stored only in
-    this browser (localStorage). It will not sync to other devices, there
-    is no email verification or password recovery, and clearing browser
-    data deletes it. Your password is stored salted &amp; hashed
-    (SHA-256), never in plain text — still, <b>do not reuse an important
-    password here</b>.
-  </div>`;
+const REMEMBER_KEY = 'libravault_remember_email_v1';
+
+/* Small inline glyphs not in the shared icon set. */
+const glyph = (paths, size = 18) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+const GLYPH = {
+  user: glyph('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
+  mail: glyph('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'),
+  eye: glyph('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>'),
+  eyeOff: glyph('<path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 8 10 8a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>'),
+  arrow: glyph('<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>', 18)
+};
+
+const SOCIAL = [
+  {
+    name: 'Google',
+    svg: `<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.66-.22-2.45H12v4.64h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.09 3.57-5.16 3.57-8.81z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.92l-3.87-3c-1.07.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.29v3.1A11.99 11.99 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.27A7.2 7.2 0 0 1 4.89 12c0-.79.14-1.56.38-2.27V6.63H1.29a12 12 0 0 0 0 10.74l3.98-3.1z"/><path fill="#EA4335" d="M12 4.77c1.76 0 3.35.61 4.6 1.8l3.42-3.42A11.98 11.98 0 0 0 12 0 11.99 11.99 0 0 0 1.29 6.63l3.98 3.1C6.22 6.88 8.87 4.77 12 4.77z"/></svg>`
+  },
+  {
+    name: 'Facebook',
+    svg: `<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" opacity=".16" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/><path fill="#1877F2" d="M13.5 21.9v-7.4h2.48l.37-2.88H13.5V9.78c0-.83.23-1.4 1.43-1.4h1.53V5.8c-.27-.04-1.18-.12-2.24-.12-2.21 0-3.73 1.35-3.73 3.83v2.11H8v2.88h2.49v7.4a10 10 0 0 0 3.01 0z"/></svg>`
+  },
+  {
+    name: 'GitHub',
+    svg: `<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55v-2.15c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.75 2.69 1.25 3.34.95.1-.74.4-1.25.72-1.53-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 1.27.41.36 1.08 0 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>`
+  }
+];
 
 function safeNext(query) {
   const next = query?.get?.('next') || '';
   return next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
+}
+
+function visualPanel(isSignup) {
+  const tiles = [
+    ['books', 'Books', 'var(--accent-books)'],
+    ['audio', 'Audiobooks', 'var(--accent-audio)'],
+    ['video', 'Cinema', 'var(--accent-video)'],
+    ['images', 'Visuals', 'var(--accent-images)']
+  ].map(([ic, label, accent], i) => `
+        <div class="auth-tile" style="--tile-accent:${accent};--d:${0.25 + i * 0.09}s">
+          <span class="auth-tile-ic">${icon(ic, 20)}</span><span>${label}</span>
+        </div>`).join('');
+  const feats = [
+    'Bookmarks, watch later & history in one place',
+    'Pick up every book, film and audiobook where you left off',
+    'A reading goal that keeps your streak alive'
+  ].map((t, i) => `
+        <li style="--d:${0.55 + i * 0.09}s"><span class="auth-feat-ic">${icon('check', 13)}</span>${t}</li>`).join('');
+  return `
+    <aside class="auth-visual" aria-hidden="true">
+      <div class="auth-visual-glow"></div>
+      <div class="auth-visual-grid"></div>
+      <div class="auth-visual-inner">
+        <div class="auth-brand"><span class="auth-brand-mark">L</span><span class="auth-brand-name">Libra<em>Vault</em></span></div>
+        <h2 class="auth-visual-title">${isSignup ? 'Your library,<br/><em>beautifully kept.</em>' : 'Welcome back to<br/><em>your vault.</em>'}</h2>
+        <p class="auth-visual-sub">Open books, audiobooks, cinema and visual archives — gathered into one quiet, personal shelf.</p>
+        <div class="auth-tiles">${tiles}</div>
+        <ul class="auth-feats">${feats}</ul>
+      </div>
+    </aside>`;
 }
 
 function renderAuthPage({ root, navigate, query }, mode) {
@@ -37,70 +85,168 @@ function renderAuthPage({ root, navigate, query }, mode) {
   });
 
   const firstAccount = isSignup && !authStore.hasAnyUser();
+  let remembered = '';
+  try { remembered = localStorage.getItem(REMEMBER_KEY) || ''; } catch {}
 
   root.innerHTML = `
   <style>${ACCOUNT_CSS}</style>
-  <div class="acct-wrap">
-    <div class="acct-hero">
-      <div class="eyebrow">${icon('lock', 14)} Local Account</div>
-      <h1>${isSignup ? 'Create your account' : 'Welcome back'}</h1>
-      <p>${isSignup
-        ? 'One local account for your dashboard — bookmarks, watch later, history and reading goal, all in one place.'
-        : 'Log in to your local LibraVault account on this browser.'}</p>
-      ${LOCAL_NOTE}
-      ${firstAccount ? `<div class="acct-note"><b>First account on this browser becomes the local admin</b> and can open the Admin Dashboard at <b>/admin</b>.</div>` : ''}
-    </div>
+  <div class="auth-shell">
+    ${visualPanel(isSignup)}
+    <section class="auth-panel">
+      <form class="auth-form" id="auth-form" novalidate>
+        <div class="auth-head" style="--d:.08s">
+          <span class="auth-eyebrow">${icon('lock', 13)} ${isSignup ? 'Create account' : 'Log in'}</span>
+          <h1>${isSignup ? 'Create your account' : 'Welcome back'}</h1>
+          <p>${isSignup
+            ? 'One account for your dashboard — bookmarks, watch later, history and your reading goal.'
+            : 'Log in to continue to your LibraVault dashboard.'}</p>
+        </div>
 
-    <form class="acct-card" id="auth-form" novalidate>
-      <div class="acct-error" id="auth-error" role="alert"></div>
-      ${isSignup ? `
-      <div class="acct-field">
-        <label for="auth-name">Your name</label>
-        <input id="auth-name" name="name" type="text" autocomplete="name" placeholder="e.g. Jahanur Miah" required />
-      </div>` : ''}
-      <div class="acct-field">
-        <label for="auth-email">Email</label>
-        <input id="auth-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
-      </div>
-      <div class="acct-field">
-        <label for="auth-password">Password</label>
-        <input id="auth-password" name="password" type="password"
-          autocomplete="${isSignup ? 'new-password' : 'current-password'}"
-          placeholder="${isSignup ? 'At least 6 characters' : 'Your local password'}" required />
-      </div>
-      <button class="acct-submit" id="auth-submit" type="submit">
-        ${isSignup ? 'Create local account' : 'Log in'}
-      </button>
-      <p class="acct-switch">
-        ${isSignup
-          ? `Already have a local account? <a href="/login?next=${encodeURIComponent(next)}" data-nav>Log in</a>`
-          : `New here? <a href="/signup?next=${encodeURIComponent(next)}" data-nav>Create a local account</a>`}
-      </p>
-    </form>
+        <div class="auth-social" style="--d:.16s">
+          ${SOCIAL.map((s) => `
+          <button type="button" class="auth-social-btn" data-social="${s.name}" aria-label="Continue with ${s.name} (coming soon)">
+            ${s.svg}<span>${s.name}</span>
+          </button>`).join('')}
+        </div>
+
+        <div class="auth-divider" style="--d:.22s" aria-hidden="true"><span>or continue with email</span></div>
+
+        <div class="auth-error" id="auth-error" role="alert"></div>
+
+        ${isSignup ? `
+        <div class="auth-field" style="--d:.28s">
+          <label for="auth-name">Your name</label>
+          <div class="auth-input">
+            <span class="auth-input-ic">${GLYPH.user}</span>
+            <input id="auth-name" name="name" type="text" autocomplete="name" placeholder="e.g. Jahanur Miah" required />
+          </div>
+        </div>` : ''}
+
+        <div class="auth-field" style="--d:.34s">
+          <label for="auth-email">Email</label>
+          <div class="auth-input">
+            <span class="auth-input-ic">${GLYPH.mail}</span>
+            <input id="auth-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+          </div>
+        </div>
+
+        <div class="auth-field" style="--d:.4s">
+          <label for="auth-password">Password</label>
+          <div class="auth-input">
+            <span class="auth-input-ic">${icon('lock', 18)}</span>
+            <input id="auth-password" name="password" type="password"
+              autocomplete="${isSignup ? 'new-password' : 'current-password'}"
+              placeholder="${isSignup ? 'At least 6 characters' : 'Your password'}" required />
+            <button type="button" class="auth-eye" id="auth-eye" aria-label="Show password" aria-pressed="false">${GLYPH.eye}</button>
+          </div>
+          ${isSignup ? `<div class="auth-strength" id="auth-strength" data-score="0" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          <p class="auth-hint" id="auth-strength-label">Use 6+ characters — a mix of letters and numbers is stronger.</p>` : ''}
+        </div>
+
+        <div class="auth-row" style="--d:.46s">
+          <label class="auth-check">
+            <input type="checkbox" id="auth-remember" ${remembered || !isSignup ? 'checked' : ''} />
+            <span class="auth-check-box">${icon('check', 12)}</span>
+            <span>Remember me</span>
+          </label>
+          ${isSignup ? '' : '<button type="button" class="auth-forgot" id="auth-forgot">Forgot password?</button>'}
+        </div>
+
+        <button class="auth-submit" id="auth-submit" type="submit" style="--d:.52s">
+          <span class="auth-submit-label">${isSignup ? 'Create account' : 'Log in'}</span>
+          <span class="auth-submit-arrow">${GLYPH.arrow}</span>
+        </button>
+
+        <p class="auth-local-note">Local account — stored only in this browser.${firstAccount ? ' First account becomes the local admin (<b>/admin</b>).' : ''}</p>
+
+        <p class="auth-switch">
+          ${isSignup
+            ? `Already have an account? <a href="/login?next=${encodeURIComponent(next)}" data-nav>Log in</a>`
+            : `New here? <a href="/signup?next=${encodeURIComponent(next)}" data-nav>Create an account</a>`}
+        </p>
+      </form>
+    </section>
   </div>`;
 
   const form = root.querySelector('#auth-form');
   const errorBox = root.querySelector('#auth-error');
   const submit = root.querySelector('#auth-submit');
+  const submitLabel = submit.querySelector('.auth-submit-label');
+  const emailInput = root.querySelector('#auth-email');
+  const passwordInput = root.querySelector('#auth-password');
+  const rememberBox = root.querySelector('#auth-remember');
+
+  if (remembered && !isSignup) emailInput.value = remembered;
+
+  root.querySelectorAll('[data-social]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      showToast(`${btn.dataset.social} sign-in is coming soon — use your local account for now.`);
+    });
+  });
+
+  root.querySelector('#auth-forgot')?.addEventListener('click', () => {
+    showToast('Password recovery is not available for local accounts.');
+  });
+
+  const eyeBtn = root.querySelector('#auth-eye');
+  eyeBtn.addEventListener('click', () => {
+    const show = passwordInput.type === 'password';
+    passwordInput.type = show ? 'text' : 'password';
+    eyeBtn.innerHTML = show ? GLYPH.eyeOff : GLYPH.eye;
+    eyeBtn.setAttribute('aria-pressed', String(show));
+    eyeBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    passwordInput.focus({ preventScroll: true });
+  });
+
+  if (isSignup) {
+    const bars = root.querySelectorAll('#auth-strength span');
+    const label = root.querySelector('#auth-strength-label');
+    const labels = [
+      'Use 6+ characters — a mix of letters and numbers is stronger.',
+      'Weak — add more characters.',
+      'Fair — add numbers or symbols.',
+      'Good password.',
+      'Strong password.'
+    ];
+    passwordInput.addEventListener('input', () => {
+      const v = passwordInput.value;
+      let score = 0;
+      if (v.length >= 6) score++;
+      if (v.length >= 10) score++;
+      if (/[a-zA-Z]/.test(v) && /\d/.test(v)) score++;
+      if (/[^a-zA-Z0-9]/.test(v) && v.length >= 8) score++;
+      bars.forEach((b, i) => b.classList.toggle('on', i < score));
+      root.querySelector('#auth-strength').dataset.score = String(score);
+      label.textContent = v ? labels[score] : labels[0];
+    });
+  }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     errorBox.classList.remove('show');
     submit.disabled = true;
-    submit.textContent = isSignup ? 'Creating…' : 'Logging in…';
+    submit.classList.add('is-loading');
+    submitLabel.textContent = isSignup ? 'Creating…' : 'Logging in…';
     try {
-      const email = root.querySelector('#auth-email').value;
-      const password = root.querySelector('#auth-password').value;
+      const email = emailInput.value;
+      const password = passwordInput.value;
       const user = isSignup
         ? await authStore.signup({ name: root.querySelector('#auth-name').value, email, password })
         : await authStore.login({ email, password });
+      try {
+        if (rememberBox.checked) localStorage.setItem(REMEMBER_KEY, String(email).trim().toLowerCase());
+        else localStorage.removeItem(REMEMBER_KEY);
+      } catch {}
       showToast(`Welcome${isSignup ? '' : ' back'}, ${user.name}`);
       navigate(next, { replace: true });
     } catch (err) {
       errorBox.textContent = err?.message || 'Something went wrong. Please try again.';
+      errorBox.classList.remove('show');
+      void errorBox.offsetWidth; /* restart shake */
       errorBox.classList.add('show');
       submit.disabled = false;
-      submit.textContent = isSignup ? 'Create local account' : 'Log in';
+      submit.classList.remove('is-loading');
+      submitLabel.textContent = isSignup ? 'Create account' : 'Log in';
     }
   });
 }

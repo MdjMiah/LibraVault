@@ -11,9 +11,23 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.5.0';
+export const APP_VERSION = '1.6.0';
 
 export const UPDATES = [
+  {
+    version: '1.6.0',
+    date: '2026-12-18',
+    time: 'Night IST',
+    title: 'Studio UI: drawer, Software & user menu',
+    summary: 'A professional shell everywhere — sticky sidebar with user card, mobile drawer, Software archive, and a studio login.',
+    items: [
+      { tag: 'New', text: 'Software archive added to Open Archives, with its own hub page.' },
+      { tag: 'New', text: 'Mobile side drawer with full navigation; mobile topbar keeps only user + theme icons with centered search.' },
+      { tag: 'Improved', text: 'Sidebar: sticky header, version under the logo, panel toggle at the edge, user card with Log Out at the bottom.' },
+      { tag: 'Improved', text: 'Topbar: Device preview sits in the icon row; user icon opens a full account dropdown.' },
+      { tag: 'Improved', text: 'Login / Sign Up redesigned as a studio split layout; footer completed professionally.' }
+    ]
+  },
   {
     version: '1.5.0',
     date: '2026-12-18',

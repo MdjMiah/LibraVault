@@ -10,7 +10,8 @@ import {
   mediaTypeMeta,
   buildCitations,
   icon
-} from '../utils/format.js?v=20261218d';
+} from '../utils/format.js?v=20261218e';
+import { APP_VERSION } from '../data/updates.js?v=20261218e';
 
 export function showToast(message) {
   const root = document.getElementById('toast-root');
@@ -45,6 +46,7 @@ export function getItemRoute(item) {
   if (mt === 'movies' || mt === 'video') return `/watch/${id}`;
   if (mt === 'audio' || mt === 'etree') return `/audio/${id}`;
   if (mt === 'image') return `/image/${id}`;
+  if (mt === 'software') return `/item/${id}`;
   return `/book/${id}`;
 }
 
@@ -202,67 +204,88 @@ export async function shareItem({ title, url }) {
 export function renderGlobalFooter() {
   const footer = document.getElementById('site-footer');
   if (!footer) return;
+  const year = new Date().getFullYear();
   footer.innerHTML = `
     <div class="footer-inner">
       <div class="footer-grid">
-        <div>
-          <a href="/" class="brand-logo-link" data-nav>
-            <span class="brand-mark">L</span>
-            <span class="brand-wordmark">LIBRAVAULT</span>
+        <div class="footer-brand-col">
+          <a href="/" class="footer-brand-link" data-nav aria-label="LibraVault — home">
+            <span class="brand-mark" aria-hidden="true">L</span>
+            <span class="footer-brand-text">
+              <span class="footer-brand-name">LIBRAVAULT</span>
+              <span class="footer-brand-tagline">Open Knowledge Atelier</span>
+            </span>
+            <span class="footer-version-pill" title="Current version">v${APP_VERSION}</span>
           </a>
           <p class="footer-brand-desc">
-            Open Public Archives • 100% Browser Direct • Zero Tracking. Stream books, classic audiobooks,
-            cinema films, and high-resolution historical collections straight from the Internet Archive.
+            Books, audiobooks, cinema, images and software streamed straight from the
+            Internet Archive — 100% browser-direct, local-first, zero tracking.
           </p>
-          <div class="footer-badges">
-            <span class="footer-badge">DIRECT ARCHIVE.ORG</span>
-            <span class="footer-badge">LOCAL-FIRST PRIVACY</span>
+          <div class="footer-badges" aria-label="LibraVault principles">
+            <span class="footer-badge">${icon('external', 12)} DIRECT ARCHIVE.ORG</span>
+            <span class="footer-badge">${icon('lock', 12)} LOCAL-FIRST PRIVACY</span>
+            <span class="footer-badge">${icon('check', 12)} ZERO TRACKING</span>
+          </div>
+          <div class="footer-socials" aria-label="LibraVault shortcuts">
+            <a class="footer-social-btn" href="https://archive.org" target="_blank" rel="noopener noreferrer" title="Internet Archive" aria-label="Internet Archive (opens in a new tab)">${icon('explore', 18)}</a>
+            <a class="footer-social-btn" href="/search" data-nav title="Search the archive" aria-label="Search the archive">${icon('search', 18)}</a>
+            <a class="footer-social-btn" href="/library" data-nav title="My Library" aria-label="My Library">${icon('bookmark', 18)}</a>
+            <button type="button" class="footer-social-btn" id="footer-share-btn" title="Share LibraVault" aria-label="Share LibraVault">${icon('share', 18)}</button>
           </div>
         </div>
 
-        <div class="footer-col">
-          <h4>Browse Archives</h4>
+        <nav class="footer-col" aria-label="Browse">
+          <h4>Browse</h4>
           <ul class="footer-links">
+            <li><a href="/" data-nav>Explore</a></li>
             <li><a href="/books" data-nav>Books &amp; Texts</a></li>
             <li><a href="/audio" data-nav>Audiobooks &amp; Audio</a></li>
             <li><a href="/video" data-nav>Cinema &amp; Video</a></li>
             <li><a href="/images" data-nav>High-Res Images</a></li>
-            <li><a href="/search" data-nav>Advanced Search</a></li>
+            <li><a href="/software" data-nav>Software</a></li>
           </ul>
-        </div>
+        </nav>
 
-        <div class="footer-col">
+        <nav class="footer-col" aria-label="Library and tools">
           <h4>Library &amp; Tools</h4>
           <ul class="footer-links">
-            <li><a href="/library" data-nav>My Bookmarks</a></li>
+            <li><a href="/library" data-nav>My Library</a></li>
             <li><a href="/library?tab=watchlater" data-nav>Watch Later</a></li>
-            <li><a href="/tools" data-nav>Daily Reading Goal</a></li>
-            <li><a href="/tools" data-nav>Export / Import JSON Backup</a></li>
+            <li><a href="/tools" data-nav>Studio Tools &amp; Backup</a></li>
             <li><a href="/settings" data-nav>Appearance &amp; Settings</a></li>
-            <li><a href="/updates" data-nav>Version &amp; Updates</a></li>
-            <li><a href="/features" data-nav>Features &amp; Coming Soon</a></li>
-            <li><a href="/dashboard" data-nav>My Dashboard (Local Account)</a></li>
-            <li><a href="/login" data-nav>Log In / Sign Up</a></li>
+            <li><a href="/search" data-nav>Advanced Search</a></li>
           </ul>
-        </div>
+        </nav>
 
-        <div class="footer-col">
-          <h4>Archive &amp; Info</h4>
+        <nav class="footer-col" aria-label="App">
+          <h4>App</h4>
           <ul class="footer-links">
-            <li><a href="https://archive.org" target="_blank" rel="noopener noreferrer">Powered by Internet Archive ${icon('external', 13)}</a></li>
-            <li><button type="button" data-footer-modal="public-domain">Public Domain Notice</button></li>
-            <li><button type="button" data-footer-modal="privacy">Privacy (Local-Only Data)</button></li>
+            <li><a href="/features" data-nav>Features</a></li>
+            <li><a href="/updates" data-nav>Version &amp; Updates</a></li>
+            <li><a href="/dashboard" data-nav>My Dashboard</a></li>
+            <li><a href="/login" data-nav>Log In / Sign Up</a></li>
             <li><button type="button" data-footer-modal="about">About LibraVault</button></li>
           </ul>
-        </div>
+        </nav>
       </div>
 
       <div class="footer-bottom">
-        <span>© ${new Date().getFullYear()} LibraVault — Open Knowledge Atelier. Media streams directly from <a href="https://archive.org" target="_blank" rel="noopener noreferrer">archive.org</a>.</span>
-        <span class="mono-tabular">0 SERVER PROXIES • 100% OPEN ARCHIVE</span>
+        <span class="footer-copyright">© ${year} LibraVault — Open Knowledge Atelier.</span>
+        <span class="footer-credit">Powered by <a href="https://archive.org" target="_blank" rel="noopener noreferrer">Internet Archive ${icon('external', 12)}</a></span>
+        <span class="footer-legal">
+          <button type="button" data-footer-modal="privacy">Privacy</button>
+          <span class="footer-legal-sep" aria-hidden="true">·</span>
+          <button type="button" data-footer-modal="terms">Terms of Use</button>
+          <span class="footer-legal-sep" aria-hidden="true">·</span>
+          <button type="button" data-footer-modal="public-domain">Public Domain</button>
+        </span>
       </div>
     </div>
   `;
+
+  footer.querySelector('#footer-share-btn')?.addEventListener('click', () => {
+    shareItem({ title: 'LibraVault — Open Knowledge Atelier', url: `${window.location.origin}/` });
+  });
 
   footer.querySelectorAll('[data-footer-modal]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -272,6 +295,14 @@ export function renderGlobalFooter() {
           <p style="color:var(--text-secondary);line-height:1.7">
             LibraVault stores your bookmarks, watch later queue, reading goals, and playback positions exclusively inside your browser's <strong>localStorage</strong>.
             No personal account, no tracking cookies, and no external analytics servers are used. You can export or delete all local data anytime from <strong>Tools &amp; Backup</strong>.
+          </p>
+        `);
+      } else if (kind === 'terms') {
+        openModal('Terms of Use', `
+          <p style="color:var(--text-secondary);line-height:1.7">
+            LibraVault is a browser-direct showcase for material hosted publicly on the <strong>Internet Archive (archive.org)</strong>.
+            Each work remains subject to its own licence and the Internet Archive's terms — please check the licence badge on a work's details page before redistributing it,
+            and use downloads responsibly and lawfully.
           </p>
         `);
       } else if (kind === 'public-domain') {
