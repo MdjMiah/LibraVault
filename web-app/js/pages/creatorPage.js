@@ -3,11 +3,11 @@
  * Gradient initials avatar, deterministic follower count, synced + Follow/Following toggle,
  * media-type filter chips, and live Archive.org works catalog.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261218z';
-import { libraryStore } from '../store/libraryStore.js?v=20261218z';
-import { escapeHtml, getInitials, deterministicFollowerCount } from '../utils/format.js?v=20261218z';
-import { updatePageSeo } from '../utils/seo.js?v=20261218z';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks, showToast } from '../components/ui.js?v=20261218z';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219a';
+import { libraryStore } from '../store/libraryStore.js?v=20261219a';
+import { escapeHtml, getInitials, deterministicFollowerCount } from '../utils/format.js?v=20261219a';
+import { updatePageSeo } from '../utils/seo.js?v=20261219a';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219a';
 
 const CREATOR_TABS = [
   { id: 'all', label: 'All Works' },

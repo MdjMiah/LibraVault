@@ -11,9 +11,19 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.8.3';
+export const APP_VERSION = '1.8.4';
 
 export const UPDATES = [
+  {
+    version: '1.8.4',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'Files section restored',
+    summary: 'Undid the curated-files change — the Files & Direct Downloads section is back as before.',
+    items: [
+      { tag: 'Fixed', text: 'Reverted v1.8.3 files curation at the owner request; previous downloads layout restored.' }
+    ]
+  },
   {
     version: '1.8.3',
     date: '2026-12-19',
