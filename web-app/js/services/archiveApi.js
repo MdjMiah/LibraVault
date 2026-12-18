@@ -3,8 +3,8 @@
  * Includes in-memory + sessionStorage 10-minute TTL caching,
  * Solr clause sanitization, and 4-tier related video discovery.
  */
-import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261218r';
-import { groupArchiveFiles } from '../utils/fileGrouper.js?v=20261218r';
+import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261218s';
+import { groupArchiveFiles } from '../utils/fileGrouper.js?v=20261218s';
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const memCache = new Map();
@@ -127,7 +127,7 @@ export async function searchArchive({
     clauses.push(`year:[${from} TO ${to}]`);
   }
   if (!clauses.length) {
-    clauses.push('mediatype:(texts OR audio OR movies OR image)');
+    clauses.push('mediatype:(texts OR audio OR movies OR image OR software)');
   }
 
   const finalQ = clauses.join(' AND ');

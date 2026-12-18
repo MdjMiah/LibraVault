@@ -11,9 +11,20 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.7.5';
+export const APP_VERSION = '1.7.6';
 
 export const UPDATES = [
+  {
+    version: '1.7.6',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'Organized search + filter sidebar',
+    summary: 'Media formats with icons in one line, and Filters opens a side drawer with everything at hand.',
+    items: [
+      { tag: 'Improved', text: 'Search panel reorganized: icon chips for All/Books/Audio/Video/Images/Software in one scrollable line.' },
+      { tag: 'New', text: 'Filter sidebar drawer — license, sort, language and year, with active-filter chips and count badge.' }
+    ]
+  },
   {
     version: '1.7.5',
     date: '2026-12-19',
