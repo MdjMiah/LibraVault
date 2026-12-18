@@ -8,7 +8,7 @@ import { libraryStore } from './store/libraryStore.js';
 import { audioEngine } from './components/audioEngine.js';
 import { renderGlobalFooter } from './components/ui.js';
 import { icon } from './utils/format.js';
-import { initDevicePreview } from './components/devicePreview.js';
+import { initDevicePreview } from './components/devicePreview.js?v=20261218b';
 
 import { renderExplorePage } from './pages/explorePage.js';
 import { renderHubPage } from './pages/hubPage.js';
@@ -201,5 +201,5 @@ initDevicePreview();
 
 // PWA: register service worker (app shell only)
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js?v=20261218b').catch(() => {}));
 }
