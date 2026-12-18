@@ -11,9 +11,20 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.7.3';
+export const APP_VERSION = '1.7.4';
 
 export const UPDATES = [
+  {
+    version: '1.7.4',
+    date: '2026-12-18',
+    time: 'Night IST',
+    title: 'Autoplay toggle in the player',
+    summary: 'Turn next-video autoplay on or off from the player bar; next video opens its own page and URL.',
+    items: [
+      { tag: 'New', text: 'Autoplay icon in the player bottom bar, synced with the Up Next checkbox and remembered.' },
+      { tag: 'Improved', text: 'Autoplay off ends with Replay / Play Next choices; episode switches update the URL (?ep=N).' }
+    ]
+  },
   {
     version: '1.7.3',
     date: '2026-12-18',

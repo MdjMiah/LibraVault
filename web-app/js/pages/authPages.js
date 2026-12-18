@@ -4,11 +4,11 @@
  * Studio split layout: brand/visual panel + form panel.
  * Social buttons are UI only (coming-soon toast) — never fake auth.
  */
-import { authStore } from '../store/authStore.js?v=20261218p';
-import { icon } from '../utils/format.js?v=20261218p';
-import { updatePageSeo } from '../utils/seo.js?v=20261218p';
-import { showToast } from '../components/ui.js?v=20261218p';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261218p';
+import { authStore } from '../store/authStore.js?v=20261218q';
+import { icon } from '../utils/format.js?v=20261218q';
+import { updatePageSeo } from '../utils/seo.js?v=20261218q';
+import { showToast } from '../components/ui.js?v=20261218q';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261218q';
 
 const REMEMBER_KEY = 'libravault_remember_email_v1';
 

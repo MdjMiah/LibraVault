@@ -7,15 +7,15 @@
  * - Conditional Multi-Episode Playlist (NEVER shown for same-video quality variants!)
  * - 4-Tier Up Next Discovery + 5-Second Auto-Play Next Countdown
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218p';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218q';
 import {
   getVideoQualityLabel,
   getShortQualityTag,
   getCleanFormatLabel,
   isBrowserPlayableVideo
-} from '../utils/fileGrouper.js?v=20261218p';
-import { libraryStore } from '../store/libraryStore.js?v=20261218p';
-import { audioEngine } from '../components/audioEngine.js?v=20261218p';
+} from '../utils/fileGrouper.js?v=20261218q';
+import { libraryStore } from '../store/libraryStore.js?v=20261218q';
+import { audioEngine } from '../components/audioEngine.js?v=20261218q';
 import {
   escapeHtml,
   formatTimecode,
@@ -24,9 +24,9 @@ import {
   limitCreatorName,
   deterministicFollowerCount,
   icon
-} from '../utils/format.js?v=20261218p';
-import { updatePageSeo } from '../utils/seo.js?v=20261218p';
-import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261218p';
+} from '../utils/format.js?v=20261218q';
+import { updatePageSeo } from '../utils/seo.js?v=20261218q';
+import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261218q';
 
 const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const ASPECTS = [
@@ -35,7 +35,7 @@ const ASPECTS = [
   { id: 'stretch', label: 'Stretch', cls: 'aspect-stretch' }
 ];
 
-export async function renderVideoWatchPage({ root, params, navigate }) {
+export async function renderVideoWatchPage({ root, params, query, navigate }) {
   const id = params.id;
   // Pause persistent background audio if user starts watching video
   if (audioEngine.getSnapshot().isPlaying) {
@@ -126,9 +126,12 @@ export async function renderVideoWatchPage({ root, params, navigate }) {
     }
   });
 
-  // Playback state
-  let episodeIdx = 0;
-  let activeVariant = groupedVideos[0].defaultFile;
+  // Playback state (episode deep-link: /watch/:id?ep=2)
+  const epParam = Number.parseInt(query?.get('ep') || '1', 10);
+  let episodeIdx = Number.isFinite(epParam)
+    ? Math.max(0, Math.min(groupedVideos.length - 1, epParam - 1))
+    : 0;
+  let activeVariant = groupedVideos[episodeIdx].defaultFile;
   let speed = 1.0;
   let aspectIdx = 0; // ALWAYS defaults to Fit (0) on video load
   let loopEnabled = false;
@@ -194,6 +197,7 @@ export async function renderVideoWatchPage({ root, params, navigate }) {
                     <button type="button" class="cinema-mini-btn" id="vid-mute-btn" title="Mute / Unmute" aria-label="Toggle mute">${icon('volume', 19)}</button>
                   </div>
                   <div class="cinema-right-btns">
+                    <button type="button" class="cinema-mini-btn autoplay-toggle ${autoPlayNext ? 'active' : 'is-off'}" id="vid-autoplay-btn" title="Autoplay next video: ${autoPlayNext ? 'On' : 'Off'}" aria-label="Toggle autoplay next video" aria-pressed="${autoPlayNext}">${icon('autoplay', 19)}</button>
                     <button type="button" class="cinema-mini-btn" id="vid-settings-btn" title="Quality & Speed Settings" aria-label="Video settings">${icon('settings', 19)}</button>
                     <button type="button" class="cinema-mini-btn" id="vid-aspect-btn" title="Aspect Ratio: Fit" aria-label="Toggle aspect ratio">${icon('aspect', 19)}</button>
                     <button type="button" class="cinema-mini-btn" id="vid-fs-btn" title="Fullscreen" aria-label="Toggle fullscreen">${icon('fullscreen', 19)}</button>
@@ -220,7 +224,7 @@ export async function renderVideoWatchPage({ root, params, navigate }) {
               ${item.year ? `<span class="mono-tabular" style="font-size:0.78rem;color:var(--text-muted)">${escapeHtml(item.year)}</span>` : ''}
               ${item.runtime ? `<span class="mono-tabular" style="font-size:0.78rem;color:var(--text-muted)">• ${escapeHtml(item.runtime)}</span>` : ''}
             </div>
-            <h1 style="margin:0;font-family:var(--font-editorial);font-size:clamp(1.28rem,2.3vw,1.72rem);line-height:1.25">${escapeHtml(item.title)}</h1>
+            <h1 id="watch-title" style="margin:0;font-family:var(--font-editorial);font-size:clamp(1.28rem,2.3vw,1.72rem);line-height:1.25">${escapeHtml(isMultiEpisode ? groupedVideos[episodeIdx].displayName : item.title)}</h1>
           </div>
 
           <!-- YouTube-Style Creator Row -->
@@ -544,6 +548,17 @@ export async function renderVideoWatchPage({ root, params, navigate }) {
     autoNextEl.classList.add('hidden');
     episodeIdx = Math.max(0, Math.min(groupedVideos.length - 1, idx));
     const ep = groupedVideos[episodeIdx];
+    // URL + page title must reflect the episode now playing (shareable,
+    // back-button friendly: router popstate re-renders from ?ep=)
+    try {
+      const base = window.location.protocol === 'file:'
+        ? `#/watch/${encodeURIComponent(item.identifier)}`
+        : `/watch/${encodeURIComponent(item.identifier)}`;
+      window.history.pushState(window.history.state, '', `${base}?ep=${episodeIdx + 1}`);
+    } catch {}
+    const titleEl = root.querySelector('#watch-title');
+    if (titleEl) titleEl.textContent = ep.displayName;
+    document.title = `${ep.displayName} — Watch | LibraVault`;
     applySource(ep.defaultFile, 0, true);
     renderPlaylist();
   };
@@ -621,7 +636,38 @@ export async function renderVideoWatchPage({ root, params, navigate }) {
     }
   });
 
-  video.addEventListener('ended', startAutoNextCountdown);
+  const showEndedSuggestion = () => {
+    if (loopEnabled) return;
+    const hasNextEp = isMultiEpisode && episodeIdx < groupedVideos.length - 1;
+    const nextTarget = hasNextEp
+      ? { title: groupedVideos[episodeIdx + 1].displayName, go: () => loadEpisode(episodeIdx + 1) }
+      : (upNextList[0] ? { title: upNextList[0].title, go: () => navigate(`/watch/${encodeURIComponent(upNextList[0].identifier)}`) } : null);
+    autoNextEl.classList.remove('hidden');
+    autoNextEl.innerHTML = `
+      <div class="mono-tabular" style="color:var(--brand-gold);font-size:0.78rem;letter-spacing:0.12em">VIDEO ENDED</div>
+      ${nextTarget ? `<h3 style="margin:0;font-family:var(--font-editorial);max-width:420px" class="line-clamp-2">${escapeHtml(nextTarget.title)}</h3>` : ''}
+      <div style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;justify-content:center">
+        <button type="button" class="btn-glass" id="ended-replay" style="min-height:42px">${icon('rewind10', 16)} Replay</button>
+        ${nextTarget ? `<button type="button" class="btn-gold" id="ended-next" style="min-height:42px">${icon('play', 16)} Play Next</button>` : ''}
+        <button type="button" class="btn-glass" id="ended-close" style="min-height:42px">Close</button>
+      </div>
+    `;
+    autoNextEl.querySelector('#ended-replay')?.addEventListener('click', () => {
+      autoNextEl.classList.add('hidden');
+      video.currentTime = 0;
+      video.play().catch(() => {});
+    });
+    autoNextEl.querySelector('#ended-next')?.addEventListener('click', () => {
+      autoNextEl.classList.add('hidden');
+      nextTarget.go();
+    });
+    autoNextEl.querySelector('#ended-close')?.addEventListener('click', () => autoNextEl.classList.add('hidden'));
+  };
+
+  video.addEventListener('ended', () => {
+    if (autoPlayNext) startAutoNextCountdown();
+    else showEndedSuggestion();
+  });
 
   // Player controls
   const togglePlay = (e) => {
@@ -775,9 +821,31 @@ export async function renderVideoWatchPage({ root, params, navigate }) {
     e.currentTarget.textContent = descExpanded ? 'Show less' : 'Show more';
   });
 
-  root.querySelector('#watch-autoplay-toggle')?.addEventListener('change', (e) => {
-    autoPlayNext = e.target.checked;
+  const syncAutoPlayUI = () => {
+    const btn = root.querySelector('#vid-autoplay-btn');
+    if (btn) {
+      btn.classList.toggle('active', autoPlayNext);
+      btn.classList.toggle('is-off', !autoPlayNext);
+      btn.setAttribute('aria-pressed', String(autoPlayNext));
+      btn.title = `Autoplay next video: ${autoPlayNext ? 'On' : 'Off'}`;
+    }
+    const chk = root.querySelector('#watch-autoplay-toggle');
+    if (chk) chk.checked = autoPlayNext;
+  };
+  const setAutoPlayNext = (val, announce = true) => {
+    autoPlayNext = val;
     libraryStore.updateSettings({ autoPlayNext });
+    syncAutoPlayUI();
+    if (!autoPlayNext) { clearInterval(autoNextTimer); autoNextEl.classList.add('hidden'); }
+    if (announce) showToast(autoPlayNext ? 'Autoplay on — next video will play automatically' : 'Autoplay off');
+  };
+  root.querySelector('#vid-autoplay-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setAutoPlayNext(!autoPlayNext);
+    showHud();
+  });
+  root.querySelector('#watch-autoplay-toggle')?.addEventListener('change', (e) => {
+    setAutoPlayNext(e.target.checked, false);
   });
 
   // Render Reviews

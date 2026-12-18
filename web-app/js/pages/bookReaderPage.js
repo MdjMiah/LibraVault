@@ -4,11 +4,11 @@
  * Fallback Mode: Direct PDF view & plain-text archival reader (.txt)
  * Tracks daily reading minutes live toward the user's Reading Goal!
  */
-import { getItemMetadata, getBookEmbedUrl, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218p';
-import { libraryStore } from '../store/libraryStore.js?v=20261218p';
-import { escapeHtml, icon } from '../utils/format.js?v=20261218p';
-import { updatePageSeo } from '../utils/seo.js?v=20261218p';
-import { showToast } from '../components/ui.js?v=20261218p';
+import { getItemMetadata, getBookEmbedUrl, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218q';
+import { libraryStore } from '../store/libraryStore.js?v=20261218q';
+import { escapeHtml, icon } from '../utils/format.js?v=20261218q';
+import { updatePageSeo } from '../utils/seo.js?v=20261218q';
+import { showToast } from '../components/ui.js?v=20261218q';
 
 export async function renderBookReaderPage({ root, params, navigate }) {
   const id = params.id;
