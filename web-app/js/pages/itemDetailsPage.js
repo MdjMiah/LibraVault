@@ -5,11 +5,11 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218h';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261218h';
-import { libraryStore } from '../store/libraryStore.js?v=20261218h';
-import { escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261218h';
-import { updatePageSeo } from '../utils/seo.js?v=20261218h';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261218i';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261218i';
+import { libraryStore } from '../store/libraryStore.js?v=20261218i';
+import { escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261218i';
+import { updatePageSeo } from '../utils/seo.js?v=20261218i';
 import {
   renderMediaCard,
   renderSkeletonCards,
@@ -17,7 +17,7 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261218h';
+} from '../components/ui.js?v=20261218i';
 
 export async function renderItemDetailsPage({ root, params, navigate }) {
   const id = params.id;
@@ -127,6 +127,38 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
     `;
   };
 
+
+  // --- About: never show junk descriptions ("book", "pdf"...) ---
+  const JUNK = new Set(['book','books','pdf','ebook','e-book','epub','text','texts','archive','internet archive','opensource','community','download','free','read online']);
+  const cleanSubjects = (item.subjects || []).filter((x) => {
+    const v = String(x).trim().toLowerCase();
+    return v.length >= 3 && !JUNK.has(v) && !v.startsWith('fav-');
+  });
+  const desc = String(item.description || '').trim();
+  const descIsJunk = desc.length < 40 || JUNK.has(desc.toLowerCase()) || desc.split(/\s+/).length < 5;
+  const aboutText = descIsJunk
+    ? `${item.title}${item.creator && item.creator !== 'Internet Archive' ? ` by ${item.creator}` : ''}${item.year ? ` (${item.year})` : ''} — preserved in the Internet Archive${item.language ? `, language: ${item.language}` : ''}.${cleanSubjects.length ? ` Topics: ${cleanSubjects.slice(0, 5).join(', ')}.` : ''} Read it in the browser or download a format below.`
+    : desc;
+
+  // --- Files: primary formats first, technical files collapsed ---
+  const PRIMARY_RE = /\.(pdf|epub|mobi|azw3?|txt|docx?|rtf|mp3|m4a|m4b|ogg|flac|wav|mp4|m4v|webm|ogv|mov|jpe?g|png|gif|webp)$/i;
+  const TECH_RE = /(daisy|jp2|_files\.xml|_meta\.|_scandata|abbyy|chocr|djvu|\.gz$|\.zip$|\.tar$|torrent|\.sqlite$|\.json$|_thumb|__ia_)/i;
+  const allVariants = item.groupedFiles.flatMap((g) => g.variants.map((v) => ({ ...v, group: g.displayName })));
+  const primaryFiles = allVariants.filter((v) => PRIMARY_RE.test(v.name || '') && !TECH_RE.test(v.name || ''));
+  const techFiles = allVariants.filter((v) => !primaryFiles.includes(v));
+  const fmtOf = (v) => (getCleanFormatLabel(v) || (v.name || '').split('.').pop() || 'File').toUpperCase();
+  const fileCard = (v) => `
+    <a class="dl-card" href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer" download>
+      <span class="dl-fmt">${escapeHtml(fmtOf(v))}</span>
+      <span class="dl-meta"><strong>${escapeHtml(fmtOf(v))} file</strong><small>${v.size ? formatBytes(v.size) : 'Direct download'}</small></span>
+      <span class="dl-btn">${icon('download', 16)} Download</span>
+    </a>`;
+  const techRow = (v) => `
+    <a class="tech-row" href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer" download>
+      <span class="text-truncate">${escapeHtml(v.name || v.group)}</span>
+      <span class="mono-tabular">${v.size ? formatBytes(v.size) : ''} ${icon('download', 13)}</span>
+    </a>`;
+
   root.innerHTML = `
     <section class="detail-hero fade-in-up">
       <div class="hero-backdrop" style="background-image:url('${escapeHtml(item.thumbnail)}')"></div>
@@ -205,12 +237,10 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
 
     <section class="surface-card">
       <h3>About This Work</h3>
-      <p style="margin:0;color:var(--text-secondary);white-space:pre-line;line-height:1.7">
-        ${escapeHtml(item.description || 'Archived in the Internet Archive public repository. Open the reader or download files directly below.')}
-      </p>
-      ${item.subjects.length ? `
+      <p style="margin:0;color:var(--text-secondary);white-space:pre-line;line-height:1.7">${escapeHtml(aboutText)}</p>
+      ${cleanSubjects.length ? `
         <div class="pill-strip" style="margin-top:16px">
-          ${item.subjects.slice(0, 12).map((s) => `
+          ${cleanSubjects.slice(0, 12).map((s) => `
             <a href="/search?q=${encodeURIComponent(`subject:"${s}"`)}" class="chip-pill" style="font-size:0.78rem" data-nav>#${escapeHtml(s)}</a>
           `).join('')}
         </div>
@@ -218,24 +248,30 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
     </section>
 
     <section class="surface-card" id="detail-files-section">
+      <style>
+        .dl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:12px}
+        .dl-card{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--card-border);border-radius:16px;background:var(--surface-2,transparent);text-decoration:none;color:inherit;transition:transform .15s,border-color .15s}
+        .dl-card:hover{transform:translateY(-2px);border-color:var(--brand-gold)}
+        .dl-fmt{font-weight:800;font-size:.72rem;letter-spacing:.06em;color:var(--brand-gold);border:1px solid var(--brand-gold);border-radius:8px;padding:6px 8px;min-width:52px;text-align:center}
+        .dl-meta{flex:1;min-width:0;display:flex;flex-direction:column}
+        .dl-meta small{color:var(--text-muted)}
+        .dl-btn{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.82rem;color:var(--brand-gold);white-space:nowrap}
+        .tech-list[hidden]{display:none!important}.tech-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+        .tech-row{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border-radius:10px;background:var(--surface-2,transparent);color:var(--text-secondary);font-size:.82rem;text-decoration:none}
+        .tech-row:hover{color:var(--brand-gold)}
+      </style>
       <h3>
         <span>Files &amp; Direct Downloads</span>
-        <span class="mono-tabular" style="font-size:0.76rem;color:var(--text-muted)">${item.groupedFiles.length} items</span>
+        <span class="mono-tabular" style="font-size:0.76rem;color:var(--text-muted)">${primaryFiles.length} main format${primaryFiles.length === 1 ? '' : 's'}</span>
       </h3>
-      ${item.groupedFiles.length ? item.groupedFiles.slice(0, 40).map((g) => `
-        <div class="file-row">
-          <div style="min-width:0;flex:1">
-            <div style="font-weight:600;font-size:0.9rem" class="text-truncate">${escapeHtml(g.displayName)}</div>
-            <div class="file-variants">
-              ${g.variants.slice(0, 6).map((v) => `
-                <a class="format-chip" href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer" download>
-                  ${icon('download', 13)} ${escapeHtml(getCleanFormatLabel(v))}${v.size ? ` • ${formatBytes(v.size)}` : ''}
-                </a>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-      `).join('') : `<p style="color:var(--text-secondary);margin:0">No downloadable derivative files exposed for this item.</p>`}
+      ${primaryFiles.length ? `<div class="dl-grid">${primaryFiles.slice(0, 12).map(fileCard).join('')}</div>`
+        : `<p style="color:var(--text-secondary);margin:0">No direct main-format file — use the reader/player above or the technical files below.</p>`}
+      ${techFiles.length ? `
+        <button type="button" class="btn-glass" id="toggle-tech-files" style="margin-top:14px;min-height:40px" aria-expanded="false">
+          More files (${techFiles.length} technical) ▾
+        </button>
+        <div class="tech-list" id="tech-files-list" hidden>${techFiles.slice(0, 60).map(techRow).join('')}</div>
+      ` : ''}
     </section>
 
     <section class="surface-card">
@@ -313,9 +349,23 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
       showAllReviews = !showAllReviews;
       root.querySelector('#detail-reviews-slot').innerHTML = renderReviewsHtml();
       bindReviewsToggle();
+  root.querySelector('#toggle-tech-files')?.addEventListener('click', (e) => {
+    const list = root.querySelector('#tech-files-list');
+    const open = list.hidden;
+    list.hidden = !open;
+    e.currentTarget.setAttribute('aria-expanded', String(open));
+    e.currentTarget.textContent = open ? 'Hide technical files ▴' : `More files (${techFiles.length} technical) ▾`;
+  });
     });
   };
   bindReviewsToggle();
+  root.querySelector('#toggle-tech-files')?.addEventListener('click', (e) => {
+    const list = root.querySelector('#tech-files-list');
+    const open = list.hidden;
+    list.hidden = !open;
+    e.currentTarget.setAttribute('aria-expanded', String(open));
+    e.currentTarget.textContent = open ? 'Hide technical files ▴' : `More files (${techFiles.length} technical) ▾`;
+  });
 
   // Load Similar Works asynchronously
   getRelatedItems(item, { mediatype: item.mediatype, limit: 10 }).then((related) => {

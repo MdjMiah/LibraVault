@@ -11,9 +11,21 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.6.3';
+export const APP_VERSION = '1.6.4';
 
 export const UPDATES = [
+  {
+    version: '1.6.4',
+    date: '2026-12-18',
+    time: 'Night IST',
+    title: 'Book page: clean downloads & real About',
+    summary: 'Primary formats as download cards, technical files tucked away, sensible About text and relevant Similar Works.',
+    items: [
+      { tag: 'Improved', text: 'Files & Direct Downloads redesigned — PDF/EPUB cards first, technical files under a More files toggle.' },
+      { tag: 'Fixed', text: 'About This Work no longer shows junk like "book"; built from real metadata with proper subject chips.' },
+      { tag: 'Improved', text: 'Similar Works now matches creator, subject and title keywords instead of random popular books.' }
+    ]
+  },
   {
     version: '1.6.3',
     date: '2026-12-18',

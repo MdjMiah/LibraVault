@@ -3,8 +3,8 @@
  * Includes in-memory + sessionStorage 10-minute TTL caching,
  * Solr clause sanitization, and 4-tier related video discovery.
  */
-import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261218h';
-import { groupArchiveFiles } from '../utils/fileGrouper.js?v=20261218h';
+import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261218i';
+import { groupArchiveFiles } from '../utils/fileGrouper.js?v=20261218i';
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const memCache = new Map();
@@ -242,7 +242,8 @@ export async function getRelatedItems(item, { mediatype = '', limit = 12 } = {})
   if (creator && creator.toLowerCase() !== 'internet archive' && creator.toLowerCase() !== 'unknown') {
     await tryQuery(`creator:("${creator}")`);
   }
-  const firstSubject = (item.subjects || []).map(sanitizeSolrClause).find((s) => s.length >= 3);
+  const JUNK_SUBJECTS = new Set(['book','books','pdf','ebook','e-book','epub','text','texts','archive','internet archive','opensource','community','download','free']);
+  const firstSubject = (item.subjects || []).map(sanitizeSolrClause).find((s) => s.length >= 3 && !JUNK_SUBJECTS.has(s.toLowerCase()));
   if (firstSubject) {
     await tryQuery(`subject:("${firstSubject}")`);
   }
@@ -253,8 +254,15 @@ export async function getRelatedItems(item, { mediatype = '', limit = 12 } = {})
   if (firstCollection) {
     await tryQuery(`collection:("${firstCollection}")`);
   }
+  // Title keywords (e.g. "Atomic Habits" -> habit/self-help neighbours) before any popular fill
   if (collected.size < limit) {
-    await tryQuery('*:*');
+    const words = String(item.title || '').replace(/\([^)]*\)/g, ' ').split(/[^A-Za-z]+/)
+      .filter((w) => w.length >= 4 && !['the','and','with','from','book','pdfdrive'].includes(w.toLowerCase()))
+      .slice(0, 2).map(sanitizeSolrClause).filter(Boolean);
+    if (words.length) await tryQuery(`title:(${words.map((w) => `"${w}"`).join(' OR ')})`);
+  }
+  if (collected.size < 4) {
+    await tryQuery(item.language ? `language:("${sanitizeSolrClause(item.language)}")` : '*:*');
   }
 
   return Array.from(collected.values()).slice(0, limit);
