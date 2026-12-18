@@ -42,7 +42,12 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
     })
     .filter((g) => g.variants.length > 0);
 
-  if (!tracks.length) {
+  // Whole-book .m4b duplicates (no duration, served as octet-stream) sit
+  // ahead of the chapter MP3s and do not play — drop them when chapters exist.
+  const chapterTracks = tracks.filter((g) => !/\.m4b$/i.test(g.defaultFile.name || ''));
+  const playableTracks = chapterTracks.length ? chapterTracks : tracks;
+
+  if (!playableTracks.length) {
     root.classList.remove('full-bleed');
     root.innerHTML = `
       <div class="empty-state" style="margin:32px auto;max-width:520px">
@@ -63,12 +68,12 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
       '@type': 'AudioObject',
       name: item.title,
       author: { '@type': 'Person', name: item.creator },
-      contentUrl: tracks[0].defaultFile.url
+      contentUrl: playableTracks[0].defaultFile.url
     }
   });
 
   // Start or attach to persistent global audio engine
-  audioEngine.loadItem(item, tracks, null, true);
+  audioEngine.loadItem(item, playableTracks, null, true);
 
   let isSaved = libraryStore.isBookmarked(item.identifier);
   let rafId = null;
@@ -81,10 +86,10 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
 
         <div class="studio-top-strip">
           <button type="button" class="icon-btn" id="aud-minimize" title="Minimize to Mini Player" aria-label="Minimize player">${icon('back', 20)}</button>
-          <span class="mono-tabular" id="aud-counter" style="font-size:0.74rem;letter-spacing:0.12em;color:var(--brand-gold);font-weight:700">NOW PLAYING • 1/${tracks.length}</span>
+          <span class="mono-tabular" id="aud-counter" style="font-size:0.74rem;letter-spacing:0.12em;color:var(--brand-gold);font-weight:700">NOW PLAYING • 1/${playableTracks.length}</span>
           <div style="display:flex;gap:6px">
             <button type="button" class="icon-btn" id="aud-wave-toggle" title="Toggle Voice-Reactive Wave" aria-label="Toggle audio wave visualizer">${icon('wave', 19)}</button>
-            <a class="icon-btn" id="aud-dl-btn" href="${escapeHtml(tracks[0].defaultFile.url)}" download target="_blank" rel="noopener noreferrer" title="Download chapter" aria-label="Download chapter">${icon('download', 19)}</a>
+            <a class="icon-btn" id="aud-dl-btn" href="${escapeHtml(playableTracks[0].defaultFile.url)}" download target="_blank" rel="noopener noreferrer" title="Download chapter" aria-label="Download chapter">${icon('download', 19)}</a>
             <button type="button" class="icon-btn" id="aud-share-btn" title="Share audiobook" aria-label="Share">${icon('share', 19)}</button>
           </div>
         </div>
@@ -140,7 +145,7 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
           <div>
             <div class="section-eyebrow" style="color:var(--accent-audio)">Studio Chapters</div>
-            <h2 style="margin:0;font-family:var(--font-display);font-size:1.12rem">${tracks.length} ${tracks.length === 1 ? 'Track' : 'Chapters & Tracks'}</h2>
+            <h2 style="margin:0;font-family:var(--font-display);font-size:1.12rem">${playableTracks.length} ${playableTracks.length === 1 ? 'Track' : 'Chapters & Tracks'}</h2>
           </div>
           <a href="${getArchiveDetailsUrl(item.identifier)}" target="_blank" rel="noopener noreferrer" class="icon-btn" title="Open on Archive.org" aria-label="Open on Archive.org">${icon('external', 18)}</a>
         </div>
@@ -166,7 +171,7 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
   const chapterListEl = root.querySelector('#aud-chapter-list');
 
   const renderChapters = (snap) => {
-    chapterListEl.innerHTML = tracks.map((t, idx) => {
+    chapterListEl.innerHTML = playableTracks.map((t, idx) => {
       const isActive = snap.item?.identifier === item.identifier && snap.trackIndex === idx;
       return `
         <button type="button" class="chapter-row ${isActive ? 'active' : ''}" data-tidx="${idx}">
@@ -184,7 +189,7 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
 
     chapterListEl.querySelectorAll('[data-tidx]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        audioEngine.loadItem(item, tracks, Number(btn.dataset.tidx), true);
+        audioEngine.loadItem(item, playableTracks, Number(btn.dataset.tidx), true);
       });
     });
   };
@@ -194,7 +199,7 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
 
   const syncUi = (snap) => {
     if (!snap.item || snap.item.identifier !== item.identifier) return;
-    counterEl.textContent = `NOW PLAYING • ${snap.trackIndex + 1}/${tracks.length}`;
+    counterEl.textContent = `NOW PLAYING • ${snap.trackIndex + 1}/${playableTracks.length}`;
     trackTitleEl.textContent = snap.currentTrack ? snap.currentTrack.displayName : item.title;
     if (snap.currentTrack) dlBtn.href = snap.currentTrack.defaultFile.url;
 

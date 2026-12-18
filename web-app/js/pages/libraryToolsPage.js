@@ -159,7 +159,7 @@ export function renderToolsSettingsPage({ root, mode = 'tools' }) {
           <div style="display:flex;flex-direction:column;gap:14px">
             <div>
               <div style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:8px">Studio Theme</div>
-              <div class="pill-strip" style="padding:0">
+              <div class="pill-strip" style="padding:0;flex-wrap:wrap;overflow:visible">
                 ${[
                   { id: 'dark', label: 'Obsidian Dark' },
                   { id: 'light', label: 'Parchment Light' },

@@ -157,7 +157,6 @@ export async function renderVideoWatchPage({ root, params, navigate }) {
               playsinline
               preload="metadata"
               poster="${escapeHtml(item.thumbnail)}"
-              crossorigin="anonymous"
             ></video>
 
             <div class="cinema-hud" id="cinema-hud">
