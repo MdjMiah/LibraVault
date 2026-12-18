@@ -831,9 +831,20 @@ body.has-mini-player .site-footer {
 }
 @media (max-width: 380px) {
   .topbar-mobile-brand .brand-wordmark { display: none; }
-  .footer-grid { grid-template-columns: 1fr; }
   .mobile-nav-item { font-size: 0.62rem; }
   .mobile-nav-item svg { width: 20px; height: 20px; }
+}
+/* Footer columns: brand full width, then 2 columns on small phones,
+   3 columns once the screen can carry them (user request 2026-12-18) */
+@media (max-width: 767px) {
+  .footer-inner { width: 100%; }
+  .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-col { min-width: 0; }
+  .footer-links a, .footer-links button { overflow-wrap: anywhere; }
+}
+@media (min-width: 480px) and (max-width: 980px) {
+  .footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .footer-grid > :first-child { grid-column: 1 / -1; }
 }
 /* Landscape phones: compact chrome */
 @media (max-height: 500px) and (max-width: 950px) {
