@@ -15,13 +15,13 @@
  * personalNav() / appNav() in js/app.js because those are not
  * exported. Keep the two in sync when routes change.
  */
-import { authStore } from '../store/authStore.js?v=20261219p';
-import { libraryStore } from '../store/libraryStore.js?v=20261219p';
-import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261219p';
-import { APP_VERSION } from '../config/version.js?v=20261219p';
-import { t, onLangChange } from '../i18n.js?v=20261219p';
-import { languageDrawerButtonHtml, languageCategoryItems } from './languageTriggers.js?v=20261219p';
-import { avatarHtml } from './avatar.js?v=20261219p';
+import { authStore } from '../store/authStore.js?v=20261219q';
+import { libraryStore } from '../store/libraryStore.js?v=20261219q';
+import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261219q';
+import { APP_VERSION } from '../config/version.js?v=20261219q';
+import { t, onLangChange } from '../i18n.js?v=20261219q';
+import { languageDrawerButtonHtml, languageCategoryItems } from './languageTriggers.js?v=20261219q';
+import { avatarHtml } from './avatar.js?v=20261219q';
 
 const ARCHIVE_NAV = [
   { href: '/', labelKey: 'explore', icon: 'explore', match: (p) => p === '/' },

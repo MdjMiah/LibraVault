@@ -18,8 +18,16 @@
 
 # Resource hints in the response headers so the browser (and, when
 # the zone's Early Hints toggle is on, Cloudflare's 103 response)
-# starts the shell CSS + archive/fonts connections before the HTML
-# body is parsed — flattens HTML -> CSS -> font/cover discovery.
+# starts the shell CSS before the HTML body is parsed — flattens
+# HTML -> CSS discovery. Preconnects are deliberately NOT repeated
+# here: index.html already ships exactly 4 (archive.org plain +
+# crossorigin, fonts.googleapis.com, fonts.gstatic.com crossorigin)
+# in the first bytes of <head>; repeating them in this header made
+# 8 preconnect hints per page (>4, duplicate-connection waste).
+# The ard/ai-catalog Link relations give agent discovery on every
+# static/SPA response (incl. home) for Lighthouse versions that
+# read rel="ard" (13.6+) or the legacy rel="ai-catalog" (13.5);
+# robots.txt Agentmap + <link rel="ard"> in index.html remain.
 # SPA routes are the target; browsers ignore Link preloads sent on
 # subresource responses. STAMP: the ?v= below must match the CSS
 # links in index.html — update it on every release-stamp bump or
@@ -31,7 +39,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Cache-Control: no-cache
-  Link: </css/tokens.css?v=20261219p>; rel=preload; as=style, </css/layout.css?v=20261219p>; rel=preload; as=style, </css/components.css?v=20261219p>; rel=preload; as=style, <https://archive.org>; rel=preconnect, <https://archive.org>; rel=preconnect; crossorigin, <https://fonts.googleapis.com>; rel=preconnect, <https://fonts.gstatic.com>; rel=preconnect; crossorigin
+  Link: </css/tokens.css?v=20261219q>; rel=preload; as=style, </css/layout.css?v=20261219q>; rel=preload; as=style, </css/components.css?v=20261219q>; rel=preload; as=style, </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"
 
 # Local images/fonts (present or future): 30 days = the PageSpeed
 # efficient-cache threshold, plus stale-while-revalidate so a repeat
@@ -104,6 +112,7 @@
 # but repeat fetches never block on revalidation. Function-generated
 # sitemaps (/sitemap-index.xml, /sitemap-items.xml) set their own.
 /robots.txt
+  ! Link
   ! Cache-Control
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
@@ -113,6 +122,7 @@
 
 # llms.txt previously fell through to the /* no-cache default.
 /llms.txt
+  ! Link
   ! Cache-Control
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
@@ -124,12 +134,14 @@
 
 # ARD manifest (AI agent discovery): JSON + CORS for registries.
 /.well-known/ard.json
+  ! Link
   ! Cache-Control
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   Content-Type: application/json; charset=utf-8
   Access-Control-Allow-Origin: *
 
 /.well-known/ai-catalog.json
+  ! Link
   ! Cache-Control
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   Content-Type: application/json; charset=utf-8

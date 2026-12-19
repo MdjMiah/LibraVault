@@ -70,6 +70,7 @@ export function itemDetailsSkeletonHtml(mediatype = 'texts') {
         <div class="skeleton sk-follow" style="width:110px;max-width:100%;border-radius:999px"></div>
         <div class="skeleton sk-chips" style="width:min(420px,100%);border-radius:999px"></div>
         <div class="skeleton sk-primary" style="width:min(380px,100%)"></div>
+        ${mediatype === 'software' ? '' : '<div class="skeleton sk-affiliate" aria-hidden="true"></div>'}
         <div class="skeleton sk-tiles" style="width:min(520px,100%)"></div>
         <div class="skeleton sk-collection" style="width:min(440px,100%)"></div>
       </div>
@@ -85,25 +86,44 @@ export function itemDetailsSkeletonHtml(mediatype = 'texts') {
     </section>`;
 }
 
-/** Watch (/watch): 16/9 stage + title/meta/actions card + Up Next rail. */
+/**
+ * Watch (/watch): mirrors the final watch-grid children one-for-one
+ * (stage / badge+title / creator row / action pills / description
+ * card, aside > Up Next card) so the <=1024px flex reorder in
+ * players.css (display:contents + order) places every skeleton block
+ * exactly where its final block lands. The old single title card +
+ * bare .surface-card aside collapsed under display:contents (aside
+ * height 0) and left Up Next ~91px too high on mobile. Bar heights
+ * in players.css (.watch-skel-*); Up Next rows reuse .upnext-skel,
+ * the same reserve the final page's own loading rows use.
+ */
 export function watchSkeletonHtml() {
   return `
     ${srStatus('Loading video…')}
     <div class="watch-grid" data-lv-loading aria-hidden="true">
       <div style="min-width:0">
         <div class="cinema-stage skeleton"></div>
-        <div class="surface-card" style="margin-top:16px">
-          <div class="skeleton" style="height:28px;width:72%"></div>
-          <div class="skeleton" style="height:18px;width:44%;margin-top:10px"></div>
-          <div class="skeleton" style="height:44px;width:min(420px,100%);margin-top:16px;border-radius:999px"></div>
+        <div style="margin-top:16px">
+          <div class="skeleton" style="height:25px;width:150px;max-width:100%;margin-bottom:6px;border-radius:999px"></div>
+          <div class="skeleton watch-skel-title" style="width:82%"></div>
         </div>
+        <div style="height:73px;display:flex;align-items:center"><div class="skeleton" style="height:44px;width:min(420px,100%);border-radius:999px"></div></div>
+        <div class="skeleton watch-skel-pills" style="width:min(520px,100%);border-radius:999px"></div>
+        <section class="surface-card">
+          <div class="skeleton" style="height:28px;width:120px;margin-bottom:12px"></div>
+          <div class="skeleton" style="height:25px;width:92%"></div>
+        </section>
       </div>
-      <div class="surface-card">
-        <div class="skeleton" style="height:22px;width:120px;margin-bottom:14px"></div>
-        <div class="skeleton" style="height:78px;margin-bottom:10px"></div>
-        <div class="skeleton" style="height:78px;margin-bottom:10px"></div>
-        <div class="skeleton" style="height:78px"></div>
-      </div>
+      <aside style="min-width:0">
+        <section class="surface-card">
+          <div class="skeleton" style="height:28px;width:120px;margin-bottom:12px"></div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div class="skeleton upnext-skel"></div>
+            <div class="skeleton upnext-skel"></div>
+            <div class="skeleton upnext-skel"></div>
+          </div>
+        </section>
+      </aside>
     </div>`;
 }
 

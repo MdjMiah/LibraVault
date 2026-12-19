@@ -26,10 +26,10 @@
  */
 import {
   getItemMetadata, isLicensedMetadata, isSafeModeOn
-} from '../services/archiveApi.js?v=20261219p';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219p';
-import { updatePageSeo } from '../utils/seo.js?v=20261219p';
-import { renderRouteSkeleton, itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261219p';
+} from '../services/archiveApi.js?v=20261219q';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219q';
+import { updatePageSeo } from '../utils/seo.js?v=20261219q';
+import { renderRouteSkeleton, itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261219q';
 
 const KIND_LABEL = {
   watch: 'video',

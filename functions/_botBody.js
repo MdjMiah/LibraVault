@@ -517,7 +517,10 @@ export function buildItemBody({ identifier, metadata, stats = null, faqs = [], r
 
   return `${crumbs}<h1>${escHtml(title)}</h1>` +
     `<p>${escHtml(metaBits.join(' · '))}</p>` +
-    `<p><img src="${escHtml(cover)}" alt="${escHtml(coverAlt)}" loading="lazy" /></p>` +
+    // width/height reserve the cover box (services/img thumbs are
+    // ~180px wide, ~3:4) so a rendering crawler gets no layout
+    // shift when the lazy cover lands; max-width keeps it in-column.
+    `<p><img src="${escHtml(cover)}" alt="${escHtml(coverAlt)}" width="180" height="240" loading="lazy" style="max-width:100%;height:auto" /></p>` +
     (description ? `<p>${escHtml(description)}</p>` : '') +
     `<h2>Open this ${TYPE_LABEL[route].toLowerCase()}</h2>${linkList(actions)}` +
     facetGroups.map(([label, links]) =>

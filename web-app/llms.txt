@@ -63,6 +63,7 @@ Important notes for agents and crawlers:
 - [Item sitemap](https://ebookmela.co.in/sitemap-items.xml): item-page sitemap entry point.
 - [robots.txt](https://ebookmela.co.in/robots.txt): crawler rules for this site.
 - [Web app manifest](https://ebookmela.co.in/manifest.json): PWA manifest (name, icons, shortcuts).
+- [ARD manifest](https://ebookmela.co.in/.well-known/ard.json): Agentic Resource Discovery catalog (specVersion 1.0); identical legacy mirror at https://ebookmela.co.in/.well-known/ai-catalog.json.
 
 ## About
 

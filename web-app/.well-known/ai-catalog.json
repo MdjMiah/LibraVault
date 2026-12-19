@@ -1,4 +1,11 @@
 {
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "LibraVault",
+    "identifier": "ebookmela.co.in",
+    "documentationUrl": "https://ebookmela.co.in/llms.txt",
+    "logoUrl": "https://ebookmela.co.in/icons/icon-512.png"
+  },
   "entries": [
     {
       "identifier": "urn:air:ebookmela.co.in:catalog:sitemap-index",
@@ -15,7 +22,7 @@
     {
       "identifier": "urn:air:ebookmela.co.in:catalog:llms-txt",
       "displayName": "LibraVault llms.txt",
-      "type": "application/json",
+      "type": "text/plain",
       "url": "https://ebookmela.co.in/llms.txt",
       "description": "Plain-text guide for AI agents describing LibraVault, its key routes (books, watch, audio, image, software, search, language and creator pages) and how to cite item pages.",
       "representativeQueries": [
@@ -27,7 +34,7 @@
     {
       "identifier": "urn:air:ebookmela.co.in:search:library-search",
       "displayName": "LibraVault Library Search",
-      "type": "application/json",
+      "type": "text/html",
       "url": "https://ebookmela.co.in/search",
       "description": "Search the free open library of books, audiobooks, films, images and software from the Internet Archive, with filters for media type, language, year and license.",
       "representativeQueries": [

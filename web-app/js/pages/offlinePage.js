@@ -5,13 +5,13 @@
  * Every state has a next step — empty, missing and deleted all link
  * back to My Library / Books instead of dead-ending.
  */
-import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261219p';
-import { updatePageSeo } from '../utils/seo.js?v=20261219p';
-import { showToast } from '../components/ui.js?v=20261219p';
-import { libraryStore } from '../store/libraryStore.js?v=20261219p';
+import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261219q';
+import { updatePageSeo } from '../utils/seo.js?v=20261219q';
+import { showToast } from '../components/ui.js?v=20261219q';
+import { libraryStore } from '../store/libraryStore.js?v=20261219q';
 import {
   listOfflineBooks, getOfflineBook, deleteOfflineBook, offlineStorageBytes
-} from '../services/offlineService.js?v=20261219p';
+} from '../services/offlineService.js?v=20261219q';
 
 const fmtDate = (ts) => {
   const d = new Date(Number(ts) || 0);

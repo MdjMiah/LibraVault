@@ -4,14 +4,14 @@
  * Fallback Mode: Direct PDF view & plain-text archival reader (.txt)
  * Tracks daily reading minutes live toward the user's Reading Goal!
  */
-import { getItemMetadata, getBookEmbedUrl, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219p';
-import { libraryStore } from '../store/libraryStore.js?v=20261219p';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219p';
-import { updatePageSeo, reviewJsonLd, siteOrigin } from '../utils/seo.js?v=20261219p';
-import { showToast } from '../components/ui.js?v=20261219p';
-import { saveOfflineBook, isSavedOffline } from '../services/offlineService.js?v=20261219p';
-import { formatBytes } from '../utils/format.js?v=20261219p';
-import { readerSkeletonHtml } from './itemSkeleton.js?v=20261219p';
+import { getItemMetadata, getBookEmbedUrl, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219q';
+import { libraryStore } from '../store/libraryStore.js?v=20261219q';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219q';
+import { updatePageSeo, reviewJsonLd, siteOrigin } from '../utils/seo.js?v=20261219q';
+import { showToast } from '../components/ui.js?v=20261219q';
+import { saveOfflineBook, isSavedOffline } from '../services/offlineService.js?v=20261219q';
+import { formatBytes } from '../utils/format.js?v=20261219q';
+import { readerSkeletonHtml } from './itemSkeleton.js?v=20261219q';
 
 export async function renderBookReaderPage({ root, params, navigate }) {
   const id = params.id;

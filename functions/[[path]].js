@@ -129,14 +129,20 @@ function finalizeBotHead(html, robots) {
     /<meta name="twitter:card" content="[^"]*"\s*\/?>/i,
     '<meta name="twitter:card" content="summary_large_image" />');
   const canonical = /<link rel="canonical" href="([^"]*)"/i.exec(out)?.[1] || '';
-  const extras = [`<meta name="robots" content="${robots}" />`];
-  if (canonical) {
+  // Idempotent: never duplicate a robots/hreflang tag the shell (or
+  // a previous pass) already carries — duplicate head tags are
+  // exactly what this finalizer must not introduce.
+  const extras = [];
+  if (!/<meta name="robots"/i.test(out)) {
+    extras.push(`<meta name="robots" content="${robots}" />`);
+  }
+  if (canonical && !/hreflang="x-default"/i.test(out)) {
     extras.push(`<link rel="alternate" hreflang="x-default" href="${canonical}" />`);
-    if (/\/bengali\/?$/.test(canonical)) {
+    if (/\/bengali\/?$/.test(canonical) && !/hreflang="bn"/i.test(out)) {
       extras.push(`<link rel="alternate" hreflang="bn" href="${canonical}" />`);
     }
   }
-  if (/<\/head>/i.test(out)) {
+  if (extras.length && /<\/head>/i.test(out)) {
     out = out.replace(/<\/head>/i, `  ${extras.join('\n  ')}\n</head>`);
   }
   return out;
@@ -147,6 +153,13 @@ function botHtmlResponse(html, cacheControl = BOT_CACHE, { robots = 'index,follo
     headers: {
       'content-type': 'text/html; charset=UTF-8',
       'cache-control': cacheControl,
+      'x-content-type-options': 'nosniff',
+      'referrer-policy': 'strict-origin-when-cross-origin',
+      // Agent discovery only — no preload/preconnect here: the
+      // shell already carries exactly 4 preconnects and its CSS
+      // preloads; repeating hints in the header duplicates them.
+      link: '</.well-known/ard.json>; rel="ard"; type="application/json", ' +
+        '</.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"',
       // Bot HTML differs from the human shell at the same URL.
       vary: 'User-Agent'
     }
@@ -228,7 +241,9 @@ async function humanItemPreloadResponse({ url, env, next }, rawId) {
     // (/book/ /watch/ /audio/ /software/ /item/ — the caller has
     // already matched HUMAN_COVER_PRELOAD_REGEX): the cover is the
     // LCP element and loads first, ahead of JS + metadata.
-    hints.push(`<link rel="preload" as="image" fetchpriority="high" href="${escAttr(cover)}" />`);
+    if (!html.includes(`rel="preload" as="image"`) || !html.includes(escAttr(cover))) {
+      hints.push(`<link rel="preload" as="image" fetchpriority="high" href="${escAttr(cover)}" />`);
+    }
     const injection = `\n  ${hints.join('\n  ')}`;
     // As early in <head> as possible (right after viewport, before
     // fonts/CSS) so the preload scanner starts the cover first.
@@ -252,7 +267,13 @@ async function humanItemPreloadResponse({ url, env, next }, rawId) {
         // 103 Early Hints response on repeat requests for this URL
         // (custom domain needs the zone Early Hints toggle on).
         // CSS stamp must match index.html (see web-app/_headers).
-        link: `<${cover}>; rel=preload; as=image; fetchpriority=high, </css/tokens.css?v=20261219p>; rel=preload; as=style, </css/layout.css?v=20261219p>; rel=preload; as=style, </css/components.css?v=20261219p>; rel=preload; as=style, <https://archive.org>; rel=preconnect, <https://archive.org>; rel=preconnect; crossorigin`,
+        // No preconnect entries: index.html already ships exactly
+        // 4 (archive.org plain+crossorigin, fonts.googleapis.com,
+        // fonts.gstatic.com crossorigin) — header repeats made 6
+        // preconnect hints on item pages (>4). Cover/CSS preloads
+        // stay: starting them from headers/103 is their purpose,
+        // and the matching <link> tags are deduped by the browser.
+        link: `<${cover}>; rel=preload; as=image; fetchpriority=high, </css/tokens.css?v=20261219q>; rel=preload; as=style, </css/layout.css?v=20261219q>; rel=preload; as=style, </css/components.css?v=20261219q>; rel=preload; as=style, </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"`,
         vary: 'User-Agent'
       }
     });

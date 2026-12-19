@@ -4,8 +4,8 @@
  * ctx: { state, me, panel, alive, renderPanel, goto, confirmBox,
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
-import { mountBackupPanel } from '../../components/backupPanel.js?v=20261219p';
-import { esc, icon } from './shared.js?v=20261219p';
+import { mountBackupPanel } from '../../components/backupPanel.js?v=20261219q';
+import { esc, icon } from './shared.js?v=20261219q';
 
 /* Responsive fixes scoped to this tab: the panel component
    (js/components/backupPanel.js) owns its own CSS, so these rules only

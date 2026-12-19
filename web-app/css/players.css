@@ -1583,3 +1583,26 @@
    block + padding): ~92px desktop, ~86px at <=767px padding. */
 .upnext-skel { height: 92px; border-radius: var(--radius-sm); }
 @media (max-width: 767px) { .upnext-skel { height: 86px; } }
+
+/* Watch skeleton bars = final blocks (measured 2026-12-20):
+   title 1 line desktop (27.5px font x 1.25) / 2 lines mobile,
+   action pill strip 56px (58px mobile: 44px tap chips + padding),
+   margins identical to the final strip (12px top / 16px bottom)
+   so Up Next (reordered after the pills at <=1024px) and the
+   description card land where the skeleton already sits. */
+.watch-skel-title { height: 34px; }
+.watch-skel-pills { height: 56px; margin: 12px 0 16px; }
+@media (min-width: 768px) and (max-width: 1024px) {
+  .watch-skel-title { height: 26px; }
+}
+@media (max-width: 767px) {
+  .watch-skel-title { height: 51px; }
+  .watch-skel-pills { height: 58px; }
+  /* Final watch cards sit in .watch-shell (margin-bottom 14px
+     mobile); the skeleton grid is not, so match it explicitly. */
+  .watch-grid[data-lv-loading] .surface-card { margin-bottom: 14px; }
+}
+/* Translate-controls reserve, watch description (same mechanism as
+   components.css detail About): non-English UI only. */
+html:not([lang="en"]) #watch-desc-text { margin-bottom: 42px !important; }
+.surface-card:has(> #watch-desc-text) .lv-desc-tr { margin-top: -32px; min-height: 42px; }

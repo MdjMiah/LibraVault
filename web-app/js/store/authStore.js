@@ -43,7 +43,7 @@ import {
   firebaseAuthLogin,
   firebaseAuthLogout,
   firebaseAuthGoogle
-} from '../services/dataService.js?v=20261219p';
+} from '../services/dataService.js?v=20261219q';
 
 const SESSION_KEY = 'libravault_auth_session_v1';
 const SESSION_DAYS = 30;

@@ -5,13 +5,13 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219p';
-import { getSettings } from '../services/dataService.js?v=20261219p';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219p';
-import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261219p';
-import { libraryStore } from '../store/libraryStore.js?v=20261219p';
-import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219p';
-import { updatePageSeo, reviewJsonLd } from '../utils/seo.js?v=20261219p';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219q';
+import { getSettings } from '../services/dataService.js?v=20261219q';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219q';
+import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261219q';
+import { libraryStore } from '../store/libraryStore.js?v=20261219q';
+import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219q';
+import { updatePageSeo, reviewJsonLd } from '../utils/seo.js?v=20261219q';
 import {
   getItemRoute,
   renderMediaCard,
@@ -20,12 +20,12 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261219p';
-import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261219p';
-import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261219p';
-import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219p';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219p';
-import { itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261219p';
+} from '../components/ui.js?v=20261219q';
+import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261219q';
+import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261219q';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219q';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219q';
+import { itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261219q';
 
 /** Safe Mode from settings, guarded — any failure means Full mode. */
 function safeModeOn() {
@@ -532,7 +532,7 @@ export async function renderItemDetailsPage({ root, params, navigate, pathname }
           ${item.videos.length && primaryHref !== `/watch/${encId}` ? `<a href="/watch/${encId}" class="btn-glass" data-nav>${icon('video', 18)} Watch Stream</a>` : ''}
           ${buyUrl ? `<a href="${escapeHtml(buyUrl)}" class="btn-glass" target="_blank" rel="sponsored noopener noreferrer" aria-label="Buy on Amazon (opens in a new tab)">${icon('external', 18)} Buy on Amazon</a>` : ''}
         </div>
-        ${buyUrl ? `<p style="margin:-6px 0 0;font-size:0.74rem;line-height:1.5;color:var(--text-muted)">Affiliate link — LibraVault may earn a small commission on qualifying Amazon purchases, at no extra cost to you.</p>` : ''}
+        ${buyUrl ? `<p class="detail-affiliate-note" style="margin:-6px 0 0;font-size:0.74rem;line-height:1.5;color:var(--text-muted)">Affiliate link — LibraVault may earn a small commission on qualifying Amazon purchases, at no extra cost to you.</p>` : ''}
 
         <!-- 4 Uniform Glass-Bevel Quick-Action Tiles -->
         <div class="quick-tiles-grid">
@@ -572,7 +572,7 @@ export async function renderItemDetailsPage({ root, params, navigate, pathname }
       <div id="detail-similar-rail" class="shelf-rail">${renderSkeletonCards(6, item.mediatype)}</div>
     </section>
 
-    <section class="surface-card">
+    <section class="surface-card detail-about-card">
       <h3>About This Work</h3>
       <p id="detail-about-text" style="margin:0;color:var(--text-secondary);white-space:pre-line;line-height:1.7">${escapeHtml(aboutText)}</p>
       ${cleanSubjects.length ? `

@@ -13,10 +13,20 @@
  *      version lives in its own tiny module so the shell does not
  *      download this whole history file on first paint.
  */
-import { APP_VERSION } from '../config/version.js?v=20261219p';
+import { APP_VERSION } from '../config/version.js?v=20261219q';
 export { APP_VERSION };
 
 export const UPDATES = [
+  {
+    version: '1.10.4',
+    date: '2026-12-20',
+    time: 'Night IST',
+    title: 'Layout shift fix + AI manifest schema',
+    items: [
+      { tag: 'Fixed', text: 'Page no longer jumps while loading (CLS measured 0 mobile, ~0 desktop) — skeleton geometry now inline.' },
+      { tag: 'Fixed', text: 'AI agent manifest schema completed; duplicate preconnects removed.' },
+    ],
+  },
   {
     version: '1.10.3',
     date: '2026-12-19',

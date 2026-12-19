@@ -111,12 +111,52 @@
   --pill-bg-hover: rgba(26, 21, 16, 0.11);
 }
 
+/* Metric-matched local fallbacks (CLS): local faces scaled to each
+   webfont's average advance (xAvgCharWidth) + line box (hhea
+   ascent/descent, measured from the served Google Fonts TTFs), so the
+   display=swap arrival does not reflow text. Arial metrics =
+   Liberation Sans; Georgia proxied by Liberation Serif metrics.
+   Duplicated in index.html boot CSS (applies before this async sheet
+   lands) — keep the two copies in sync. */
+@font-face {
+  font-family: 'Cinzel Fallback';
+  src: local('Georgia'), local('Times New Roman'), local('Liberation Serif'), local('Noto Serif');
+  size-adjust: 115%;
+  ascent-override: 84.9%;
+  descent-override: 32.3%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Fraunces Fallback';
+  src: local('Georgia'), local('Times New Roman'), local('Liberation Serif'), local('Noto Serif');
+  size-adjust: 111.6%;
+  ascent-override: 87.6%;
+  descent-override: 22.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Outfit Fallback';
+  src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans'), local('Roboto'), local('Noto Sans');
+  size-adjust: 102.5%;
+  ascent-override: 97.6%;
+  descent-override: 25.4%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans Fallback';
+  src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans'), local('Roboto'), local('Noto Sans');
+  size-adjust: 104.6%;
+  ascent-override: 99.2%;
+  descent-override: 21.2%;
+  line-gap-override: 0%;
+}
+
 /* Font Stacks */
 :root {
-  --font-brand: 'Cinzel', Georgia, serif;
-  --font-editorial: 'Fraunces', Georgia, serif;
-  --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
-  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-brand: 'Cinzel', 'Cinzel Fallback', Georgia, serif;
+  --font-editorial: 'Fraunces', 'Fraunces Fallback', Georgia, serif;
+  --font-display: 'Outfit', 'Outfit Fallback', system-ui, -apple-system, sans-serif;
+  --font-body: 'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   /* Radii */

@@ -1418,21 +1418,96 @@ html[data-theme="dark"] .copy-dl-btn.copied{color:#3fd9ae}
 .detail-skeleton-info .sk-primary { border-radius: 999px; }
 .detail-skeleton-info .sk-tiles { border-radius: 16px; }
 .detail-skeleton-info .sk-collection { border-radius: 999px; }
+/* Affiliate note reserve (CLS audit 2026-12-20, measured): the final
+   hero's Amazon affiliate <p> had NO skeleton bar, so every book/
+   audio/movie hero grew by gap 14 + note height (18px 1-line /
+   36px 2-line / 53px 3-line, margin-top -6) when metadata landed.
+   .sk-affiliate mirrors it (itemSkeleton.js omits it for software,
+   which has no Buy button); .detail-affiliate-note locks the final
+   note to the same heights so font swap cannot re-wrap it taller.
+   Breakpoints follow the info-column width the note wraps in. */
+.detail-skeleton-info .sk-affiliate {
+  height: 18px; margin-top: -6px; width: min(560px, 100%);
+  border-radius: 6px;
+}
+.detail-affiliate-note { min-height: 18px; }
+@media (max-width: 939px) {
+  .detail-skeleton-info .sk-affiliate { height: 36px; }
+  .detail-affiliate-note { min-height: 36px; }
+}
+@media (min-width: 661px) and (max-width: 767px) {
+  .detail-skeleton-info .sk-affiliate { height: 18px; }
+  .detail-affiliate-note { min-height: 18px; }
+}
+@media (max-width: 380px) {
+  .detail-skeleton-info .sk-affiliate { height: 53px; }
+  .detail-affiliate-note { min-height: 53px; }
+}
+/* Collection-actions rows (measured): the 3 buttons wrap to 2 rows
+   (98px) at tablet/narrow widths and 3 rows (152px) only at
+   <=384px; the old 96px mobile / 152px <=430px bars over-reserved
+   54px at 385-430px (incl. 412px PageSpeed) and under-reserved
+   54px at 768-899px. */
+@media (min-width: 768px) and (max-width: 899px) {
+  .detail-skeleton-info .sk-collection { height: 98px; border-radius: 22px; }
+}
 @media (max-width: 767px) {
   .detail-skeleton-info .sk-title { height: 58px; }
   .detail-skeleton-info .sk-primary { height: 106px; border-radius: 22px; }
   .detail-skeleton-info .sk-tiles { height: 62px; }
-  .detail-skeleton-info .sk-collection { height: 96px; border-radius: 22px; }
+  .detail-skeleton-info .sk-collection { height: 98px; border-radius: 22px; }
   /* Final mobile hero centres title / creator / follow / chips. */
   .detail-skeleton-info .sk-title,
   .detail-skeleton-info .sk-creator,
   .detail-skeleton-info .sk-follow,
   .detail-skeleton-info .sk-chips { align-self: center; }
 }
+@media (min-width: 576px) and (max-width: 767px) {
+  .detail-skeleton-info .sk-collection { height: 44px; border-radius: 999px; }
+}
 @media (max-width: 430px) {
   .detail-skeleton-info .sk-tiles { height: 120px; }
+}
+@media (max-width: 384px) {
   .detail-skeleton-info .sk-collection { height: 152px; }
 }
+/* Final-hero reserves matching the skeleton bars above:
+   - Title: 1-line titles reserve the 64px/58px skeleton height
+     (2-line mobile titles are 59px; desktop 2-line 85px remains
+     the one unavoidable +21px case, title length is unknowable
+     before metadata).
+   - License badge must not shrink/wrap inside the chips strip:
+     it was the only flex-shrink:1 chip, so at <=1100px it squished
+     to 2-3 lines and made the whole chips row 44-63px instead of
+     the reserved 32px (also a visible squished-badge bug).
+   - Collection actions carry inline margin-top:14px on top of the
+     info column's 14px gap — a permanent +14px the skeleton never
+     reserved; the gap alone is the intended spacing.
+   - Downloads chip fills in async (visibility-reserved): lock its
+     width so the real count cannot shove neighbouring chips. */
+.detail-title { min-height: 64px; }
+@media (max-width: 767px) { .detail-title { min-height: 58px; } }
+.detail-info .license-badge { flex: 0 0 auto; white-space: nowrap; }
+.detail-info [data-lvcol-actions] { margin-top: 0 !important; }
+#detail-downloads-chip { min-width: 126px; justify-content: center; }
+/* Skeleton card body = final card body (measured 118.3px desktop /
+   108.6px mobile vs 112px/108px of bars): reserve the difference so
+   Similar-rail skeleton cards landing as real cards do not grow
+   the rail ~6px and push About/Files down. Applies to both
+   skeleton sources (itemSkeleton.js + ui.js renderSkeletonCards). */
+.media-card-body:has(> .skeleton) { min-height: 118px; }
+@media (max-width: 767px) {
+  .media-card-body:has(> .skeleton) { min-height: 108px; }
+}
+/* Translate-controls reserve (non-English UI): the auto-translate
+   bar (margin-top 10 + 32px toggle) inserts under the About text
+   and pushed tags/Files/Reviews down 42px. Reserve those 42px as
+   the paragraph's bottom margin only when the UI language is not
+   English, and pull the bar up into the reserve; English layout
+   is byte-identical. If translation fails the bar stays hidden
+   and the reserve reads as paragraph spacing. */
+html:not([lang="en"]) #detail-about-text { margin-bottom: 42px !important; }
+.detail-about-card .lv-desc-tr { margin-top: -32px; min-height: 42px; }
 /* Reviews summary loads lazily near the viewport; the 1-line loading
    note growing into the average+bars block pushed the review form
    down. Reserve the block; reviewSection.js clears this when there

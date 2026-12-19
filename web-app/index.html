@@ -22,7 +22,7 @@
 
   <!-- PWA Manifest & SVG Favicon -->
   <link rel="manifest" href="/manifest.json" />
-  <link rel="ard" href="/.well-known/ard.json" type="application/json" />
+  <link rel="ard" href="https://ebookmela.co.in/.well-known/ard.json" type="application/json" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -42,17 +42,23 @@
        did when this sheet was render-blocking. Split in two so the
        shell/editorial faces win bandwidth over mono + script fallbacks
        (JetBrains labels, Noto Bengali/Devanagari glyph fallback).
+       Primary sheet keeps display=swap (brand faces) with metric-matched
+       local fallbacks in the boot CSS below, so the swap does not move
+       text; secondary sheet is display=optional — mono labels / script
+       glyphs use the system fallback for that pageview rather than
+       swapping late and shifting layout (cached repeat views still get
+       the real faces).
        Every family/weight here is used (audited in CSS+JS); Google
        already serves unicode-range subsets, so no text= subsetting —
        archive titles are dynamic Bengali/Latin. -->
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
-  <link rel="preload" as="style" fetchpriority="low" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <link rel="preload" as="style" fetchpriority="low" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=optional" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" />
   </noscript>
 
   <!-- Theme Pre-paint Script (prevents light/dark flash) -->
-  <script>
+  <script data-cfasync="false">
     (function () {
       try {
         var lang = localStorage.getItem('libravault_lang');
@@ -79,7 +85,7 @@
   <!-- Shell settings pre-paint (before stylesheet links, so it is not
        blocked by them): collapsed rail / classic header paint correctly
        on the very first frame; app.js re-applies the same state on mount. -->
-  <script>
+  <script data-cfasync="false">
     (function () {
       try {
         var set = (JSON.parse(localStorage.getItem('libravault_web_store_v1') || '{}') || {}).settings || {};
@@ -99,9 +105,15 @@
   <style id="lv-boot-css">
     :root,[data-theme="dark"]{color-scheme:dark;--bg-canvas:#0A0D14;--bg-surface:#111622;--bg-surface-low:#121826;--card-top:#1A2234;--card-bottom:#111724;--card-border:rgba(45,57,82,.68);--text-primary:#F3EFE6;--text-muted:#7F879A;--brand-gold:#F5B749;--brand-gold-highlight:#FFDF9B;--brand-gold-deep:#C78316;--brand-gold-soft:rgba(245,183,73,.14);--brand-gold-border:rgba(245,183,73,.36);--divider-subtle:rgba(255,255,255,.08);--shimmer-base:#151C2C;--shimmer-highlight:#222D45;--bg-glass:rgba(15,20,32,.78);--bg-glass-strong:rgba(12,16,26,.92);--input-bg:rgba(18,24,38,.92);--pill-bg:rgba(255,255,255,.06)}
     [data-theme="light"]{color-scheme:light;--bg-canvas:#F5EFE3;--bg-surface:#FFFDF9;--bg-surface-low:#EFE7D8;--card-top:#FFFFFF;--card-bottom:#FAF5EA;--card-border:rgba(212,191,154,.88);--text-primary:#1A1510;--text-muted:#6E6152;--brand-gold:#A85A06;--brand-gold-highlight:#F0A22E;--brand-gold-deep:#8C4900;--brand-gold-soft:rgba(194,108,8,.12);--brand-gold-border:rgba(194,108,8,.34);--divider-subtle:rgba(26,21,16,.09);--shimmer-base:#EAE1D0;--shimmer-highlight:#F7F2E7;--bg-glass:rgba(245,239,227,.86);--bg-glass-strong:rgba(255,253,249,.96);--input-bg:rgba(255,253,249,.96);--pill-bg:rgba(26,21,16,.055)}
-    :root{--sidebar-width:244px;--sidebar-collapsed:78px;--topbar-height:68px;--mobile-nav-height:68px;--content-max:1380px;--gutter:clamp(14px,4vw,24px);--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
+    :root{--radius-sm:12px;--radius-md:16px;--radius-lg:22px;--radius-xl:28px;--fs-body:clamp(.92rem,.88rem + .2vw,1rem);--font-brand:'Cinzel','Cinzel Fallback',Georgia,serif;--font-editorial:'Fraunces','Fraunces Fallback',Georgia,serif;--font-display:'Outfit','Outfit Fallback',system-ui,-apple-system,sans-serif;--font-body:'Plus Jakarta Sans','Plus Jakarta Sans Fallback',system-ui,-apple-system,sans-serif;--font-mono:'JetBrains Mono',ui-monospace,monospace;--sidebar-width:244px;--sidebar-collapsed:78px;--topbar-height:68px;--mobile-nav-height:68px;--content-max:1380px;--gutter:clamp(14px,4vw,24px);--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
     *,*::before,*::after{box-sizing:border-box}
-    body{margin:0;background:var(--bg-canvas);color:var(--text-primary);font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;line-height:1.55;overflow-x:clip;min-height:100dvh;-webkit-font-smoothing:antialiased}
+    /* Metric-matched font fallbacks: local faces scaled to the webfont's
+       average advance + line box, so display=swap does not reflow text. */
+    @font-face{font-family:'Cinzel Fallback';src:local('Georgia'),local('Times New Roman'),local('Liberation Serif'),local('Noto Serif');size-adjust:115%;ascent-override:84.9%;descent-override:32.3%;line-gap-override:0%}
+    @font-face{font-family:'Fraunces Fallback';src:local('Georgia'),local('Times New Roman'),local('Liberation Serif'),local('Noto Serif');size-adjust:111.6%;ascent-override:87.6%;descent-override:22.8%;line-gap-override:0%}
+    @font-face{font-family:'Outfit Fallback';src:local('Arial'),local('Helvetica Neue'),local('Liberation Sans'),local('Roboto'),local('Noto Sans');size-adjust:102.5%;ascent-override:97.6%;descent-override:25.4%;line-gap-override:0%}
+    @font-face{font-family:'Plus Jakarta Sans Fallback';src:local('Arial'),local('Helvetica Neue'),local('Liberation Sans'),local('Roboto'),local('Noto Sans');size-adjust:104.6%;ascent-override:99.2%;descent-override:21.2%;line-gap-override:0%}
+    body{margin:0;background:var(--bg-canvas);font-size:var(--fs-body);color:var(--text-primary);font-family:var(--font-body);line-height:1.55;overflow-x:clip;min-height:100dvh;-webkit-font-smoothing:antialiased}
     [hidden],.hidden{display:none!important}
     .skip-link{position:fixed;left:12px;top:-60px;z-index:120;background:var(--brand-gold);color:#0B0E16;font-weight:700;padding:12px 18px;border-radius:999px}
     .skip-link:focus{top:12px}
@@ -125,8 +137,8 @@
     @keyframes lvBootShimmer{0%{background-position:-220% 0}100%{background-position:220% 0}}
     @media (prefers-reduced-motion:reduce){.lv-boot-bar{animation:none}}
     .lv-boot-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
-    .lv-boot-mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold),var(--brand-gold-deep));color:#0B0E16;font-family:Cinzel,Georgia,serif;font-weight:800;font-size:17px;display:grid;place-items:center;flex-shrink:0;box-shadow:0 4px 16px rgba(245,183,73,.3)}
-    .lv-boot-wordmark{font-family:Cinzel,Georgia,serif;font-weight:800;font-size:.95rem;letter-spacing:.09em;white-space:nowrap;background:linear-gradient(90deg,var(--brand-gold-highlight),var(--brand-gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .lv-boot-mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold),var(--brand-gold-deep));color:#0B0E16;font-family:var(--font-brand);font-weight:800;font-size:17px;display:grid;place-items:center;flex-shrink:0;box-shadow:0 4px 16px rgba(245,183,73,.3)}
+    .lv-boot-wordmark{font-family:var(--font-brand);font-weight:800;font-size:.95rem;letter-spacing:.09em;white-space:nowrap;background:linear-gradient(90deg,var(--brand-gold-highlight),var(--brand-gold));-webkit-background-clip:text;background-clip:text;color:transparent}
     [data-theme="light"] .lv-boot-wordmark{background:linear-gradient(90deg,var(--brand-gold-deep),var(--brand-gold));-webkit-background-clip:text;background-clip:text}
     /* Sidebar skeleton */
     .lv-boot-side{display:flex;flex-direction:column;flex:1}
@@ -183,7 +195,7 @@
     .lv-boot-cover{width:205px;aspect-ratio:3/4;border-radius:16px;border:1px solid var(--brand-gold-border);transform:rotate(2deg)}
     .lv-boot-daily{margin-top:16px;border:1px solid var(--card-border);border-radius:28px;background:linear-gradient(160deg,var(--card-top),var(--card-bottom));padding:clamp(18px,3vw,30px);min-height:430px}
     .lv-boot-head{margin:28px 0 16px}
-    .lv-boot-rail{display:grid;grid-auto-flow:column;grid-auto-columns:176px;gap:16px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 14px}
+    .lv-boot-rail{display:grid;grid-auto-flow:column;grid-auto-columns:198px;gap:16px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 14px}
     .lv-boot-rail::-webkit-scrollbar{display:none}
     .lv-boot-card{display:flex;flex-direction:column;border-radius:16px;background:linear-gradient(180deg,var(--card-top),var(--card-bottom));border:1px solid var(--card-border);overflow:hidden}
     .lv-boot-thumb{width:100%;aspect-ratio:3/4;border-radius:0}
@@ -257,20 +269,141 @@
       .lv-boot-mobilebrand .lv-boot-mark{width:30px;height:30px;font-size:15px}
       html[data-header-style="classic"] .lv-boot-mobilebrand .lv-boot-wordmark{display:none}
     }
+    /* Route-skeleton geometry (item/book/software/watch/audio/read/image):
+       exact final-cascade values from tokens/layout/components/players.css,
+       inlined so the pre-paint route skeleton (script in body) paints at
+       its real size before the async sheets arrive — no CSS-swap CLS.
+       External sheets load after this block and win ties with identical
+       values. Keep in sync with those files. */
+    .skeleton{background:linear-gradient(90deg,var(--shimmer-base) 25%,var(--shimmer-highlight) 50%,var(--shimmer-base) 75%);background-size:220% 100%;animation:lvBootShimmer 1.6s linear infinite;border-radius:var(--radius-sm)}
+    @media (prefers-reduced-motion:reduce){.skeleton{animation:none}}
+    .page-root.full-bleed{max-width:100%;padding:0;min-height:0}
+    .detail-hero{position:relative;border-radius:var(--radius-xl);overflow:hidden;border:1px solid var(--card-border);background:linear-gradient(180deg,var(--card-top),var(--card-bottom));padding:28px;display:grid;grid-template-columns:230px 1fr;gap:28px;margin-bottom:24px}
+    .detail-cover-box{position:relative;z-index:2;width:100%;aspect-ratio:3/4;border-radius:var(--radius-md);overflow:hidden;border:1px solid var(--brand-gold-border);box-shadow:0 20px 44px rgba(0,0,0,.45)}
+    .detail-info{position:relative;z-index:2;display:flex;flex-direction:column;gap:14px;min-width:0}
+    .detail-skeleton-info{gap:14px}
+    .detail-skeleton-info .sk-top{height:44px}
+    .detail-skeleton-info .sk-title{height:64px}
+    .detail-skeleton-info .sk-creator{height:44px}
+    .detail-skeleton-info .sk-follow{height:38px}
+    .detail-skeleton-info .sk-chips{height:32px}
+    .detail-skeleton-info .sk-primary{height:48px;border-radius:999px}
+    .detail-skeleton-info .sk-tiles{height:68px;border-radius:16px}
+    .detail-skeleton-info .sk-collection{height:44px;border-radius:999px}
+    .detail-skeleton-info .sk-affiliate{height:18px;margin-top:-6px;width:min(560px,100%);border-radius:6px}
+    .media-card-body:has(>.skeleton){min-height:118px}
+    .upnext-skel{height:92px;border-radius:var(--radius-sm)}
+    .watch-skel-title{height:34px}
+    .watch-skel-pills{height:56px;margin:12px 0 16px}
+    @media (max-width:939px){.detail-skeleton-info .sk-affiliate{height:36px}}
+    @media (min-width:661px) and (max-width:767px){.detail-skeleton-info .sk-affiliate{height:18px}}
+    @media (max-width:380px){.detail-skeleton-info .sk-affiliate{height:53px}}
+    @media (min-width:768px) and (max-width:899px){.detail-skeleton-info .sk-collection{height:98px;border-radius:22px}}
+    @media (min-width:768px) and (max-width:1024px){.watch-skel-title{height:26px}}
+    .detail-similar{margin:-8px 0 8px;min-width:0}
+    .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:28px 0 16px}
+    .detail-similar .section-head{margin:2px 0 12px}
+    .section-eyebrow{font-family:var(--font-mono);font-size:.7rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--brand-gold);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .section-title{margin:0;font-family:var(--font-editorial);font-size:clamp(1.18rem,1.02rem + 1.2vw,1.65rem);font-weight:700;letter-spacing:-.015em;text-wrap:balance}
+    .shelf-rail{display:grid;grid-auto-flow:column;grid-auto-columns:198px;gap:16px;overflow-x:auto;padding:4px 2px 14px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+    .media-card{display:flex;flex-direction:column;border-radius:var(--radius-md);background:linear-gradient(180deg,var(--card-top),var(--card-bottom));border:1px solid var(--card-border);overflow:hidden;scroll-snap-align:start;position:relative;container-type:inline-size}
+    .media-thumb-wrap{position:relative;width:100%;aspect-ratio:3/4;flex:0 0 auto;background:linear-gradient(110deg,var(--shimmer-base) 30%,var(--shimmer-highlight) 50%,var(--shimmer-base) 70%);overflow:hidden}
+    .media-card.is-software .media-thumb-wrap{aspect-ratio:4/3}
+    .media-card-body{padding:12px 13px 14px;display:flex;flex-direction:column;gap:5px;flex:1}
+    .surface-card{border-radius:var(--radius-lg);background:linear-gradient(180deg,var(--card-top),var(--card-bottom));border:1px solid var(--card-border);padding:clamp(16px,3vw,22px);margin-bottom:18px}
+    .watch-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(min(300px,100%),.85fr);gap:24px;align-items:start}
+    .cinema-stage{position:relative;width:100%;aspect-ratio:16/9;background:#04060A;border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--card-border);box-shadow:0 24px 56px rgba(0,0,0,.55)}
+    .studio-audio-page{min-height:calc(100vh - var(--topbar-height));position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px;padding:24px;max-width:var(--content-max);margin:0 auto}
+    .studio-audio-stage{position:relative;border-radius:var(--radius-xl);background:linear-gradient(160deg,var(--card-top),var(--card-bottom));border:1px solid var(--card-border);padding:22px 24px 28px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:18px;overflow:hidden;min-width:0}
+    .audio-chapters-panel{border-radius:var(--radius-xl);background:linear-gradient(180deg,var(--card-top),var(--card-bottom));border:1px solid var(--card-border);padding:20px;display:flex;flex-direction:column;max-height:76vh;min-width:0}
+    .reader-shell{display:flex;flex-direction:column;height:calc(100dvh - var(--topbar-height));background:#0B0E15}
+    .reader-bar{padding:10px 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--divider-subtle);background:var(--bg-surface)}
+    .reader-frame-wrap{flex:1;position:relative;display:flex;align-items:stretch;justify-content:center;padding:12px}
+    .lightbox-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(min(340px,100%),340px);gap:20px;min-height:calc(100vh - var(--topbar-height) - 48px)}
+    .lightbox-stage{position:relative;border-radius:var(--radius-xl);background:#06080E;border:1px solid var(--card-border);overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:460px}
+    @media (max-width:1100px){
+      .detail-hero{grid-template-columns:190px 1fr;gap:22px;padding:22px}
+    }
+    @media (max-width:1024px){
+      /* Mirrors players.css final watch layout (flex + display:contents
+         ordering) so the skeleton does not reflow when players.css lands. */
+      .watch-grid{display:flex;flex-direction:column;gap:0}
+      .watch-grid>div{display:contents}
+      .watch-grid>div>:nth-child(1){order:1}
+      .watch-grid>div>:nth-child(2){order:2}
+      .watch-grid>div>:nth-child(3){order:3}
+      .watch-grid>div>:nth-child(4){order:4}
+      .watch-grid>aside{order:5;width:100%;min-width:0}
+      .watch-grid>div>:nth-child(5){order:6}
+      .watch-grid>div>:nth-child(6){order:7}
+      .studio-audio-page{grid-template-columns:minmax(0,1fr)}
+      .audio-chapters-panel{max-height:none}
+      .lightbox-layout{grid-template-columns:minmax(0,1fr);min-height:0;gap:16px}
+      .lightbox-layout>div,.lightbox-layout>aside{min-width:0;width:100%}
+    }
+    @media (max-width:767px){
+      .detail-hero{grid-template-columns:1fr;gap:18px;padding:20px 16px;border-radius:var(--radius-lg)}
+      .detail-cover-box{width:min(220px,62vw);max-width:220px;margin:0 auto}
+      .detail-info{width:100%}
+      .detail-skeleton-info .sk-title{height:58px}
+      .detail-skeleton-info .sk-primary{height:106px;border-radius:22px}
+      .detail-skeleton-info .sk-tiles{height:62px}
+      .detail-skeleton-info .sk-collection{height:98px;border-radius:22px}
+      .media-card-body:has(>.skeleton){min-height:108px}
+      .upnext-skel{height:86px}
+      .watch-skel-title{height:51px}
+      .watch-skel-pills{height:58px}
+      .watch-grid[data-lv-loading] .surface-card{margin-bottom:14px}
+      .detail-skeleton-info .sk-title,.detail-skeleton-info .sk-creator,.detail-skeleton-info .sk-follow,.detail-skeleton-info .sk-chips{align-self:center}
+      .section-head{margin:24px 0 14px;align-items:flex-end;flex-wrap:wrap}
+      .section-head>*{min-width:0}
+      .section-title{line-height:1.2}
+      .shelf-rail{grid-auto-columns:clamp(138px,42vw,168px);gap:12px;margin:0 calc(var(--gutter) * -1);padding-left:var(--gutter);padding-right:var(--gutter);scroll-padding-left:var(--gutter)}
+      .media-card-body{padding:10px 11px 12px}
+      .cinema-stage{width:calc(100% + (2 * var(--gutter)));margin-left:calc(var(--gutter) * -1);margin-top:calc(clamp(16px,3vw,24px) * -1);border-radius:0;border:0;box-shadow:none;z-index:1}
+      .studio-audio-page{padding:14px var(--gutter) calc(var(--mobile-nav-height) + 40px + var(--safe-bottom));gap:16px;min-height:0}
+      .studio-audio-stage{padding:16px 14px 20px;gap:14px;border-radius:var(--radius-lg)}
+      .audio-chapters-panel{padding:16px 12px}
+      .reader-bar{padding:8px 12px;flex-wrap:nowrap}
+      .reader-frame-wrap{padding:0}
+      .lightbox-stage{height:54dvh;min-height:300px;border-radius:var(--radius-lg)}
+    }
+    @media (min-width:576px) and (max-width:767px){.detail-skeleton-info .sk-collection{height:44px;border-radius:999px}}
+    @media (max-width:430px){
+      .detail-cover-box{width:min(190px,64vw)}
+      .detail-skeleton-info .sk-tiles{height:120px}
+      .section-head{gap:10px}
+      .section-eyebrow{letter-spacing:.1em}
+    }
+    @media (max-width:384px){.detail-skeleton-info .sk-collection{height:152px}}
+    @media (max-width:360px){
+      .section-title{font-size:1.16rem}
+      .section-eyebrow{font-size:.64rem;letter-spacing:.08em}
+    }
+    @media (max-height:500px) and (max-width:950px){
+      .cinema-stage{max-height:calc(100dvh - 120px);margin:0 auto;width:min(100%,calc((100dvh - 120px) * 16 / 9))}
+      .lightbox-stage{min-height:0;height:calc(100dvh - 140px)}
+    }
   </style>
 
   <!-- Stylesheets: non-blocking preload + onload swap. The inline boot
-       CSS above already paints the exact shell/skeleton geometry, so
-       first paint no longer waits on ~180KB of CSS; app.js awaits
+       CSS above already paints the exact shell/skeleton geometry
+       (including route-skeleton classes: detail-hero, media-card,
+       watch/audio/read/image stages), so first paint no longer waits
+       on ~180KB of CSS and the async swap moves nothing; app.js awaits
        __lvCssReady before its first render, so real UI never paints
-       unstyled (no FOUC, CLS stays 0). The gate resolves on load OR
+       unstyled. Layout-critical sheets stay async on purpose: making
+       tokens/layout/components render-blocking would re-add the
+       render-blocking insight (~33KB gzip) for zero geometry gain now
+       that boot CSS mirrors their final cascade; players.css remains
+       on-demand deferred for routes that never use it. The gate resolves on load OR
        error OR after 3s — a failed/slow sheet can never strand the
        skeleton. players.css (watch/audio/reader/lightbox + follow
        pill, ~52KB) is not shipped to routes that never use it: it
        loads on demand via __lvEnsurePlayersCss (app.js calls it
        before rendering those pages; direct landings start it here
        and gate first render on it, same as the shell sheets). -->
-  <script>
+  <script data-cfasync="false">
     (function () {
       var need = { tokens: 1, layout: 1, components: 1 };
       var done = {}, resolve;
@@ -287,7 +420,7 @@
           playersPromise = new Promise(function (res) {
             var link = document.createElement('link');
             link.rel = 'preload'; link.as = 'style';
-            link.href = '/css/players.css?v=20261219p';
+            link.href = '/css/players.css?v=20261219q';
             var settled = false;
             var finish = function () {
               if (settled) return; settled = true;
@@ -312,20 +445,20 @@
       }
     })();
   </script>
-  <link rel="preload" as="style" href="/css/tokens.css?v=20261219p" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('tokens')" onerror="__lvCssDone('tokens')" />
-  <link rel="preload" as="style" fetchpriority="high" href="/css/layout.css?v=20261219p" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('layout')" onerror="__lvCssDone('layout')" />
-  <link rel="preload" as="style" fetchpriority="high" href="/css/components.css?v=20261219p" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('components')" onerror="__lvCssDone('components')" />
+  <link rel="preload" as="style" href="/css/tokens.css?v=20261219q" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('tokens')" onerror="__lvCssDone('tokens')" />
+  <link rel="preload" as="style" fetchpriority="high" href="/css/layout.css?v=20261219q" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('layout')" onerror="__lvCssDone('layout')" />
+  <link rel="preload" as="style" fetchpriority="high" href="/css/components.css?v=20261219q" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('components')" onerror="__lvCssDone('components')" />
   <template id="lv-players-slot"></template>
-  <script>if (window.__lvPlayersWanted) window.__lvEnsurePlayersCss();</script>
+  <script data-cfasync="false">if (window.__lvPlayersWanted) window.__lvEnsurePlayersCss();</script>
   <noscript>
-    <link rel="stylesheet" href="/css/tokens.css?v=20261219p" />
-    <link rel="stylesheet" href="/css/layout.css?v=20261219p" />
-    <link rel="stylesheet" href="/css/components.css?v=20261219p" />
-    <link rel="stylesheet" href="/css/players.css?v=20261219p" />
+    <link rel="stylesheet" href="/css/tokens.css?v=20261219q" />
+    <link rel="stylesheet" href="/css/layout.css?v=20261219q" />
+    <link rel="stylesheet" href="/css/components.css?v=20261219q" />
+    <link rel="stylesheet" href="/css/players.css?v=20261219q" />
   </noscript>
   <!-- Start the app module download in parallel with CSS instead of
-       waiting for the body-end <script> to be parsed -->
-  <link rel="modulepreload" href="/js/app.js?v=20261219p" />
+       waiting for the body-end script to be parsed -->
+  <link rel="modulepreload" href="/js/app.js?v=20261219q" />
   <!-- Flatten the module graph: app.js statically imports ~20 modules,
        which import ~9 more (dataService alone is ~80KB, discovered only
        at depth 2) — without these, the browser walks HTML -> app.js ->
@@ -336,28 +469,28 @@
        low keeps them behind shell CSS and the LCP cover. STAMP: keep
        ?v= in sync with the imports on every release bump, and refresh
        this list if app.js static imports change. -->
-  <link rel="modulepreload" href="/js/components/avatar.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/components/languageTriggers.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/config/version.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/components/dailyCard.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/components/mobileDrawer.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/components/ui.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/components/userMenu.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/config/firebase.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/config/siteMode.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/i18n.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/pages/explorePage.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/router.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/activityService.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/adultContent.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/archiveApi.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/dataService.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/itemFilters.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/notificationService.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/store/authStore.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/store/libraryStore.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/utils/format.js?v=20261219p" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/utils/seo.js?v=20261219p" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/avatar.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/languageTriggers.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/config/version.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/dailyCard.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/mobileDrawer.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/ui.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/userMenu.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/config/firebase.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/config/siteMode.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/i18n.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/pages/explorePage.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/router.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/activityService.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/adultContent.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/archiveApi.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/dataService.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/itemFilters.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/notificationService.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/store/authStore.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/store/libraryStore.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/utils/format.js?v=20261219q" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/utils/seo.js?v=20261219q" fetchpriority="low" />
 
   <!-- Dynamic JSON-LD Container -->
   <script type="application/ld+json" id="ld-json-root">
@@ -401,7 +534,7 @@
     <div class="main-column">
       <!-- Top Frosted Sticky Header -->
       <div id="announcement-bar" hidden style="text-align:center;padding:8px 16px;font-size:.85rem;font-weight:600;background:var(--brand-gold-soft,#2a2110);color:var(--brand-gold,#d4af37);border-bottom:1px solid var(--brand-gold-border,#554411)"></div>
-      <script>(function(){try{var c=JSON.parse(localStorage.getItem('libravault_settings_cache_v1')||'null');var t=c&&c.announcement;if(!t){var d=JSON.parse(localStorage.getItem('libravault_db_v1')||'null');t=d&&d.settings&&d.settings.announcement;}t=String(t||'').trim();if(t){var b=document.getElementById('announcement-bar');b.textContent=t;b.hidden=false;}}catch(e){}})();</script>
+      <script data-cfasync="false">(function(){try{var c=JSON.parse(localStorage.getItem('libravault_settings_cache_v1')||'null');var t=c&&c.announcement;if(!t){var d=JSON.parse(localStorage.getItem('libravault_db_v1')||'null');t=d&&d.settings&&d.settings.announcement;}t=String(t||'').trim();if(t){var b=document.getElementById('announcement-bar');b.textContent=t;b.hidden=false;}}catch(e){}})();</script>
       <header id="topbar" class="topbar"><div class="lv-boot lv-boot-top" aria-hidden="true"><span class="lv-boot-hamburger"></span><span class="lv-boot-mobilebrand"><span class="lv-boot-mark">L</span><span class="lv-boot-wordmark">LIBRAVAULT</span></span><span class="lv-boot-search"><span class="lv-boot-bar"></span></span><span class="lv-boot-actions"><span class="lv-boot-circle"></span><span class="lv-boot-circle"></span><span class="lv-boot-lang"></span><span class="lv-boot-circle theme"></span><span class="lv-boot-circle keep"></span></span></div></header>
 
       <!-- Route Content Viewport -->
@@ -413,7 +546,7 @@
            first frame already matches the final layout. Markup mirrors
            js/pages/itemSkeleton.js — keep in sync. Skipped when the
            server injected a bot/SEO body (no .lv-boot-page present). -->
-      <script id="lv-boot-route-skeleton">
+      <script data-cfasync="false" id="lv-boot-route-skeleton">
       (function () {
         try {
           var main = document.getElementById('page-root');
@@ -447,6 +580,7 @@
               + '<div class="skeleton sk-follow" style="width:110px;max-width:100%;border-radius:999px"></div>'
               + '<div class="skeleton sk-chips" style="width:min(420px,100%);border-radius:999px"></div>'
               + '<div class="skeleton sk-primary" style="width:min(380px,100%)"></div>'
+              + (cls === 'is-software' ? '' : '<div class="skeleton sk-affiliate"></div>')
               + '<div class="skeleton sk-tiles" style="width:min(520px,100%)"></div>'
               + '<div class="skeleton sk-collection" style="width:min(440px,100%)"></div>'
               + '</div></div>'
@@ -463,17 +597,21 @@
           else if (/^\/watch\//.test(path)) {
             html = sr + '<div class="watch-grid" data-lv-loading aria-hidden="true">'
               + '<div style="min-width:0"><div class="cinema-stage skeleton"></div>'
-              + '<div class="surface-card" style="margin-top:16px">'
-              + '<div class="skeleton" style="height:28px;width:72%"></div>'
-              + '<div class="skeleton" style="height:18px;width:44%;margin-top:10px"></div>'
-              + '<div class="skeleton" style="height:44px;width:min(420px,100%);margin-top:16px;border-radius:999px"></div>'
-              + '</div></div>'
-              + '<div class="surface-card">'
-              + '<div class="skeleton" style="height:22px;width:120px;margin-bottom:14px"></div>'
-              + '<div class="skeleton" style="height:78px;margin-bottom:10px"></div>'
-              + '<div class="skeleton" style="height:78px;margin-bottom:10px"></div>'
-              + '<div class="skeleton" style="height:78px"></div>'
-              + '</div></div>';
+              + '<div style="margin-top:16px">'
+              + '<div class="skeleton" style="height:25px;width:150px;max-width:100%;margin-bottom:6px;border-radius:999px"></div>'
+              + '<div class="skeleton watch-skel-title" style="width:82%"></div></div>'
+              + '<div style="height:73px;display:flex;align-items:center"><div class="skeleton" style="height:44px;width:min(420px,100%);border-radius:999px"></div></div>'
+              + '<div class="skeleton watch-skel-pills" style="width:min(520px,100%);border-radius:999px"></div>'
+              + '<section class="surface-card">'
+              + '<div class="skeleton" style="height:28px;width:120px;margin-bottom:12px"></div>'
+              + '<div class="skeleton" style="height:25px;width:92%"></div></section></div>'
+              + '<aside style="min-width:0"><section class="surface-card">'
+              + '<div class="skeleton" style="height:28px;width:120px;margin-bottom:12px"></div>'
+              + '<div style="display:flex;flex-direction:column;gap:8px">'
+              + '<div class="skeleton upnext-skel"></div>'
+              + '<div class="skeleton upnext-skel"></div>'
+              + '<div class="skeleton upnext-skel"></div>'
+              + '</div></section></aside></div>';
           } else if (/^\/audio\//.test(path)) {
             fullBleed = true;
             html = sr + '<div class="studio-audio-page" data-lv-loading aria-hidden="true">'
@@ -532,7 +670,7 @@
 
   <!-- Pre-paint shell settings: collapsed rail / classic header must match
        the saved settings on first paint, not flip when app.js mounts. -->
-  <script>
+  <script data-cfasync="false">
     (function () {
       try {
         var st = JSON.parse(localStorage.getItem('libravault_web_store_v1') || '{}');
@@ -554,6 +692,6 @@
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
   <!-- App Bootstrap (ES Modules — Zero Build Required) -->
-  <script type="module" src="/js/app.js?v=20261219p"></script>
+  <script data-cfasync="false" type="module" src="/js/app.js?v=20261219q"></script>
 </body>
 </html>
