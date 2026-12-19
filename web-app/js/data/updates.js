@@ -11,9 +11,20 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.9.3';
+export const APP_VERSION = '1.9.4';
 
 export const UPDATES = [
+  {
+    version: '1.9.4',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'Professional dashboards + Firebase connected',
+    summary: 'Admin and user dashboards are now full-screen professional panels with their own sidebar, every menu in its own file. Firebase project connected for real accounts and data.',
+    items: [
+      { tag: 'Improved', text: 'No double sidebar — dashboard has its own professional layout.' },
+      { tag: 'New', text: 'Firebase connected: real login, Google sign-in and cloud data ready.' }
+    ]
+  },
   {
     version: '1.9.3',
     date: '2026-12-19',

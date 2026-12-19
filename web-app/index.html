@@ -46,6 +46,10 @@
           ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
           : saved;
         document.documentElement.setAttribute('data-theme', resolved);
+        // Dashboard routes use their own shell — hide site chrome pre-paint
+        if (location.pathname === '/admin' || location.pathname === '/dashboard') {
+          document.documentElement.classList.add('dashboard-route');
+        }
         var meta = document.getElementById('meta-theme-color');
         if (meta) meta.setAttribute('content', resolved === 'light' ? '#F5EFE3' : '#0A0D14');
       } catch (e) {}
@@ -53,10 +57,10 @@
   </script>
 
   <!-- Stylesheets -->
-  <link rel="stylesheet" href="/css/tokens.css?v=20261219h" />
-  <link rel="stylesheet" href="/css/layout.css?v=20261219h" />
-  <link rel="stylesheet" href="/css/components.css?v=20261219h" />
-  <link rel="stylesheet" href="/css/players.css?v=20261219h" />
+  <link rel="stylesheet" href="/css/tokens.css?v=20261219i" />
+  <link rel="stylesheet" href="/css/layout.css?v=20261219i" />
+  <link rel="stylesheet" href="/css/components.css?v=20261219i" />
+  <link rel="stylesheet" href="/css/players.css?v=20261219i" />
 
   <!-- Dynamic JSON-LD Container -->
   <script type="application/ld+json" id="ld-json-root">
@@ -105,6 +109,6 @@
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
   <!-- App Bootstrap (ES Modules — Zero Build Required) -->
-  <script type="module" src="/js/app.js?v=20261219h"></script>
+  <script type="module" src="/js/app.js?v=20261219i"></script>
 </body>
 </html>

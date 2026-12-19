@@ -2,12 +2,14 @@
  * LibraVault data service — one API for every collection the site uses.
  *
  * Two backends, same API:
- *  - DEMO MODE (default, no Firebase config): everything lives in this
+ *  - DEMO MODE (no config, or Firebase unreachable/not set up yet —
+ *    see connectionState): everything lives in this
  *    browser's localStorage under `libravault_db_v1`, seeded on first
  *    use with demo users / products / blog posts / donations /
  *    transactions so the whole site (shop, blog, donate, admin, pro)
  *    can be explored immediately. Demo logins are shown on /login.
- *  - FIREBASE MODE (config pasted in js/config/firebase.js): the
+ *  - FIREBASE MODE (config in js/config/firebase.js, project
+ *    ebookmela-91093): the
  *    Firebase compat SDK is lazy-loaded from Google's CDN and the same
  *    functions read/write Firestore collections:
  *    users / products / posts / donations / transactions / plans /
@@ -15,8 +17,10 @@
  *    document. Auth then goes through Firebase Auth
  *    (see firebaseAuthSignup/Login/Logout below).
  *
- * If the Firebase SDK fails to load, we fall back to demo mode instead
- * of breaking the site; isDemoMode() then reports true.
+ * If the SDK fails to load, Firestore is not created, rules deny the
+ * probe, Auth providers are off, or the browser is offline, we fall
+ * back to demo mode instead of breaking the site; isDemoMode() then
+ * reports true and connectionState carries the reason + console action.
  *
  * All functions except getSettings()/isDemoMode() return Promises.
  * getSettings() is synchronous (cached) because headers/footers need it
@@ -29,8 +33,8 @@
  * payments need a server that creates the order and verifies the
  * payment signature; the browser checkout alone is not proof of payment.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from '../config/firebase.js?v=20261219h';
-import { SAFE_MODE_DEFAULT, resolveSafeMode } from '../config/siteMode.js?v=20261219h';
+import { FIREBASE_CONFIG, isFirebaseConfigured } from '../config/firebase.js?v=20261219i';
+import { SAFE_MODE_DEFAULT, resolveSafeMode } from '../config/siteMode.js?v=20261219i';
 
 const DB_KEY = 'libravault_db_v1';
 const SETTINGS_CACHE_KEY = 'libravault_settings_cache_v1';
@@ -512,7 +516,15 @@ export async function saveSettings(patch) {
   const next = setSettingsCache({ ...settingsCache, ...cleanPatch });
   const fb = await ensureFirebase();
   if (fb) {
-    await fb.db.collection('settings').doc('site').set(clone(next), { merge: true });
+    try {
+      await fb.db.collection('settings').doc('site').set(clone(next), { merge: true });
+    } catch (err) {
+      if (!isBackendUnavailable(err)) throw err; // e.g. non-admin: surface it
+      markFirebaseFallback(err, 'firestore');
+      const db = loadDemoDb();
+      db.settings = clone(next);
+      saveDemoDb();
+    }
   } else {
     const db = loadDemoDb();
     db.settings = clone(next);
@@ -523,13 +535,120 @@ export async function saveSettings(patch) {
 
 /* ───────────────────────── firebase (lazy) ───────────────────────── */
 
-let firebaseState = null; // { app, auth, db } once loaded
+let firebaseState = null; // { app, auth, db } once loaded + probed OK
 let firebasePromise = null;
 let firebaseFailed = false;
 let settingsRefreshed = false;
 
+/**
+ * Live connection status for the admin overview / diagnostics.
+ * status: 'demo' (no config) | 'connecting' | 'connected' |
+ *         'fallback' (config present but Firebase unusable — the site
+ *         is running on local demo data instead of breaking).
+ * `reason` says what went wrong in plain words; `action` (alias
+ * `whatToEnable`) says exactly what to switch on in Firebase Console.
+ * Read it via getConnectionState() (copy) or import { connectionState }
+ * (live object, mutated in place as the state changes).
+ */
+export const connectionState = {
+  status: isFirebaseConfigured() ? 'connecting' : 'demo',
+  mode: isFirebaseConfigured() ? 'firebase' : 'demo',
+  configured: isFirebaseConfigured(),
+  connected: false,
+  demo: !isFirebaseConfigured(),
+  projectId: FIREBASE_CONFIG.projectId || '',
+  reason: isFirebaseConfigured() ? 'Firebase config found — checking connection…' : 'No Firebase config — running on local demo data.',
+  action: isFirebaseConfigured() ? '' : 'Add the Firebase web config in js/config/firebase.js.',
+  whatToEnable: '',
+  code: '',
+  analytics: FIREBASE_CONFIG.measurementId ? 'pending' : 'off',
+  checkedAt: null
+};
+connectionState.whatToEnable = connectionState.action;
+
+export function getConnectionState() {
+  return { ...connectionState };
+}
+
+function setConnectionState(patch) {
+  Object.assign(connectionState, patch);
+  connectionState.whatToEnable = connectionState.action || '';
+  connectionState.demo = connectionState.status !== 'connected';
+  connectionState.mode = connectionState.status === 'connected' ? 'firebase' : 'demo';
+  return getConnectionState();
+}
+
+/** Plain-words reason + console action for a Firebase failure. */
+function describeFirebaseError(err, stage = 'firestore') {
+  const code = String(err?.code || '');
+  const msg = String(err?.message || err || '');
+  if (stage === 'sdk') {
+    return { code: code || 'sdk-load-failed',
+      reason: 'The Firebase SDK could not be loaded (offline or CDN blocked). The site is using local demo data instead.',
+      action: 'Check the internet connection, then reload the page.' };
+  }
+  if (code === 'auth/operation-not-allowed' || code === 'auth/configuration-not-found') {
+    return { code, reason: 'Firebase Authentication is not enabled yet (or the sign-in provider is off), so real accounts cannot be created. The site is using local demo accounts instead.',
+      action: 'Firebase Console → Build → Authentication → Get started → Sign-in method → enable Email/Password AND Google.' };
+  }
+  if (code === 'auth/unauthorized-domain') {
+    return { code, reason: 'This domain is not in Firebase Auth authorized domains, so Google sign-in is blocked. The site is using local demo accounts instead.',
+      action: 'Firebase Console → Authentication → Settings → Authorized domains → add ebookmela.co.in, www.ebookmela.co.in and libravault.pages.dev.' };
+  }
+  if (code === 'permission-denied' || /PERMISSION_DENIED|Missing or insufficient permissions/i.test(msg)) {
+    return { code: code || 'permission-denied', reason: 'Firestore refused the connection probe — the database may not be created yet, or its security rules do not allow the public settings read. The site is using local demo data instead.',
+      action: 'Firebase Console → Build → Firestore Database → Create database (Production mode), then Firestore → Rules → paste the rules from js/config/firebase.js and Publish.' };
+  }
+  if (code === 'not-found' || code === 'failed-precondition' || /has not been used|not enabled|does not exist/i.test(msg)) {
+    return { code: code || 'not-found', reason: 'The Firestore database does not exist yet for this project. The site is using local demo data instead.',
+      action: 'Firebase Console → Build → Firestore Database → Create database (Production mode), then paste the rules from js/config/firebase.js.' };
+  }
+  if (code === 'unavailable' || code === 'deadline-exceeded' || code === 'auth/network-request-failed' || /network|offline|timed out|Failed to load/i.test(msg)) {
+    return { code: code || 'unavailable', reason: stage === 'sdk'
+        ? 'The Firebase SDK could not be loaded (offline or CDN blocked). The site is using local demo data instead.'
+        : 'Firebase could not be reached (offline or service unavailable). The site is using local demo data instead.',
+      action: 'Check the internet connection, then reload. If it persists, confirm Firestore + Authentication are enabled in Firebase Console.' };
+  }
+  return { code, reason: `Firebase is unavailable (${msg || 'unknown error'}). The site is using local demo data instead.`,
+    action: 'Firebase Console → enable Authentication (Email/Password + Google), create Firestore, and publish the rules from js/config/firebase.js.' };
+}
+
+/** Errors that mean "backend unusable" (vs. a normal authz refusal). */
+function isBackendUnavailable(err) {
+  const code = String(err?.code || '');
+  return ['unavailable', 'deadline-exceeded', 'not-found', 'failed-precondition',
+    'auth/network-request-failed', 'auth/operation-not-allowed',
+    'auth/configuration-not-found', 'auth/unauthorized-domain'].includes(code) ||
+    /network|offline|timed out/i.test(String(err?.message || ''));
+}
+
+/**
+ * Drop to local demo mode for the rest of this page session (a reload
+ * retries Firebase). Never throws — the site must keep working.
+ */
+function markFirebaseFallback(err, stage = 'firestore') {
+  const info = describeFirebaseError(err, stage);
+  firebaseFailed = true;
+  firebaseState = null;
+  firebasePromise = null;
+  setConnectionState({
+    status: 'fallback', connected: false, code: info.code,
+    reason: info.reason, action: info.action, checkedAt: now()
+  });
+  try { settingsCache = mergeSettings(loadDemoDb().settings); } catch {}
+  try { usersCache = loadDemoDb().users.map(publicUser); } catch {}
+  console.warn('[LibraVault] Firebase unavailable, using demo mode:', info.reason);
+  return null;
+}
+
 export function isDemoMode() {
   return !isFirebaseConfigured() || firebaseFailed;
+}
+
+/** Probe (or re-check) the Firebase connection; resolves with the state. */
+export async function probeFirebaseConnection() {
+  await ensureFirebase();
+  return getConnectionState();
 }
 
 function loadScript(src) {
@@ -551,9 +670,46 @@ function loadScript(src) {
   });
 }
 
+function withTimeout(promise, ms, label) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        const err = new Error(`${label} timed out`);
+        err.code = 'deadline-exceeded';
+        reject(err);
+      }, ms);
+    })
+  ]).finally(() => clearTimeout(timer));
+}
+
 /**
- * Returns { app, auth, db } when Firebase is configured and loaded,
- * or null in demo mode / after a load failure (demo fallback).
+ * Optional Analytics: only when a measurementId is configured AND the
+ * browser supports it. Any failure is swallowed — Analytics must
+ * never break Auth/Firestore or the page.
+ */
+async function initAnalyticsGuarded(fb, app, base) {
+  if (!FIREBASE_CONFIG.measurementId) { setConnectionState({ analytics: 'off' }); return; }
+  try {
+    await loadScript(`${base}/firebase-analytics-compat.js`);
+    const supported = typeof fb.analytics?.isSupported === 'function'
+      ? await fb.analytics.isSupported().catch(() => false) : false;
+    if (!supported) { setConnectionState({ analytics: 'unsupported' }); return; }
+    fb.analytics(app);
+    setConnectionState({ analytics: 'on' });
+  } catch {
+    setConnectionState({ analytics: 'unsupported' });
+  }
+}
+
+/**
+ * Returns { app, auth, db } when Firebase is configured, the compat
+ * SDK (app + auth + firestore) loaded, and a Firestore probe read
+ * succeeded — or null in demo mode / on any failure (demo fallback,
+ * see connectionState for the reason). The probe reads settings/site,
+ * which the published rules allow publicly; if Firestore is not
+ * created yet or rules deny it, we fall back instead of crashing.
  */
 async function ensureFirebase() {
   if (!isFirebaseConfigured() || firebaseFailed) return null;
@@ -561,24 +717,33 @@ async function ensureFirebase() {
   if (!firebasePromise) {
     firebasePromise = (async () => {
       const base = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}`;
-      await loadScript(`${base}/firebase-app-compat.js`);
-      await loadScript(`${base}/firebase-auth-compat.js`);
-      await loadScript(`${base}/firebase-firestore-compat.js`);
+      try {
+        await loadScript(`${base}/firebase-app-compat.js`);
+        await loadScript(`${base}/firebase-auth-compat.js`);
+        await loadScript(`${base}/firebase-firestore-compat.js`);
+      } catch (err) {
+        return markFirebaseFallback(err, 'sdk');
+      }
       const fb = globalThis.firebase;
-      if (!fb?.initializeApp) throw new Error('Firebase SDK did not initialise');
+      if (!fb?.initializeApp || !fb.auth || !fb.firestore) {
+        return markFirebaseFallback(new Error('Firebase SDK did not initialise'), 'sdk');
+      }
       const app = fb.apps?.length ? fb.app() : fb.initializeApp(FIREBASE_CONFIG);
-      firebaseState = { app, auth: fb.auth(), db: fb.firestore() };
-      refreshSettingsFromFirestore(firebaseState).catch(() => {});
+      const state = { app, auth: fb.auth(), db: fb.firestore() };
+      // Probe: proves Firestore exists + rules allow the public read.
+      const snap = await withTimeout(
+        state.db.collection('settings').doc('site').get(), 8000, 'Firestore probe');
+      firebaseState = state;
+      settingsRefreshed = true;
+      if (snap?.exists) setSettingsCache({ ...settingsCache, ...snap.data() });
+      setConnectionState({
+        status: 'connected', connected: true, code: '', checkedAt: now(),
+        reason: `Connected to Firebase project ${FIREBASE_CONFIG.projectId} (Auth + Firestore).`,
+        action: ''
+      });
+      initAnalyticsGuarded(fb, app, base).catch(() => {});
       return firebaseState;
-    })().catch((err) => {
-      // Robust fallback: a blocked CDN / bad config must not break the
-      // site — drop to demo mode and say so in the console.
-      console.warn('[LibraVault] Firebase unavailable, using demo mode:', err?.message || err);
-      firebaseFailed = true;
-      firebasePromise = null;
-      settingsCache = mergeSettings(loadDemoDb().settings);
-      return null;
-    });
+    })().catch((err) => markFirebaseFallback(err, 'firestore'));
   }
   return firebasePromise;
 }
@@ -595,7 +760,13 @@ export async function refreshSettings() {
   const fb = await ensureFirebase();
   if (fb) {
     settingsRefreshed = false;
-    await refreshSettingsFromFirestore(fb);
+    try {
+      await refreshSettingsFromFirestore(fb);
+    } catch (err) {
+      if (isBackendUnavailable(err) || err?.code === 'permission-denied') {
+        markFirebaseFallback(err, 'firestore');
+      }
+    }
   } else {
     settingsCache = mergeSettings(loadDemoDb().settings);
   }
@@ -623,32 +794,78 @@ export function getCachedUsers() {
   return clone(usersCache);
 }
 
+// Warm-up: start the Firebase probe on first import so isDemoMode()
+// and connectionState reflect reality (connected vs demo fallback)
+// before the admin overview / auth pages render. Fire-and-forget —
+// ensureFirebase never rejects.
+if (isFirebaseConfigured()) ensureFirebase().catch(() => {});
+
 /* ───────────────────────── generic collection ops ───────────────────────── */
+
+// Public collections (rules allow anyone to read): a permission-denied
+// here means Firestore/rules are not set up yet → demo fallback.
+// Private collections (users/donations/transactions/subscriptions/
+// referrals): permission-denied is the rules working as intended for
+// guests/non-admins → return empty, stay connected, never leak demo rows.
+const PUBLIC_COLLECTIONS = new Set(['products', 'posts', 'plans', 'settings', 'coupons', 'activity']);
+
+function demoList(name) { return clone(loadDemoDb()[name] || []); }
+function demoGet(name, id) {
+  return clone((loadDemoDb()[name] || []).find((x) => x.id === id) || null);
+}
 
 async function listCollection(name) {
   const fb = await ensureFirebase();
   if (fb) {
-    const snap = await fb.db.collection(name).get();
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    try {
+      const snap = await fb.db.collection(name).get();
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    } catch (err) {
+      if (isBackendUnavailable(err) ||
+          (err?.code === 'permission-denied' && PUBLIC_COLLECTIONS.has(name))) {
+        markFirebaseFallback(err, 'firestore');
+        return demoList(name);
+      }
+      if (err?.code === 'permission-denied') return [];
+      throw err;
+    }
   }
-  return clone(loadDemoDb()[name] || []);
+  return demoList(name);
 }
 
 async function getDoc(name, id) {
   const fb = await ensureFirebase();
   if (fb) {
-    const snap = await fb.db.collection(name).doc(id).get();
-    return snap.exists ? { id: snap.id, ...snap.data() } : null;
+    try {
+      const snap = await fb.db.collection(name).doc(id).get();
+      return snap.exists ? { id: snap.id, ...snap.data() } : null;
+    } catch (err) {
+      if (isBackendUnavailable(err) ||
+          (err?.code === 'permission-denied' && PUBLIC_COLLECTIONS.has(name))) {
+        markFirebaseFallback(err, 'firestore');
+        return demoGet(name, id);
+      }
+      if (err?.code === 'permission-denied') return null;
+      throw err;
+    }
   }
-  return clone((loadDemoDb()[name] || []).find((x) => x.id === id) || null);
+  return demoGet(name, id);
 }
 
 async function putDoc(name, item) {
   const fb = await ensureFirebase();
   if (fb) {
     const { id, ...data } = item;
-    await fb.db.collection(name).doc(id).set(clone(data), { merge: true });
-    return clone(item);
+    try {
+      await fb.db.collection(name).doc(id).set(clone(data), { merge: true });
+      return clone(item);
+    } catch (err) {
+      // Backend gone (offline / not created): keep working locally.
+      // Permission-denied is a real authz refusal — surface it so the
+      // admin UI can toast instead of faking a successful save.
+      if (!isBackendUnavailable(err)) throw err;
+      markFirebaseFallback(err, 'firestore');
+    }
   }
   const db = loadDemoDb();
   const list = db[name] || (db[name] = []);
@@ -662,8 +879,13 @@ async function putDoc(name, item) {
 async function removeDoc(name, id) {
   const fb = await ensureFirebase();
   if (fb) {
-    await fb.db.collection(name).doc(id).delete();
-    return true;
+    try {
+      await fb.db.collection(name).doc(id).delete();
+      return true;
+    } catch (err) {
+      if (!isBackendUnavailable(err)) throw err;
+      markFirebaseFallback(err, 'firestore');
+    }
   }
   const db = loadDemoDb();
   db[name] = (db[name] || []).filter((x) => x.id !== id);
@@ -675,6 +897,12 @@ async function removeDoc(name, id) {
 
 export async function listUsers() {
   const users = await listCollection('users');
+  // Firebase + rules: only admins may list users. A denied list comes
+  // back empty — keep the cached snapshot instead of wiping it (that
+  // would log the current user out on refresh).
+  if (!isDemoMode() && users.length === 0 && usersCache.length > 0) {
+    return clone(usersCache);
+  }
   const sorted = users.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
   setUsersCache(sorted);
   return sorted.map(publicUser);
@@ -718,8 +946,15 @@ export async function getUserAuthByEmail(email) {
   const target = String(email || '').trim().toLowerCase();
   const fb = await ensureFirebase();
   if (fb) {
-    const snap = await fb.db.collection('users').where('email', '==', target).limit(1).get();
-    return snap.empty ? null : { id: snap.docs[0].id, ...snap.docs[0].data() };
+    try {
+      const snap = await fb.db.collection('users').where('email', '==', target).limit(1).get();
+      return snap.empty ? null : { id: snap.docs[0].id, ...snap.docs[0].data() };
+    } catch (err) {
+      if (isBackendUnavailable(err)) {
+        markFirebaseFallback(err, 'firestore');
+      } else if (err?.code !== 'permission-denied') throw err;
+      else return null; // rules: guests cannot query users — expected
+    }
   }
   return clone(loadDemoDb().users.find((u) => u.email === target) || null);
 }
@@ -754,8 +989,13 @@ export async function listPosts() {
 export async function getPostBySlug(slug) {
   const fb = await ensureFirebase();
   if (fb) {
-    const snap = await fb.db.collection('posts').where('slug', '==', slug).limit(1).get();
-    return snap.empty ? null : { id: snap.docs[0].id, ...snap.docs[0].data() };
+    try {
+      const snap = await fb.db.collection('posts').where('slug', '==', slug).limit(1).get();
+      return snap.empty ? null : { id: snap.docs[0].id, ...snap.docs[0].data() };
+    } catch (err) {
+      if (!isBackendUnavailable(err) && err?.code !== 'permission-denied') throw err;
+      markFirebaseFallback(err, 'firestore');
+    }
   }
   return clone(loadDemoDb().posts.find((p) => p.slug === slug) || null);
 }
@@ -1069,6 +1309,17 @@ export async function ensureReferralCode(user) {
 export async function findReferrerByCode(code) {
   const target = normalizeReferralCode(code);
   if (!REFERRAL_CODE_RE.test(target)) return null;
+  const fb = await ensureFirebase();
+  if (fb) {
+    try {
+      const snap = await fb.db.collection('users')
+        .where('referralCode', '==', target).limit(1).get();
+      return snap.empty ? null : publicUser({ id: snap.docs[0].id, ...snap.docs[0].data() });
+    } catch (err) {
+      if (isBackendUnavailable(err)) markFirebaseFallback(err, 'firestore');
+      else return null; // rules deny user queries for non-admins: no bonus, no crash
+    }
+  }
   const users = await listUsers();
   return users.find((u) => referralCodeForUser(u) === target) || null;
 }
@@ -1079,6 +1330,19 @@ export async function listReferrals() {
 }
 
 export async function listReferralsForUser(userId) {
+  const fb = await ensureFirebase();
+  if (fb) {
+    try {
+      const snap = await fb.db.collection('referrals')
+        .where('referrerId', '==', userId).get();
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    } catch (err) {
+      if (isBackendUnavailable(err)) markFirebaseFallback(err, 'firestore');
+      else if (err?.code === 'permission-denied') return [];
+      else throw err;
+    }
+  }
   const referrals = await listReferrals();
   return referrals.filter((r) => String(r.referrerId) === String(userId));
 }
@@ -1289,9 +1553,39 @@ function friendlyAuthError(err) {
     'auth/popup-blocked': 'Your browser blocked the Google sign-in popup. Allow popups for this site and try again.',
     'auth/cancelled-popup-request': 'Google sign-in was interrupted. Please try again.',
     'auth/account-exists-with-different-credential': 'An account with this email already exists with a different sign-in method. Log in with your password instead.',
-    'auth/operation-not-allowed': 'Google sign-in is not enabled yet. Enable it in Firebase Console → Authentication → Sign-in method → Google.'
+    'auth/operation-not-allowed': 'This sign-in method is not enabled yet. Enable Email/Password and Google in Firebase Console → Authentication → Sign-in method.',
+    'auth/configuration-not-found': 'Firebase Authentication is not set up yet. Firebase Console → Authentication → Get started, then enable Email/Password and Google.',
+    'auth/unauthorized-domain': 'This domain is not authorized for sign-in yet. Add it in Firebase Console → Authentication → Settings → Authorized domains.'
   };
   return new Error(map[code] || err?.message || 'Authentication failed. Please try again.');
+}
+
+/**
+ * Seed the default catalogue once, when the first admin claims the
+ * project, so a fresh Firestore does not leave shop/blog/pro empty.
+ * Best-effort per collection — never blocks signup.
+ */
+async function seedDefaultsIfEmpty(fb) {
+  const seed = seedDb();
+  const jobs = [
+    ['settings', 'site', clone(DEFAULT_SETTINGS)],
+    ...seed.products.map((x) => ['products', x.id, x]),
+    ...seed.posts.map((x) => ['posts', x.id, x]),
+    ...seed.plans.map((x) => ['plans', x.id, x])
+  ];
+  const empty = {};
+  for (const name of ['products', 'posts', 'plans']) {
+    try {
+      empty[name] = (await fb.db.collection(name).limit(1).get()).empty;
+    } catch { empty[name] = false; }
+  }
+  await Promise.allSettled(jobs.map(async ([name, id, data]) => {
+    if (name !== 'settings' && !empty[name]) return;
+    const { id: _drop, ...rest } = data;
+    const ref = fb.db.collection(name).doc(id);
+    if (name === 'settings' && (await ref.get()).exists) return;
+    await ref.set(clone(rest), { merge: true });
+  }));
 }
 
 async function ensureProfile(fb, authUser, name, provider = 'password') {
@@ -1304,11 +1598,38 @@ async function ensureProfile(fb, authUser, name, provider = 'password') {
     await ref.set(patch, { merge: true }).catch(() => {});
     return publicUser({ ...profile, ...patch });
   }
-  // First account while the users collection is empty becomes admin.
+  // First real account becomes admin. The old "users collection empty?"
+  // check cannot work under secure rules (only admins may list users,
+  // so the query is denied and everyone stayed 'user'). Instead the
+  // first account claims the public meta/bootstrap marker: creating it
+  // succeeds exactly once (later writes are updates, admin-only), and
+  // the users create rule only allows role 'admin' for that claimant.
   let role = 'user';
+  let claimedBootstrap = false;
   try {
-    const any = await fb.db.collection('users').limit(1).get();
-    if (any.empty) role = 'admin';
+    const bootRef = fb.db.collection('meta').doc('bootstrap');
+    const boot = await bootRef.get();
+    if (!boot.exists) {
+      // Legacy guard: if users are readable and already exist, this is
+      // not the first account — seal the marker without granting admin.
+      let legacyUsers = false;
+      try {
+        legacyUsers = !(await fb.db.collection('users').limit(1).get()).empty;
+      } catch {}
+      if (legacyUsers) {
+        await bootRef.set({
+          adminClaimed: true, adminUid: '', claimedAt: now(), legacy: true
+        }).catch(() => {});
+      } else {
+        try {
+          await bootRef.set({
+            adminClaimed: true, adminUid: authUser.uid, claimedAt: now()
+          });
+          role = 'admin';
+          claimedBootstrap = true;
+        } catch { /* lost the race / rules not published: stay 'user' */ }
+      }
+    }
   } catch {}
   const profile = {
     id: authUser.uid,
@@ -1320,7 +1641,23 @@ async function ensureProfile(fb, authUser, name, provider = 'password') {
   profile.referralCode = derivedReferralCode(profile);
   const { id, ...data } = profile;
   await ref.set(data, { merge: true });
+  if (claimedBootstrap) seedDefaultsIfEmpty(fb).catch(() => {});
   return publicUser(profile);
+}
+
+/**
+ * Auth/profile failures that mean "backend not set up / unreachable"
+ * fall back to a local demo account (return null → authStore demo
+ * path) instead of dead-ending the user. Real credential errors
+ * (wrong password, email in use, …) still throw friendly messages.
+ */
+function authFallbackOrThrow(err) {
+  const code = String(err?.code || '');
+  if (isBackendUnavailable(err) || code === 'permission-denied' ||
+      code === 'auth/internal-error' || code === 'auth/api-key-not-valid.-please-pass-a-valid-api-key.') {
+    return markFirebaseFallback(err, code.startsWith('auth/') ? 'auth' : 'firestore');
+  }
+  throw friendlyAuthError(err);
 }
 
 export async function firebaseAuthSignup({ name, email, password }) {
@@ -1332,7 +1669,7 @@ export async function firebaseAuthSignup({ name, email, password }) {
       await cred.user.updateProfile({ displayName: name }).catch(() => {});
     }
     return await ensureProfile(fb, cred.user, name);
-  } catch (err) { throw friendlyAuthError(err); }
+  } catch (err) { return authFallbackOrThrow(err); }
 }
 
 export async function firebaseAuthLogin({ email, password }) {
@@ -1341,7 +1678,7 @@ export async function firebaseAuthLogin({ email, password }) {
   try {
     const cred = await fb.auth.signInWithEmailAndPassword(email, password);
     return await ensureProfile(fb, cred.user);
-  } catch (err) { throw friendlyAuthError(err); }
+  } catch (err) { return authFallbackOrThrow(err); }
 }
 
 export async function firebaseAuthLogout() {
@@ -1366,5 +1703,5 @@ export async function firebaseAuthGoogle() {
     provider.setCustomParameters({ prompt: 'select_account' });
     const cred = await fb.auth.signInWithPopup(provider);
     return await ensureProfile(fb, cred.user, cred.user.displayName, 'google');
-  } catch (err) { throw friendlyAuthError(err); }
+  } catch (err) { return authFallbackOrThrow(err); }
 }

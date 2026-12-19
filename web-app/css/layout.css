@@ -1322,3 +1322,345 @@ body.has-mini-player .site-footer {
   }
   .footer-version-pill { padding: 2px 7px; flex-shrink: 0; }
 }
+
+/* ==========================================================================
+   Dashboard shell (2026-12-19) — /admin + /dashboard render their own
+   full-screen shell instead of the site chrome. js/app.js toggles
+   `dashboard-route` on <html> + <body> (index.html pre-paint sets it
+   on <html> for direct loads); the mini player is kept.
+   Shared structure for both dashboard pages:
+     .dash-shell
+       .dash-side > .dash-brand + .dash-nav > .dash-nav-link(.active)
+                  + .dash-side-foot (user card: .dash-side-user)
+       .dash-main > .dash-topbar + .dash-content
+   Theme tokens only — works in dark + light.
+   ========================================================================== */
+
+/* Site chrome off; page column goes truly full-bleed */
+html.dashboard-route #sidebar,
+html.dashboard-route #topbar,
+html.dashboard-route #site-footer,
+html.dashboard-route #mobile-nav,
+html.dashboard-route #announcement-bar,
+html.dashboard-route #mobile-drawer,
+html.dashboard-route .lv-install {
+  display: none !important;
+}
+html.dashboard-route .app-shell {
+  display: block;
+  min-height: 100dvh;
+}
+html.dashboard-route .main-column,
+html.dashboard-route .page-root {
+  width: 100%;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.dashboard-route .main-column {
+  display: block;
+  min-height: 100dvh;
+}
+html.dashboard-route .page-root {
+  display: block;
+  min-height: 100dvh;
+}
+/* Mini player stays, re-anchored to the dashboard sidebar width
+   (the collapsed site-sidebar offset must not pull it over .dash-side) */
+html.dashboard-route #mini-audio-bar {
+  left: calc(260px + 24px);
+}
+
+.dash-shell {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  min-height: 100dvh;
+  width: 100%;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+/* Sticky dashboard sidebar */
+.dash-side {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: calc(16px + var(--safe-top, 0px)) 14px calc(16px + var(--safe-bottom, 0px));
+  background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-surface-low) 100%);
+  border-right: 1px solid var(--divider-subtle);
+  z-index: 40;
+}
+.dash-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  min-width: 0;
+  padding: 4px 8px 16px;
+  border-bottom: 1px solid var(--divider-subtle);
+  font-family: var(--font-brand);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-primary);
+}
+.dash-brand svg { color: var(--brand-gold); flex-shrink: 0; }
+.dash-brand > * { min-width: 0; }
+a.dash-brand:hover { color: var(--brand-gold); }
+
+.dash-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 12px;
+}
+/* Optional section labels inside the nav */
+.dash-nav > h2,
+.dash-nav > h3,
+.dash-nav > p {
+  margin: 14px 0 4px;
+  padding: 0 12px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.dash-nav > h2:first-child,
+.dash-nav > h3:first-child,
+.dash-nav > p:first-child { margin-top: 0; }
+
+.dash-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+.dash-nav-link svg { width: 20px; height: 20px; flex-shrink: 0; }
+.dash-nav-link > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dash-nav-link:hover {
+  background: var(--pill-bg);
+  color: var(--text-primary);
+}
+.dash-nav-link.active,
+.dash-nav-link[aria-current="page"] {
+  background: var(--brand-gold-soft);
+  color: var(--brand-gold);
+  border-color: var(--brand-gold-border);
+  box-shadow: inset 3px 0 0 var(--brand-gold);
+}
+
+/* Sidebar foot: user card / back-to-site / log out, pinned to bottom */
+.dash-side-foot {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--divider-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+.dash-side-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: linear-gradient(160deg, var(--card-top), var(--card-bottom));
+  box-shadow: var(--card-shadow);
+  color: var(--text-primary);
+}
+.dash-side-user > * { min-width: 0; }
+
+/* Main column: sticky topbar + scrolling content */
+.dash-main {
+  min-width: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-canvas);
+}
+.dash-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  min-height: var(--topbar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: calc(10px + var(--safe-top, 0px)) clamp(16px, 3vw, 32px) 10px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--divider-subtle);
+}
+.dash-topbar > * { min-width: 0; }
+.dash-topbar h1,
+.dash-topbar h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+.dash-content {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: clamp(16px, 3vw, 32px);
+  padding-bottom: calc(40px + var(--safe-bottom, 0px));
+}
+/* Keep the last dashboard row clear of the floating mini player */
+body.has-mini-player .dash-content {
+  padding-bottom: calc(var(--mini-player-height) + 48px + var(--safe-bottom, 0px));
+}
+
+/* <=860px: sidebar becomes a sticky top bar — brand + foot on row 1,
+   nav as a horizontal scroll strip on row 2, content below. */
+@media (max-width: 860px) {
+  /* Block, not grid rows: a sticky grid item cannot travel beyond
+     its own row, so the top bar would scroll away with the content. */
+  .dash-shell {
+    display: block;
+  }
+  .dash-side {
+    z-index: 40;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand foot"
+      "nav nav";
+    align-items: center;
+    gap: 4px 10px;
+    padding: calc(10px + var(--safe-top, 0px)) 12px 0;
+    background: var(--bg-glass-strong);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-right: 0;
+    border-bottom: 1px solid var(--divider-subtle);
+  }
+  .dash-brand {
+    grid-area: brand;
+    min-height: 40px;
+    padding: 0 4px;
+    border-bottom: 0;
+  }
+  .dash-side-foot {
+    grid-area: foot;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+    flex-direction: row;
+    align-items: center;
+    max-width: 52vw;
+  }
+  .dash-side-user { padding: 6px 8px; box-shadow: none; }
+  .dash-nav {
+    grid-area: nav;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 0 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .dash-nav::-webkit-scrollbar { display: none; }
+  .dash-nav > h2,
+  .dash-nav > h3,
+  .dash-nav > p {
+    margin: 0;
+    padding: 0 2px 0 10px;
+    flex: 0 0 auto;
+  }
+  .dash-nav-link {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 40px;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    border-color: var(--divider-subtle);
+    background: var(--pill-bg);
+    font-size: 0.88rem;
+  }
+  .dash-nav-link.active,
+  .dash-nav-link[aria-current="page"] {
+    border-color: var(--brand-gold-border);
+    box-shadow: none;
+  }
+  /* Any extra sidebar child spans the full top-bar width */
+  .dash-side > :not(.dash-brand):not(.dash-nav):not(.dash-side-foot) {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .dash-main { min-height: 0; }
+  /* .dash-side is the sticky bar here; a second sticky bar would
+     slide underneath it, so the topbar scrolls with the content. */
+  .dash-topbar {
+    position: static;
+    min-height: 0;
+    padding: 14px 14px 10px;
+  }
+  .dash-content {
+    padding: 16px 14px calc(40px + var(--safe-bottom, 0px));
+  }
+  body.has-mini-player .dash-content {
+    padding-bottom: calc(var(--mini-player-height) + 40px + var(--safe-bottom, 0px));
+  }
+  /* No mobile tab bar on dashboard routes — player/toasts sit low */
+  html.dashboard-route #mini-audio-bar {
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + var(--safe-bottom, 0px));
+    max-width: none;
+  }
+  html.dashboard-route .toast-root {
+    top: auto;
+    bottom: calc(16px + var(--safe-bottom, 0px));
+  }
+  html.dashboard-route body.has-mini-player .toast-root {
+    bottom: calc(var(--mini-player-height) + 24px + var(--safe-bottom, 0px));
+  }
+}
+@media (max-width: 480px) {
+  .dash-brand { font-size: 0.92rem; letter-spacing: 0.03em; }
+  .dash-side-foot { max-width: 46vw; font-size: 0.82rem; }
+  .dash-nav-link { padding: 8px 12px; }
+  .dash-nav-link svg { width: 18px; height: 18px; }
+}
