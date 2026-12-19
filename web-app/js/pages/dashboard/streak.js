@@ -1,6 +1,6 @@
 /** Dashboard section: Reading streak & leaderboard. */
-import { icon, escapeHtml } from '../../utils/format.js?v=20261219q';
-import { getMyStreak, getLeaderboard } from '../../services/activityService.js?v=20261219q';
+import { icon, escapeHtml } from '../../utils/format.js?v=20261219r';
+import { getMyStreak, getLeaderboard } from '../../services/activityService.js?v=20261219r';
 
 /* Scoped to #dash-streak so no shared stylesheet is touched.
    Hero card (current streak) + 4 stat cards + a fixed 7-column

@@ -15,13 +15,13 @@
  * personalNav() / appNav() in js/app.js because those are not
  * exported. Keep the two in sync when routes change.
  */
-import { authStore } from '../store/authStore.js?v=20261219q';
-import { libraryStore } from '../store/libraryStore.js?v=20261219q';
-import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261219q';
-import { APP_VERSION } from '../config/version.js?v=20261219q';
-import { t, onLangChange } from '../i18n.js?v=20261219q';
-import { languageDrawerButtonHtml, languageCategoryItems } from './languageTriggers.js?v=20261219q';
-import { avatarHtml } from './avatar.js?v=20261219q';
+import { authStore } from '../store/authStore.js?v=20261219r';
+import { libraryStore } from '../store/libraryStore.js?v=20261219r';
+import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261219r';
+import { APP_VERSION } from '../config/version.js?v=20261219r';
+import { t, onLangChange } from '../i18n.js?v=20261219r';
+import { languageDrawerButtonHtml, languageCategoryItems } from './languageTriggers.js?v=20261219r';
+import { avatarHtml } from './avatar.js?v=20261219r';
 
 const ARCHIVE_NAV = [
   { href: '/', labelKey: 'explore', icon: 'explore', match: (p) => p === '/' },
@@ -92,14 +92,15 @@ function ensureStyles() {
     .lv-drawer-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 12px 14px;-webkit-overflow-scrolling:touch}
     .lv-drawer-langstrip{flex-shrink:0;padding:10px 12px 2px}
     .lv-drawer-section{padding-top:10px}
-    .lv-drawer-section-label{font-family:var(--font-mono);font-size:.68rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted);padding:0 12px 8px}
+    .lv-drawer-section-label{font-family:var(--font-mono);font-size:.68rem;font-weight:600;letter-spacing:.14em;line-height:1.5;text-transform:uppercase;color:var(--text-muted);padding:0 12px 8px;overflow-wrap:break-word}
     .lv-drawer-nav{display:flex;flex-direction:column;gap:4px}
-    .lv-drawer-link{min-height:44px;padding:0 12px;border-radius:var(--radius-sm);display:flex;align-items:center;gap:13px;color:var(--text-secondary);font-family:var(--font-display);font-weight:600;font-size:.95rem;border:1px solid transparent;transition:background var(--transition-fast),color var(--transition-fast),border-color var(--transition-fast)}
+    .lv-drawer-link{min-height:44px;padding:8px 12px;border-radius:var(--radius-sm);display:flex;align-items:center;gap:13px;color:var(--text-secondary);font-family:var(--font-display);font-weight:600;font-size:.95rem;line-height:1.5;border:1px solid transparent;transition:background var(--transition-fast),color var(--transition-fast),border-color var(--transition-fast)}
+    .lv-drawer-link>span{min-width:0;overflow-wrap:break-word}
     .lv-drawer-link svg{width:20px;height:20px;flex-shrink:0}
     .lv-drawer-link:hover,.lv-drawer-link:focus-visible{background:var(--pill-bg);color:var(--text-primary);outline:none}
     .lv-drawer-link:active{background:var(--brand-gold-soft)}
     .lv-drawer-link.active{background:var(--brand-gold-soft);color:var(--brand-gold);border-color:var(--brand-gold-border)}
-    .lv-drawer-badge{margin-left:auto;font-family:var(--font-mono);font-size:.7rem;padding:2px 7px;border-radius:var(--radius-pill);background:var(--pill-bg);color:var(--text-secondary)}
+    .lv-drawer-badge{margin-left:auto;flex-shrink:0;font-family:var(--font-mono);font-size:.7rem;padding:2px 7px;border-radius:var(--radius-pill);background:var(--pill-bg);color:var(--text-secondary)}
     .lv-drawer-user{flex-shrink:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--divider-subtle);background:var(--bg-surface)}
     .lv-drawer-user-card{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius-md);background:linear-gradient(160deg,var(--card-top),var(--card-bottom));border:1px solid var(--card-border);box-shadow:var(--card-shadow)}
     .lv-drawer-user-identity{display:flex;align-items:center;gap:9px;min-width:0;flex:1;border-radius:var(--radius-sm)}

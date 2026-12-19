@@ -3,19 +3,19 @@
  * Hero Spotlight Carousel, Continue Rail (localStorage), 4 Live Curated Shelves,
  * and Subject Collections Grid.
  */
-import { searchArchive, isSafeModeOn, getSafeSettings, getItemMetadata } from '../services/archiveApi.js?v=20261219q';
-import { adultCardState } from '../services/adultContent.js?v=20261219q';
-import { t } from '../i18n.js?v=20261219q';
-import { mountDailyCard } from '../components/dailyCard.js?v=20261219q';
-import { libraryStore } from '../store/libraryStore.js?v=20261219q';
-import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261219q';
-import { updatePageSeo } from '../utils/seo.js?v=20261219q';
+import { searchArchive, isSafeModeOn, getSafeSettings, getItemMetadata } from '../services/archiveApi.js?v=20261219r';
+import { adultCardState } from '../services/adultContent.js?v=20261219r';
+import { t } from '../i18n.js?v=20261219r';
+import { mountDailyCard } from '../components/dailyCard.js?v=20261219r';
+import { libraryStore } from '../store/libraryStore.js?v=20261219r';
+import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261219r';
+import { updatePageSeo } from '../utils/seo.js?v=20261219r';
 import {
   renderMediaCard,
   renderSkeletonCards,
   bindImageFallbacks,
   getItemRoute
-} from '../components/ui.js?v=20261219q';
+} from '../components/ui.js?v=20261219r';
 
 const SUBJECT_COLLECTIONS = [
   { titleKey: 'subjectSciFi', subKey: 'subjectSciFiSub', query: 'subject:"science fiction"', type: 'texts' },

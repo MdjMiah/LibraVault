@@ -9,8 +9,8 @@
  * the separate sidebar/drawer "Categories" section. Panel styles
  * inject on first open.
  */
-import { LANGS, getLang, setLang, loadLangStrings, t } from '../i18n.js?v=20261219q';
-import { icon, escapeHtml } from '../utils/format.js?v=20261219q';
+import { LANGS, getLang, setLang, loadLangStrings, t } from '../i18n.js?v=20261219r';
+import { icon, escapeHtml } from '../utils/format.js?v=20261219r';
 
 function ensureStyles() {
   if (typeof document === 'undefined' || document.getElementById('lv-lang-panel-styles')) return;
@@ -21,15 +21,29 @@ function ensureStyles() {
     .lv-lang-panel-root{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;box-sizing:border-box}
     .lv-lang-panel-root[hidden]{display:none}
     .lv-lang-panel-backdrop{position:absolute;inset:0;background:var(--scrim-dark);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);opacity:0;transition:opacity .22s var(--ease-studio)}
-    .lv-lang-panel{position:relative;width:min(920px,100%);max-height:calc(100dvh - 48px);display:flex;flex-direction:column;background:var(--bg-glass-strong);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--card-border);border-radius:22px;box-shadow:var(--card-shadow);color:var(--text-primary);opacity:0;transform:translateY(10px) scale(.99);transition:opacity .22s var(--ease-studio),transform .22s var(--ease-studio);overflow:hidden}
+    /* Solid surface (not glass): page content must never ghost
+       through the header and read as text overlapping the globe /
+       close icons, which the translucent blurred panel allowed. */
+    .lv-lang-panel{position:relative;width:min(920px,100%);max-height:calc(100dvh - 48px);display:flex;flex-direction:column;background:var(--bg-surface);border:1px solid var(--card-border);border-radius:22px;box-shadow:var(--card-shadow);color:var(--text-primary);opacity:0;transform:translateY(10px) scale(.99);transition:opacity .22s var(--ease-studio),transform .22s var(--ease-studio);overflow:hidden}
     .lv-lang-panel-root.is-open .lv-lang-panel-backdrop{opacity:1}
     .lv-lang-panel-root.is-open .lv-lang-panel{opacity:1;transform:none}
-    .lv-lang-panel-head{display:flex;align-items:flex-start;gap:13px;padding:18px 20px 14px;border-bottom:1px solid var(--divider-subtle);flex-shrink:0}
-    .lv-lang-panel-globe{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold),var(--brand-gold-deep));color:#0B0E16;box-shadow:0 4px 16px rgba(245,183,73,.3)}
-    .lv-lang-panel-headtext{flex:1;min-width:0}
-    .lv-lang-panel-title{font-family:var(--font-display);font-size:1.18rem;font-weight:800;line-height:1.2;margin:0}
-    .lv-lang-panel-hint{color:var(--text-muted);font-size:.86rem;line-height:1.45;margin:3px 0 0}
-    .lv-lang-panel-close{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex-shrink:0;color:var(--text-secondary);background:var(--pill-bg);border:1px solid var(--card-border);cursor:pointer;transition:background var(--transition-fast),color var(--transition-fast),border-color var(--transition-fast)}
+    /* Fixed icon columns + minmax(0,1fr) text column: the title /
+       subtitle can only wrap inside their own column, never under
+       the globe or the close button, at any width or direction. */
+    .lv-lang-panel-head{display:grid;grid-template-columns:42px minmax(0,1fr) 40px;align-items:start;column-gap:13px;padding:18px 20px 14px;border-bottom:1px solid var(--divider-subtle);flex-shrink:0;box-sizing:border-box}
+    .lv-lang-panel-globe{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold),var(--brand-gold-deep));color:#0B0E16;box-shadow:0 4px 16px rgba(245,183,73,.3)}
+    .lv-lang-panel-globe svg,.lv-lang-panel-close svg{display:block;flex-shrink:0}
+    .lv-lang-panel-headtext{min-width:0;padding-top:1px}
+    /* Generous line-height + wrap/clamp: Bengali / Devanagari /
+       Arabic glyphs (matra, descenders, tall ascenders) were
+       clipped by the old 1.2 / 1.45 line boxes. */
+    .lv-lang-panel-title{font-family:var(--font-display);font-size:1.18rem;font-weight:800;line-height:1.4;margin:0;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .lv-lang-panel-hint{color:var(--text-muted);font-size:.86rem;line-height:1.55;margin:4px 0 0;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    .lv-lang-panel-title:lang(bn),.lv-lang-panel-title:lang(hi){line-height:1.5}
+    .lv-lang-panel-hint:lang(bn),.lv-lang-panel-hint:lang(hi){line-height:1.7}
+    .lv-lang-panel-title:lang(ar){line-height:1.95}
+    .lv-lang-panel-hint:lang(ar){line-height:1.9}
+    .lv-lang-panel-close{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--text-secondary);background:var(--pill-bg);border:1px solid var(--card-border);cursor:pointer;transition:background var(--transition-fast),color var(--transition-fast),border-color var(--transition-fast)}
     .lv-lang-panel-close:hover,.lv-lang-panel-close:focus-visible{background:var(--brand-gold-soft);border-color:var(--brand-gold-border);color:var(--brand-gold);outline:none}
     .lv-lang-panel-search{padding:14px 20px 4px;flex-shrink:0}
     .lv-lang-panel-search input{width:100%;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--card-border);background:var(--input-bg,var(--pill-bg));color:var(--text-primary);font-family:var(--font-body);font-size:.95rem;box-sizing:border-box}
@@ -47,13 +61,26 @@ function ensureStyles() {
     .lv-lang-card.is-current .lv-lang-card-check{display:grid}
     .lv-lang-panel-none{grid-column:1/-1;padding:22px;color:var(--text-muted);text-align:center;font-size:.92rem}
     @media (max-width:767px){
-      .lv-lang-panel-root{padding:10px}
-      .lv-lang-panel{width:100%;max-height:calc(100dvh - 20px);border-radius:20px}
-      .lv-lang-panel-head{padding:15px 16px 12px}
+      .lv-lang-panel-root{padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+      .lv-lang-panel{width:100%;max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border-radius:20px}
+      .lv-lang-panel-head{grid-template-columns:38px minmax(0,1fr) 40px;column-gap:11px;padding:16px 16px 13px}
+      .lv-lang-panel-globe{width:38px;height:38px}
+      .lv-lang-panel-title{font-size:1.12rem}
+      .lv-lang-panel-hint{font-size:.84rem;-webkit-line-clamp:4}
       .lv-lang-panel-search{padding:12px 16px 2px}
       .lv-lang-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 16px 16px}
       .lv-lang-card{min-height:58px;padding:10px 12px}
       .lv-lang-card-native{font-size:1.02rem}
+    }
+    @media (max-width:360px){
+      /* Narrow phones: shrink the icon columns and padding so the
+         text column keeps a readable width instead of squeezing
+         the subtitle between the globe and the close button. */
+      .lv-lang-panel-head{grid-template-columns:36px minmax(0,1fr) 38px;column-gap:10px;padding:14px 14px 12px}
+      .lv-lang-panel-globe{width:36px;height:36px}
+      .lv-lang-panel-close{width:38px;height:38px}
+      .lv-lang-panel-title{font-size:1.08rem}
+      .lv-lang-panel-hint{font-size:.83rem}
     }
     @media (prefers-reduced-motion:reduce){
       .lv-lang-panel,.lv-lang-panel-backdrop{transition:none}
@@ -87,8 +114,8 @@ function renderPanel() {
     <div class="lv-lang-panel-head">
       <span class="lv-lang-panel-globe" aria-hidden="true">${icon('globe', 21)}</span>
       <div class="lv-lang-panel-headtext">
-        <h2 class="lv-lang-panel-title" id="lv-lang-panel-title">${t('language')}</h2>
-        <p class="lv-lang-panel-hint">${t('languagePanelHint')}</p>
+        <h2 class="lv-lang-panel-title" id="lv-lang-panel-title" title="${escapeHtml(t('language'))}">${t('language')}</h2>
+        <p class="lv-lang-panel-hint" title="${escapeHtml(t('languagePanelHint'))}">${t('languagePanelHint')}</p>
       </div>
       <button type="button" class="lv-lang-panel-close" data-lang-close aria-label="${t('closeMenu')}">${icon('close', 19)}</button>
     </div>

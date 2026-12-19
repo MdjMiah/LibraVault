@@ -8,30 +8,30 @@
  * NOTE: /admin is routed to js/pages/adminPage.js; renderAdminPage
  * below is the in-file variant kept working in the same shell.
  */
-import { authStore } from '../store/authStore.js?v=20261219q';
-import { libraryStore } from '../store/libraryStore.js?v=20261219q';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219q';
-import { updatePageSeo } from '../utils/seo.js?v=20261219q';
-import { showToast } from '../components/ui.js?v=20261219q';
-import { APP_VERSION, UPDATES } from '../data/updates.js?v=20261219q';
-import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261219q';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261219q';
-import { getMyStreak, getLeaderboard, getCachedStreak } from '../services/activityService.js?v=20261219q';
-import { fmtDate } from './dashboard/shared.js?v=20261219q';
-import { avatarHtml, avatarCss } from '../components/avatar.js?v=20261219q';
+import { authStore } from '../store/authStore.js?v=20261219r';
+import { libraryStore } from '../store/libraryStore.js?v=20261219r';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219r';
+import { updatePageSeo } from '../utils/seo.js?v=20261219r';
+import { showToast } from '../components/ui.js?v=20261219r';
+import { APP_VERSION, UPDATES } from '../data/updates.js?v=20261219r';
+import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261219r';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261219r';
+import { getMyStreak, getLeaderboard, getCachedStreak } from '../services/activityService.js?v=20261219r';
+import { fmtDate } from './dashboard/shared.js?v=20261219r';
+import { avatarHtml, avatarCss } from '../components/avatar.js?v=20261219r';
 
 /* One file per user-menu section; loaded lazily on first selection. */
 const SECTIONS = [
-  ['overview', 'explore', 'Overview', () => import('./dashboard/overview.js?v=20261219q')],
-  ['streak', 'flame', 'Streak', () => import('./dashboard/streak.js?v=20261219q')],
-  ['goal', 'trophy', 'Goal', () => import('./dashboard/goal.js?v=20261219q')],
-  ['notifications', 'bell', 'Notifications', () => import('./dashboard/notifications.js?v=20261219q')],
-  ['following', 'users', 'Following', () => import('./dashboard/following.js?v=20261219q')],
-  ['wishlist', 'heart', 'Wishlist', () => import('./dashboard/wishlist.js?v=20261219q')],
-  ['referral', 'gift', 'Referral', () => import('./dashboard/referral.js?v=20261219q')],
-  ['continue', 'clock', 'Continue', () => import('./dashboard/continue.js?v=20261219q')],
-  ['bookmarks', 'bookmark', 'Bookmarks', () => import('./dashboard/bookmarks.js?v=20261219q')],
-  ['settings', 'settings', 'Settings', () => import('./dashboard/settings.js?v=20261219q')]
+  ['overview', 'explore', 'Overview', () => import('./dashboard/overview.js?v=20261219r')],
+  ['streak', 'flame', 'Streak', () => import('./dashboard/streak.js?v=20261219r')],
+  ['goal', 'trophy', 'Goal', () => import('./dashboard/goal.js?v=20261219r')],
+  ['notifications', 'bell', 'Notifications', () => import('./dashboard/notifications.js?v=20261219r')],
+  ['following', 'users', 'Following', () => import('./dashboard/following.js?v=20261219r')],
+  ['wishlist', 'heart', 'Wishlist', () => import('./dashboard/wishlist.js?v=20261219r')],
+  ['referral', 'gift', 'Referral', () => import('./dashboard/referral.js?v=20261219r')],
+  ['continue', 'clock', 'Continue', () => import('./dashboard/continue.js?v=20261219r')],
+  ['bookmarks', 'bookmark', 'Bookmarks', () => import('./dashboard/bookmarks.js?v=20261219r')],
+  ['settings', 'settings', 'Settings', () => import('./dashboard/settings.js?v=20261219r')]
 ];
 const ADMIN_ANCHORS = [
   ['dash-overview', 'explore', 'Overview'],

@@ -9,14 +9,14 @@
  * authStore.currentUser()). Links carry data-nav for the router's global
  * interception; Log Out uses authStore and the navigate callback passed in.
  */
-import { authStore } from '../store/authStore.js?v=20261219q';
-import { libraryStore } from '../store/libraryStore.js?v=20261219q';
-import { icon, escapeHtml } from '../utils/format.js?v=20261219q';
-import { APP_VERSION } from '../config/version.js?v=20261219q';
-import { getCachedStreak } from '../services/activityService.js?v=20261219q';
-import { t } from '../i18n.js?v=20261219q';
-import { languageMenuButtonHtml } from './languageTriggers.js?v=20261219q';
-import { avatarHtml, avatarUrl } from './avatar.js?v=20261219q';
+import { authStore } from '../store/authStore.js?v=20261219r';
+import { libraryStore } from '../store/libraryStore.js?v=20261219r';
+import { icon, escapeHtml } from '../utils/format.js?v=20261219r';
+import { APP_VERSION } from '../config/version.js?v=20261219r';
+import { getCachedStreak } from '../services/activityService.js?v=20261219r';
+import { t } from '../i18n.js?v=20261219r';
+import { languageMenuButtonHtml } from './languageTriggers.js?v=20261219r';
+import { avatarHtml, avatarUrl } from './avatar.js?v=20261219r';
 
 // Logout glyph in the same stroke style as utils/format.js icon()
 // (no logout glyph exists there, and that file is outside this ownership).
@@ -32,6 +32,7 @@ function closeMenu({ refocus = false } = {}) {
   if (!current || current.menu.hidden) return;
   current.menu.hidden = true;
   current.toggle.setAttribute('aria-expanded', 'false');
+  current.wrap.closest('.topbar')?.classList.remove('user-menu-open');
   if (refocus) current.toggle.focus();
 }
 
@@ -55,27 +56,43 @@ function ensureStyles() {
   style.textContent = `
     #user-menu-slot{display:contents}
     .user-menu-wrap{position:relative;display:inline-flex;flex-shrink:0}
-    .user-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:60;width:min(284px,calc(100vw - 24px));max-height:calc(100dvh - 96px);overflow:auto;background:var(--bg-glass-strong);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--card-border);border-radius:18px;padding:8px;box-shadow:var(--card-shadow);color:var(--text-primary)}
+    /* The menu lives inside .topbar (sticky, z-index:30, backdrop-filter),
+       which caps the menu's own z-index at 30 in root stacking — below the
+       mobile bottom nav (45), mini player (50) and install prompt (60),
+       so those painted OVER the menu's lower items. Raise the whole
+       topbar while the menu is open: above bottom chrome, still below
+       drawer (70) / modal (80) / language panel (90). */
+    .topbar.user-menu-open,.topbar:has(.user-menu:not([hidden])){z-index:65}
+    /* Solid surface (opaque card gradient), not translucent glass:
+       bright page text ghosted through the old rgba glass background. */
+    .user-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:80;width:min(300px,calc(100vw - 24px));max-height:calc(100dvh - 96px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:linear-gradient(180deg,var(--card-top),var(--card-bottom));border:1px solid var(--card-border);border-radius:18px;padding:10px;box-shadow:0 24px 56px rgba(0,0,0,.48),var(--card-shadow);color:var(--text-primary)}
+    @media (max-width:767px){
+      /* Stop above the floating bottom nav instead of sliding under it;
+         the menu scrolls internally. */
+      .user-menu{width:min(320px,calc(100vw - 16px));max-height:calc(100dvh - 150px - var(--safe-top,0px) - var(--safe-bottom,0px));padding:10px}
+    }
     .user-menu[hidden]{display:none}
     .lv-avatar-img{overflow:hidden;padding:0!important}.lv-avatar-img img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 .user-menu-toggle-avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold));color:#0B0E16;font-weight:800;font-size:.8rem}.user-menu-head-avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold));color:#0B0E16;font-weight:800;margin-bottom:8px}.user-menu-head{padding:10px 12px 12px;border-bottom:1px solid var(--divider-subtle);margin-bottom:6px}
-    .user-menu-name{font-weight:700;font-size:0.95rem;line-height:1.3;overflow-wrap:anywhere}
-    .user-menu-sub{color:var(--text-muted);font-size:0.8rem;line-height:1.4;overflow-wrap:anywhere}
+    .user-menu-name{font-weight:700;font-size:0.95rem;line-height:1.5;overflow-wrap:anywhere}
+    .user-menu-sub{color:var(--text-muted);font-size:0.8rem;line-height:1.55;overflow-wrap:anywhere}
     .user-menu-badge{display:inline-block;margin-top:6px;padding:2px 9px;border-radius:999px;background:var(--brand-gold-soft);border:1px solid var(--brand-gold-border);color:var(--brand-gold);font-size:0.68rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase}
-    .user-menu-item{display:flex;align-items:center;gap:11px;width:100%;min-height:44px;padding:9px 12px;border:0;border-radius:11px;background:none;color:var(--text-primary);font-size:0.9rem;font-weight:600;text-align:left;cursor:pointer;text-decoration:none}
+    .user-menu-item{display:flex;align-items:center;gap:11px;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:11px;background:none;color:var(--text-primary);font-size:0.9rem;font-weight:600;line-height:1.5;text-align:left;cursor:pointer;text-decoration:none}
+    .user-menu-item>span:first-of-type{flex:1 1 auto;min-width:0;overflow-wrap:break-word}
     .user-menu-item svg{flex-shrink:0;color:var(--text-secondary)}
     .user-menu-item:hover,.user-menu-item:focus-visible{background:var(--pill-bg-hover);outline:none}
     .user-menu-item:hover svg,.user-menu-item:focus-visible svg{color:var(--brand-gold)}
-    .user-menu-item .user-menu-meta{margin-left:auto;color:var(--text-muted);font-size:0.76rem;font-weight:600;font-variant-numeric:tabular-nums}
+    .user-menu-item .user-menu-meta{margin-left:auto;flex-shrink:0;color:var(--text-muted);font-size:0.76rem;font-weight:600;font-variant-numeric:tabular-nums}
     .user-menu-sep{height:1px;background:var(--divider-subtle);margin:6px 4px}
     .user-menu-item.is-danger{color:var(--brand-crimson)}
     .user-menu-item.is-danger svg{color:var(--brand-crimson)}
     .user-menu-item.is-danger:hover svg,.user-menu-item.is-danger:focus-visible svg{color:var(--brand-crimson)}
     .user-menu-theme{padding:8px 12px 10px}
-    .user-menu-theme-label{display:flex;align-items:center;gap:11px;font-size:0.9rem;font-weight:600;margin-bottom:8px}
-    .user-menu-theme-label svg{color:var(--text-secondary)}
-    .user-menu-theme-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-    .user-menu-theme-opt{min-height:44px;padding:6px 4px;border:1px solid var(--card-border);border-radius:10px;background:var(--pill-bg);color:var(--text-secondary);font-size:0.8rem;font-weight:700;cursor:pointer}
+    .user-menu-theme-label{display:flex;align-items:center;gap:11px;font-size:0.9rem;font-weight:600;line-height:1.5;margin-bottom:8px}
+    .user-menu-theme-label>span{min-width:0;overflow-wrap:break-word}
+    .user-menu-theme-label svg{flex-shrink:0;color:var(--text-secondary)}
+    .user-menu-theme-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .user-menu-theme-opt{min-height:44px;min-width:0;padding:8px 2px;border:1px solid var(--card-border);border-radius:10px;background:var(--pill-bg);color:var(--text-secondary);font-size:0.8rem;font-weight:700;line-height:1.45;overflow-wrap:break-word;cursor:pointer}
     .user-menu-theme-opt:hover{color:var(--brand-gold);border-color:var(--brand-gold-border)}
     .user-menu-theme-opt[aria-checked="true"]{background:var(--brand-gold-soft);border-color:var(--brand-gold-border);color:var(--brand-gold)}`;
   document.head.appendChild(style);
@@ -164,6 +181,7 @@ export function mountUserMenu(slot, { navigate } = {}) {
   const setOpen = (open) => {
     menu.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
+    wrap.closest('.topbar')?.classList.toggle('user-menu-open', open);
   };
 
   toggle.addEventListener('click', () => setOpen(menu.hidden));

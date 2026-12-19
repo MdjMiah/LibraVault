@@ -4,15 +4,15 @@
  * upgrade checkout. Payment + account upgrade go through the shared
  * data/payment services; in demo mode no real money moves.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261219q';
-import { updatePageSeo } from '../utils/seo.js?v=20261219q';
-import { showToast } from '../components/ui.js?v=20261219q';
-import { authStore } from '../store/authStore.js?v=20261219q';
-import { getSettings, updateUser, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219q';
-import * as dataService from '../services/dataService.js?v=20261219q';
-import { pay } from '../services/paymentService.js?v=20261219q';
-import { mountCouponField } from '../components/couponField.js?v=20261219q';
-import { mountGiftPro, mountRedeemGift } from '../components/commerceWidgets.js?v=20261219q';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219r';
+import { updatePageSeo } from '../utils/seo.js?v=20261219r';
+import { showToast } from '../components/ui.js?v=20261219r';
+import { authStore } from '../store/authStore.js?v=20261219r';
+import { getSettings, updateUser, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219r';
+import * as dataService from '../services/dataService.js?v=20261219r';
+import { pay } from '../services/paymentService.js?v=20261219r';
+import { mountCouponField } from '../components/couponField.js?v=20261219r';
+import { mountGiftPro, mountRedeemGift } from '../components/commerceWidgets.js?v=20261219r';
 
 const inr = (n) => {
   const v = Number(n) || 0;

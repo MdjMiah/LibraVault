@@ -27,9 +27,9 @@
  * unknown keys; other tabs' saves merge over the settings cache).
  * Legacy saved {pages} values are still read as partitions.
  */
-import { esc, icon } from './shared.js?v=20261219q';
-import { showToast } from '../../components/ui.js?v=20261219q';
-import { getSettings } from '../../services/dataService.js?v=20261219q';
+import { esc, icon } from './shared.js?v=20261219r';
+import { showToast } from '../../components/ui.js?v=20261219r';
+import { getSettings } from '../../services/dataService.js?v=20261219r';
 
 const SITE = 'https://ebookmela.co.in';
 const INDEX_URL = `${SITE}/sitemap-index.xml`;

@@ -1,7 +1,7 @@
 /** Dashboard section: Wishlist, quiz & gifts. */
-import { icon, escapeHtml } from '../../utils/format.js?v=20261219q';
+import { icon, escapeHtml } from '../../utils/format.js?v=20261219r';
 import { listWishlist, listPriceAlerts, bestQuizToday }
-  from '../../services/commerceService.js?v=20261219q';
+  from '../../services/commerceService.js?v=20261219r';
 
 /* Scoped polish: 44px targets at every width (the shared .dash-btn only
    gets min-height under 560px), shortcut buttons share the row evenly

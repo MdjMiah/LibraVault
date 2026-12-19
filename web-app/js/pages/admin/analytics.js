@@ -9,9 +9,9 @@
  * Breakpoints are viewport-based; the panel is ~260px narrower than the
  * viewport above 860px (sidebar) and full-width below it.
  */
-import { esc, icon, money, num } from './shared.js?v=20261219q';
-import { showToast } from '../../components/ui.js?v=20261219q';
-import { listDownloadEvents, clearDownloadEvents } from '../../services/dataService.js?v=20261219q';
+import { esc, icon, money, num } from './shared.js?v=20261219r';
+import { showToast } from '../../components/ui.js?v=20261219r';
+import { listDownloadEvents, clearDownloadEvents } from '../../services/dataService.js?v=20261219r';
 
 const STYLE = `<style>
 .adm-an>*:first-child{margin-top:0}

@@ -11,14 +11,14 @@
  *   bindFollowingList(root, { rerender })          // unfollow, alerts,
  *                                                  // check-now, demo alert
  */
-import { escapeHtml, getInitials, icon } from '../utils/format.js?v=20261219q';
-import { showToast } from './ui.js?v=20261219q';
-import { getNotificationState } from '../services/notificationService.js?v=20261219q';
+import { escapeHtml, getInitials, icon } from '../utils/format.js?v=20261219r';
+import { showToast } from './ui.js?v=20261219r';
+import { getNotificationState } from '../services/notificationService.js?v=20261219r';
 import {
   isFollowingAuthor, toggleFollowAuthor, followAlertsOn, setFollowAlerts,
   listFollows, listFollowAlerts, clearFollowAlerts,
   checkNewBooksForFollows, simulateDemoAlert
-} from '../services/followService.js?v=20261219q';
+} from '../services/followService.js?v=20261219r';
 
 const fmtDate = (ts) => {
   const d = new Date(Number(ts) || 0);

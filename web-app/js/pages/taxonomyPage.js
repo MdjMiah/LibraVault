@@ -34,10 +34,10 @@
  * Names arrive router-decoded (decodeURIComponent, as /creator/:name)
  * and every link here is built with encodeURIComponent.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219q';
-import { escapeHtml, getInitials, stripHtml, icon, formatCount } from '../utils/format.js?v=20261219q';
-import { updatePageSeo } from '../utils/seo.js?v=20261219q';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219q';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219r';
+import { escapeHtml, getInitials, stripHtml, icon, formatCount } from '../utils/format.js?v=20261219r';
+import { updatePageSeo } from '../utils/seo.js?v=20261219r';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219r';
 
 const TYPE_OPTS = [
   { id: 'texts', label: 'Books', icon: 'books' },
