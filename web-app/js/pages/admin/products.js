@@ -10,8 +10,8 @@
  * not auto-zoom on focus, and every tap target is at least 44px.
  */
 import { esc, icon, money, num, idOf } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219l';
-import { listProducts, saveProduct, deleteProduct } from '../../services/dataService.js?v=20261219l';
+import { showToast } from '../../components/ui.js?v=20261219m';
+import { listProducts, saveProduct, deleteProduct } from '../../services/dataService.js?v=20261219m';
 
 const STYLE = `<style>
 .lv-p .adm-card{scroll-margin-top:96px}

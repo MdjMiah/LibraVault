@@ -11,9 +11,26 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.9.7';
+export const APP_VERSION = '1.10.0';
 
 export const UPDATES = [
+  {
+    version: '1.10.0',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'Vast sitemap, Developer guidebook, facet pages + full single-page SEO',
+    summary: 'One sitemap index with about 4.88 lakh typed URLs, a Developer tab with sitemap control and a 28-guide help book, professional creator/tag/language/year pages, and complete bot-visible content with schema on every item page.',
+    items: [
+      { tag: 'New', text: 'Sitemap index: submit only sitemap-index.xml — 14 types, 82 partition files, about 4,88,075 URLs (books, Bengali, popular, audio, video, images, software, creators, tags, collections, languages, years, publishers).' },
+      { tag: 'New', text: 'Admin Developer tab: sitemap size control, manual blocklist/featured pin, adult mode, live count check, and a 28-guide Bengali Developer Help book.' },
+      { tag: 'New', text: 'Professional facet pages: creator, tag, collection, uploader, language, year and publisher — with filters, counts and downloads.' },
+      { tag: 'New', text: 'Software gets its own page /software/<id>. Site UI in 23 languages; item descriptions auto-translate to your language.' },
+      { tag: 'Improved', text: 'Files & Download shows only real readable formats with clean names and format icons; no readable file shows a clear notice plus similar items.' },
+      { tag: 'Improved', text: 'Archive and LibraVault reviews in one mixed list with real photos, stars and dates; Similar Items moved up near the top.' },
+      { tag: 'Fixed', text: 'Search bots now receive full page content (title, description, links) plus Book/Movie/Audiobook schema with star ratings.' },
+      { tag: 'New', text: 'Adult items are blurred with an 18+ warning; useless archive items are filtered automatically and by manual blocklist.' }
+    ]
+  },
   {
     version: '1.9.7',
     date: '2026-12-19',

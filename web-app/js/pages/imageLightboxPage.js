@@ -3,11 +3,12 @@
  * Wheel/button/double-click zoom, drag pan, multi-image navigation + arrow keys,
  * EXIF/metadata panel, and direct high-resolution download.
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219l';
-import { libraryStore } from '../store/libraryStore.js?v=20261219l';
-import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261219l';
-import { updatePageSeo } from '../utils/seo.js?v=20261219l';
-import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261219l';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219m';
+import { libraryStore } from '../store/libraryStore.js?v=20261219m';
+import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261219m';
+import { updatePageSeo } from '../utils/seo.js?v=20261219m';
+import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261219m';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219m';
 
 export async function renderImageLightboxPage({ root, params }) {
   const id = params.id;
@@ -83,7 +84,7 @@ export async function renderImageLightboxPage({ root, params }) {
 
         <div id="lb-file-meta" class="mono-tabular" style="font-size:0.78rem;color:var(--text-muted);margin-bottom:14px"></div>
 
-        <p style="font-size:0.88rem;color:var(--text-secondary);line-height:1.65;max-height:220px;overflow-y:auto">
+        <p id="lb-desc-text" style="font-size:0.88rem;color:var(--text-secondary);line-height:1.65;max-height:220px;overflow-y:auto;white-space:pre-line">
           ${escapeHtml(item.description || 'High-resolution archival artwork streamed directly from Internet Archive.')}
         </p>
 
@@ -185,5 +186,15 @@ export async function renderImageLightboxPage({ root, params }) {
   root.querySelector('#lb-share-btn')?.addEventListener('click', () => shareItem({ title: item.title }));
   root.querySelector('#lb-cite-btn')?.addEventListener('click', () => openCitationModal(item));
 
-  return () => window.removeEventListener('keydown', onKey);
+  // Non-English UI: auto-translate description (title stays original).
+  const cleanupDescTranslate = bindDescriptionTranslate(root, {
+    selector: '#lb-desc-text',
+    identifier: item.identifier,
+    text: item.description || ''
+  });
+
+  return () => {
+    cleanupDescTranslate();
+    window.removeEventListener('keydown', onKey);
+  };
 }

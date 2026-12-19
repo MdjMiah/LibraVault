@@ -1,29 +1,66 @@
 /**
- * LibraVault UI internationalisation (EN / বাংলা / हिन्दी).
+ * LibraVault UI internationalisation — 23 languages.
  *
  * Scope (deliberate): the main UI chrome only — sidebar, mobile drawer,
  * topbar, user menu, footer headings/links, home/explore section
  * headings, the daily quote/book card and common buttons. Page bodies
  * (admin, static pages, item details, reader/player controls, blog,
  * products…) are NOT machine-translated; they stay English until a
- * human translation pass covers them. Adding a string = add the same
- * key to all three dictionaries below (a completeness test enforces
- * identical key sets) and call t('key') at the render site.
+ * human translation pass covers them. Every language carries the same
+ * 147 shell keys (a completeness check enforces identical key sets).
+ * Adding a string = add the key to en/bn/hi below AND to every
+ * js/i18n-strings/<code>.js (team/i18n-strings-gen.py regenerates
+ * those), then call t('key') at the render site.
+ *
+ * EN/BN/HI dictionaries ship inline; the other 20 lazy-load from
+ * js/i18n-strings/<code>.js only when chosen, so first paint never
+ * pays for languages nobody picked. setLang() therefore switches
+ * synchronously for en/bn/hi (and any already-loaded language) and
+ * right after the dictionary arrives for the rest — the shell
+ * re-renders in place either way (app.js listens for onLangChange /
+ * the 'libravault-lang' event), no page reload. If a dictionary
+ * cannot load (offline first pick), the current language stays.
+ *
+ * Arabic and Urdu are RTL: applyDocumentLang() sets dir="rtl" on
+ * <html> and the injected stylesheet mirrors the shell (sidebar,
+ * drawer, topbar search, user menu, dashboard shell, mini player).
+ * The LibraVault wordmark, version and numerals stay LTR-isolated.
+ * Script fonts (Noto Arabic/Nastaliq/Tamil/…) load on demand from
+ * Google Fonts; offline they fall back to system fonts.
  *
  * Language choice persists in localStorage ('libravault_lang').
- * First visit: stored choice > browser language (bn/hi) > English.
- * setLang() re-renders the shell in place (app.js listens for the
- * 'libravault-lang' event) — no page reload. Unknown keys fall back
- * to English, then to the key itself, so a missing translation can
- * never blank out the UI.
+ * First visit: stored choice > browser language > English.
+ * Unknown keys fall back to English, then to the key itself, so a
+ * missing translation can never blank out the UI.
  */
 
 export const LANG_STORAGE_KEY = 'libravault_lang';
 
+/** label = the language's own name; english = its English name. */
 export const LANGS = [
-  { code: 'en', label: 'English', short: 'EN' },
-  { code: 'bn', label: 'বাংলা', short: 'বাং' },
-  { code: 'hi', label: 'हिन्दी', short: 'हिं' }
+  { code: 'en', label: 'English', english: 'English', short: 'EN' },
+  { code: 'bn', label: 'বাংলা', english: 'Bengali', short: 'বাং' },
+  { code: 'hi', label: 'हिन्दी', english: 'Hindi', short: 'हिं' },
+  { code: 'ar', label: 'العربية', english: 'Arabic', short: 'ع', dir: 'rtl' },
+  { code: 'ur', label: 'اردو', english: 'Urdu', short: 'اردو', dir: 'rtl' },
+  { code: 'es', label: 'Español', english: 'Spanish', short: 'ES' },
+  { code: 'fr', label: 'Français', english: 'French', short: 'FR' },
+  { code: 'de', label: 'Deutsch', english: 'German', short: 'DE' },
+  { code: 'pt', label: 'Português', english: 'Portuguese', short: 'PT' },
+  { code: 'it', label: 'Italiano', english: 'Italian', short: 'IT' },
+  { code: 'id', label: 'Bahasa Indonesia', english: 'Indonesian', short: 'ID' },
+  { code: 'tr', label: 'Türkçe', english: 'Turkish', short: 'TR' },
+  { code: 'ru', label: 'Русский', english: 'Russian', short: 'RU' },
+  { code: 'ta', label: 'தமிழ்', english: 'Tamil', short: 'த' },
+  { code: 'te', label: 'తెలుగు', english: 'Telugu', short: 'తె' },
+  { code: 'mr', label: 'मराठी', english: 'Marathi', short: 'मरा' },
+  { code: 'gu', label: 'ગુજરાતી', english: 'Gujarati', short: 'ગુ' },
+  { code: 'pa', label: 'ਪੰਜਾਬੀ', english: 'Punjabi', short: 'ਪੰ' },
+  { code: 'kn', label: 'ಕನ್ನಡ', english: 'Kannada', short: 'ಕ' },
+  { code: 'ml', label: 'മലയാളം', english: 'Malayalam', short: 'മ' },
+  { code: 'ja', label: '日本語', english: 'Japanese', short: '日' },
+  { code: 'ko', label: '한국어', english: 'Korean', short: '한' },
+  { code: 'zh', label: '中文', english: 'Chinese', short: '中' }
 ];
 
 const isLang = (code) => LANGS.some((l) => l.code === code);
@@ -173,7 +210,10 @@ export const STRINGS = {
     download: 'Download',
     share: 'Share',
     copyLink: 'Copy link',
-    copied: 'Copied'
+    copied: 'Copied',
+    collections: 'Collections',
+    searchLanguages: 'Search languages…',
+    noLanguagesFound: 'No language found'
   },
   bn: {
     skipToContent: 'মূল বিষয়ে যান',
@@ -319,7 +359,10 @@ export const STRINGS = {
     download: 'ডাউনলোড',
     share: 'শেয়ার করুন',
     copyLink: 'লিংক কপি করুন',
-    copied: 'কপি হয়েছে'
+    copied: 'কপি হয়েছে',
+    collections: 'সংগ্রহসমূহ',
+    searchLanguages: 'ভাষা খুঁজুন…',
+    noLanguagesFound: 'কোনো ভাষা পাওয়া যায়নি'
   },
   hi: {
     skipToContent: 'मुख्य सामग्री पर जाएँ',
@@ -465,7 +508,10 @@ export const STRINGS = {
     download: 'डाउनलोड',
     share: 'साझा करें',
     copyLink: 'लिंक कॉपी करें',
-    copied: 'कॉपी हो गया'
+    copied: 'कॉपी हो गया',
+    collections: 'संग्रह',
+    searchLanguages: 'भाषा खोजें…',
+    noLanguagesFound: 'कोई भाषा नहीं मिली'
   }
 };
 
@@ -488,6 +534,11 @@ export function getLang() {
   return currentLang;
 }
 
+/** 'rtl' for Arabic/Urdu, 'ltr' for everything else. */
+export function getLangDir(code = currentLang) {
+  return LANGS.find((l) => l.code === code)?.dir === 'rtl' ? 'rtl' : 'ltr';
+}
+
 /** Translate `key` in the current language; English is the fallback. */
 export function t(key, vars = {}) {
   let text = STRINGS[currentLang]?.[key] ?? STRINGS.en[key] ?? key;
@@ -503,84 +554,308 @@ export function onLangChange(fn) {
   return () => listeners.delete(fn);
 }
 
+/* ------------------------------------------------------------------ */
+/* Lazy dictionaries (every language except the inline en/bn/hi)       */
+/* ------------------------------------------------------------------ */
+
+const dictLoads = new Map();
+
+/**
+ * Load a language's dictionary into STRINGS. Resolves true when the
+ * strings are ready (already inline counts), false when the module
+ * could not be fetched — callers then keep the current language
+ * instead of switching to an untranslated shell.
+ */
+export function loadLangStrings(code) {
+  if (STRINGS[code]) return Promise.resolve(true);
+  if (!isLang(code)) return Promise.resolve(false);
+  if (!dictLoads.has(code)) {
+    dictLoads.set(code, import(`./i18n-strings/${code}.js?v=20261219m`)
+      .then((mod) => {
+        if (!mod?.default || typeof mod.default !== 'object') return false;
+        STRINGS[code] = mod.default;
+        return true;
+      })
+      .catch(() => {
+        dictLoads.delete(code); // a later pick may retry (back online)
+        return false;
+      }));
+  }
+  return dictLoads.get(code);
+}
+
+/* ------------------------------------------------------------------ */
+/* Script fonts + shell styles (picker, RTL mirroring)                 */
+/* ------------------------------------------------------------------ */
+
+// Google Fonts family per script; Latin/Cyrillic display faces already
+// ship in index.html, these load only when their language is chosen.
+const SCRIPT_FONTS = {
+  ar: 'Noto Sans Arabic', ur: 'Noto Nastaliq Urdu', ru: 'Noto Sans',
+  ta: 'Noto Sans Tamil', te: 'Noto Sans Telugu', mr: 'Noto Sans Devanagari',
+  gu: 'Noto Sans Gujarati', pa: 'Noto Sans Gurmukhi', kn: 'Noto Sans Kannada',
+  ml: 'Noto Sans Malayalam', ja: 'Noto Sans JP', ko: 'Noto Sans KR',
+  zh: 'Noto Sans SC'
+};
+
+function ensureScriptFont(code) {
+  const family = SCRIPT_FONTS[code];
+  if (!family || typeof document === 'undefined') return;
+  const id = `lv-font-${code}`;
+  if (document.getElementById(id)) return;
+  const link = document.createElement('link');
+  link.id = id;
+  link.rel = 'stylesheet';
+  link.href = `https://fonts.googleapis.com/css2?family=${family.replaceAll(' ', '+')}:wght@400;600;700&display=swap`;
+  document.head.appendChild(link);
+}
+
 function ensureLangStyles() {
   if (typeof document === 'undefined' || document.getElementById('lv-i18n-styles')) return;
   const style = document.createElement('style');
   style.id = 'lv-i18n-styles';
-  // Bengali / Devanagari need their Noto faces (loaded in index.html);
-  // Latin display fonts stay first so brand numerals keep their look.
+  // Per-script font stacks: Latin display faces stay first so the
+  // brand and numerals keep their look; script glyphs fall through
+  // to the matching Noto face (bn/hi ship in index.html, the rest
+  // load on demand via ensureScriptFont).
+  const stack = (code, family) => `
+    html[lang="${code}"]{--font-display:'Outfit','${family}',system-ui,sans-serif;--font-body:'Plus Jakarta Sans','${family}',system-ui,sans-serif;--font-editorial:'Fraunces','${family}',Georgia,serif}`;
   style.textContent = `
-    html[lang="bn"]{--font-display:'Outfit','Noto Sans Bengali',system-ui,sans-serif;--font-body:'Plus Jakarta Sans','Noto Sans Bengali',system-ui,sans-serif;--font-editorial:'Fraunces','Noto Sans Bengali',Georgia,serif}
-    html[lang="hi"]{--font-display:'Outfit','Noto Sans Devanagari',system-ui,sans-serif;--font-body:'Plus Jakarta Sans','Noto Sans Devanagari',system-ui,sans-serif;--font-editorial:'Fraunces','Noto Sans Devanagari',Georgia,serif}
-    .lv-lang-select{height:40px;max-width:104px;padding:0 8px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text-secondary);font-family:var(--font-display);font-size:.82rem;font-weight:700;cursor:pointer}
+    ${stack('bn', 'Noto Sans Bengali')}
+    ${stack('hi', 'Noto Sans Devanagari')}
+    ${stack('mr', 'Noto Sans Devanagari')}
+    ${Object.entries(SCRIPT_FONTS).filter(([c]) => c !== 'mr').map(([c, f]) => stack(c, f)).join('')}
+    /* Nastaliq needs generous line-height or ascenders clip. */
+    html[lang="ur"] body{line-height:1.85}
+    html[lang="ur"] .sidebar-link,html[lang="ur"] .lv-drawer-link,html[lang="ur"] .user-menu-item,html[lang="ur"] .dash-nav-link{line-height:1.9}
+    /* Letter-spacing breaks Arabic-script joining — never track it.
+       Brand/version (Latin) keep their designed tracking. */
+    html[lang="ar"] *:not(.brand-wordmark):not(.brand-version):not(.footer-brand-name):not(.lv-drawer-version):not(.footer-version-pill),
+    html[lang="ur"] *:not(.brand-wordmark):not(.brand-version):not(.footer-brand-name):not(.lv-drawer-version):not(.footer-version-pill){letter-spacing:normal!important}
+    /* Brand, version and numerals stay LTR in RTL layouts. */
+    .brand-wordmark,.brand-version,.footer-brand-name,.footer-version-pill,.lv-drawer-version,.brand-mark{direction:ltr;unicode-bidi:isolate}
+    html[dir="rtl"] .nav-badge,html[dir="rtl"] .lv-drawer-badge,html[dir="rtl"] .user-menu-meta{direction:ltr;unicode-bidi:isolate}
+    /* Topbar language select (native picker; options read
+       "native · English"). */
+    .lv-lang-select{height:40px;max-width:168px;padding:0 8px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text-secondary);font-family:var(--font-display);font-size:.82rem;font-weight:700;cursor:pointer;text-overflow:ellipsis}
     .lv-lang-select:hover,.lv-lang-select:focus-visible{color:var(--brand-gold);border-color:var(--brand-gold-border);outline:none}
-    @media (max-width:900px){.topbar .lv-lang-select{display:none}}`;
+    @media (max-width:900px){.topbar .lv-lang-select{display:none}}
+    /* Searchable language picker (user menu + mobile drawer). */
+    .lv-lang-picker{display:flex;flex-direction:column;gap:8px;min-width:0}
+    .lv-lang-search{width:100%;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--card-border);background:var(--input-bg,var(--pill-bg));color:var(--text-primary);font-family:var(--font-body);font-size:.88rem;box-sizing:border-box}
+    .lv-lang-search:focus{outline:none;border-color:var(--brand-gold)}
+    .lv-lang-opts{display:flex;flex-direction:column;gap:2px;max-height:264px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-inline-end:2px}
+    .lv-lang-opt{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;padding:7px 10px;border:1px solid transparent;border-radius:10px;background:none;color:var(--text-secondary);font-family:var(--font-body);font-size:.9rem;font-weight:600;text-align:start;cursor:pointer;box-sizing:border-box}
+    .lv-lang-opt[hidden],.lv-lang-none[hidden]{display:none}
+    .lv-lang-opt:hover,.lv-lang-opt:focus-visible{background:var(--pill-bg);color:var(--text-primary);outline:none}
+    .lv-lang-opt[aria-checked="true"]{background:var(--brand-gold-soft);border-color:var(--brand-gold-border);color:var(--brand-gold)}
+    .lv-lang-opt.is-loading{opacity:.55;pointer-events:none}
+    .lv-lang-native{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .lv-lang-english{margin-inline-start:auto;color:var(--text-muted);font-size:.76rem;font-weight:600;white-space:nowrap}
+    .lv-lang-check{flex-shrink:0;width:16px;text-align:center;color:var(--brand-gold);font-weight:800}
+    .lv-lang-none{padding:10px;color:var(--text-muted);font-size:.86rem;text-align:center}
+    /* ---- RTL shell mirroring (Arabic / Urdu) ----
+       Physical properties in layout.css / component styles are
+       mirrored here for the shell only; flex/grid page bodies flip
+       automatically with dir=rtl. Breakpoints replicate layout.css
+       (sidebar hidden <=767px, icon rail 768-1100px, dashboard
+       fixed sidebar >=861px) because these selectors outrank the
+       single-class rules inside its media queries. */
+    html[dir="rtl"] .sidebar{left:auto;right:0;border-right:0;border-left:1px solid var(--divider-subtle)}
+    html[dir="rtl"] .main-column{margin-left:0;margin-right:var(--sidebar-width)}
+    html[dir="rtl"] .app-shell.sidebar-collapsed .main-column{margin-left:0;margin-right:var(--sidebar-collapsed)}
+    html[dir="rtl"] .sidebar-brand{padding:0 14px 0 8px}
+    html[dir="rtl"] .sidebar-collapse-btn{margin-left:0;margin-right:auto}
+    html[dir="rtl"] .sidebar-link .nav-badge{margin-left:0;margin-right:auto}
+    html[dir="rtl"] .topbar-search-icon{left:auto;right:15px}
+    html[dir="rtl"] .topbar-search-input{padding:0 44px 0 46px}
+    html[dir="rtl"] .topbar-search-clear{right:auto;left:2px}
+    html[dir="rtl"] .mini-audio-bar{left:24px;right:calc(var(--sidebar-width) + 24px)}
+    html[dir="rtl"] .app-shell.sidebar-collapsed ~ .mini-audio-bar{left:24px;right:calc(var(--sidebar-collapsed) + 24px)}
+    html[dir="rtl"] .mini-audio-open{text-align:right}
+    html[dir="rtl"] .section-more svg{transform:scaleX(-1)}
+    html[dir="rtl"] .user-menu{right:auto;left:0}
+    html[dir="rtl"] .user-menu-item{text-align:right}
+    html[dir="rtl"] .user-menu-item .user-menu-meta{margin-left:0;margin-right:auto}
+    html[dir="rtl"] .lv-drawer{left:auto;right:0;border-right:0;border-left:1px solid var(--divider-subtle);box-shadow:-24px 0 56px rgba(0,0,0,.42);transform:translateX(105%);padding-left:0;padding-right:env(safe-area-inset-right,0px)}
+    html[dir="rtl"] .lv-drawer-root.is-open .lv-drawer{transform:translateX(0)}
+    html[dir="rtl"] .lv-drawer-head{padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px 12px}
+    html[dir="rtl"] .lv-drawer-close{margin-left:0;margin-right:auto}
+    html[dir="rtl"] .lv-drawer-badge{margin-left:0;margin-right:auto}
+    html[dir="rtl"] .dash-side{border-right:0;border-left:1px solid var(--divider-subtle)}
+    html[dir="rtl"] .dash-nav-link{text-align:right}
+    html[dir="rtl"] .dash-nav-link.active,html[dir="rtl"] .dash-nav-link[aria-current="page"]{box-shadow:inset -3px 0 0 var(--brand-gold)}
+    html[dir="rtl"].dashboard-route #mini-audio-bar{left:24px;right:calc(260px + 24px)}
+    @media (min-width:768px) and (max-width:1100px){
+      html[dir="rtl"] .main-column,html[dir="rtl"] .app-shell.sidebar-collapsed .main-column{margin-left:0;margin-right:var(--sidebar-collapsed)}
+      html[dir="rtl"] .sidebar-collapse-btn{margin-right:0}
+      html[dir="rtl"] .mini-audio-bar{left:20px;right:calc(var(--sidebar-collapsed) + 20px)}
+    }
+    @media (max-width:767px){
+      html[dir="rtl"] .main-column,html[dir="rtl"] .app-shell.sidebar-collapsed .main-column{margin-left:0;margin-right:0}
+      html[dir="rtl"] .topbar-search-icon{right:12px}
+      html[dir="rtl"] .topbar-search-input{padding:0 36px 0 12px}
+      html[dir="rtl"] .mini-audio-bar,html[dir="rtl"] .app-shell.sidebar-collapsed ~ .mini-audio-bar{left:12px;right:12px}
+      html[dir="rtl"].dashboard-route #mini-audio-bar{left:12px;right:12px}
+    }
+    @media (min-width:861px){
+      html[dir="rtl"] .dash-shell{padding-left:0;padding-right:260px}
+      html[dir="rtl"].dashboard-route .dash-shell.dash-shell--guard{padding-left:0;padding-right:0}
+      html[dir="rtl"] .dash-side{left:auto;right:0}
+      html[dir="rtl"] .dash-nav{padding-right:0;margin-right:0;padding-left:2px;margin-left:-2px}
+    }
+    @media (max-width:860px){
+      html[dir="rtl"] .dash-side{border-left:0}
+    }`;
   document.head.appendChild(style);
 }
 
-/** Reflect the language on <html lang> + the skip link. */
+/** Reflect the language on <html lang/dir> + the skip link. */
 export function applyDocumentLang() {
   if (typeof document === 'undefined') return;
   ensureLangStyles();
+  ensureScriptFont(currentLang);
   document.documentElement.setAttribute('lang', currentLang);
+  document.documentElement.setAttribute('dir', getLangDir());
   const skip = document.querySelector('.skip-link');
   if (skip) skip.textContent = t('skipToContent');
 }
 
+function notifyLangChange(meta) {
+  for (const fn of [...listeners]) {
+    try { fn(currentLang, meta); } catch { /* one bad listener must not break the switch */ }
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('libravault-lang', { detail: { lang: currentLang } }));
+  }
+}
+
+let pendingLang = null;
+
 /**
- * Switch language: persist, update <html lang>, notify subscribers
+ * Switch language: persist, update <html lang/dir>, notify subscribers
  * (app.js re-renders the shell; the daily card re-renders itself).
- * No reload. Returns the language now in effect.
+ * No reload. Inline/loaded dictionaries switch synchronously; a lazy
+ * dictionary switches as soon as it arrives, and only if it is still
+ * the latest pick. Returns the language in effect right now (for a
+ * lazy pick, the previous language until the dictionary lands).
  */
 export function setLang(code) {
-  if (!isLang(code) || code === currentLang) {
+  if (!isLang(code)) {
     applyDocumentLang();
     return currentLang;
   }
-  currentLang = code;
-  try { localStorage.setItem(LANG_STORAGE_KEY, code); } catch { /* keep in-memory */ }
-  applyDocumentLang();
-  for (const fn of [...listeners]) {
-    try { fn(code); } catch { /* one bad listener must not break the switch */ }
+  if (code === currentLang && STRINGS[code]) {
+    applyDocumentLang();
+    return currentLang;
   }
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('libravault-lang', { detail: { lang: code } }));
+  const apply = () => {
+    currentLang = code;
+    try { localStorage.setItem(LANG_STORAGE_KEY, code); } catch { /* keep in-memory */ }
+    applyDocumentLang();
+    notifyLangChange();
+  };
+  if (STRINGS[code]) {
+    pendingLang = null;
+    apply();
+    return currentLang;
   }
-  return currentLang;
-}
-
-/** Call once at boot (app.js) so <html lang> matches the stored choice. */
-export function initI18n() {
-  applyDocumentLang();
+  pendingLang = code;
+  loadLangStrings(code).then((ready) => {
+    if (!ready || pendingLang !== code) return; // failed, or a newer pick won
+    pendingLang = null;
+    apply();
+  });
   return currentLang;
 }
 
 /**
- * Three-option language switcher markup (same pill pattern as the
- * user-menu theme picker). `bindLanguageSwitcher(root)` wires it.
- * Reused by the user menu and the mobile drawer; Settings can mount
- * the same pair — no extra code needed there.
+ * Call once at boot (app.js awaits it) so <html lang/dir> matches the
+ * stored choice and a stored lazy dictionary is in before first
+ * render — no English flash in the page body. The wait is capped:
+ * if the dictionary is slower than 1.5s (or fails), boot proceeds in
+ * English and the shell re-renders via onLangChange { initial: true }
+ * when it lands (app.js skips the toast then).
+ */
+export async function initI18n() {
+  applyDocumentLang();
+  if (!STRINGS[currentLang]) {
+    const bootLang = currentLang;
+    const load = loadLangStrings(bootLang);
+    const ready = await Promise.race([
+      load,
+      new Promise((resolve) => setTimeout(() => resolve(false), 1500))
+    ]);
+    if (ready) {
+      applyDocumentLang();
+    } else {
+      load.then((landed) => {
+        if (landed && currentLang === bootLang) {
+          applyDocumentLang();
+          notifyLangChange({ initial: true });
+        }
+      });
+    }
+  }
+  return currentLang;
+}
+
+/**
+ * Searchable language picker markup: every language by its own name
+ * plus its English name, current one checked. Reused by the user
+ * menu and the mobile drawer; `bindLanguageSwitcher(root)` wires it.
  */
 export function languageSwitcherHtml() {
+  const options = LANGS.map((l) => `
+        <button type="button" class="lv-lang-opt" role="radio"
+          data-lang-code="${l.code}" lang="${l.code}" dir="${l.dir || 'ltr'}"
+          data-lang-search="${`${l.label} ${l.english} ${l.code}`.toLowerCase()}"
+          aria-checked="${currentLang === l.code}">
+          <span class="lv-lang-check" aria-hidden="true">${currentLang === l.code ? '✓' : ''}</span>
+          <span class="lv-lang-native">${l.label}</span>
+          ${l.english !== l.label ? `<span class="lv-lang-english" lang="en" dir="ltr">${l.english}</span>` : ''}
+        </button>`).join('');
   return `
-    <div class="lv-lang-opts" role="radiogroup" aria-label="${t('language')}" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
-      ${LANGS.map((l) => `
-        <button type="button" class="user-menu-theme-opt lv-lang-opt" role="radio"
-          data-lang-code="${l.code}" lang="${l.code}"
-          aria-checked="${currentLang === l.code}">${l.label}</button>`).join('')}
+    <div class="lv-lang-picker">
+      <input type="search" class="lv-lang-search" data-lang-search-input
+        placeholder="${t('searchLanguages')}" aria-label="${t('searchLanguages')}"
+        autocomplete="off" />
+      <div class="lv-lang-opts" role="radiogroup" aria-label="${t('language')}">${options}
+        <div class="lv-lang-none" data-lang-none hidden>${t('noLanguagesFound')}</div>
+      </div>
     </div>`;
 }
 
 export function bindLanguageSwitcher(root) {
-  root?.querySelectorAll('[data-lang-code]').forEach((btn) => {
+  if (!root) return;
+  const search = root.querySelector('[data-lang-search-input]');
+  search?.addEventListener('input', () => {
+    const query = search.value.trim().toLowerCase();
+    let visible = 0;
+    root.querySelectorAll('[data-lang-code]').forEach((btn) => {
+      const show = !query || btn.dataset.langSearch.includes(query);
+      btn.hidden = !show;
+      if (show) visible += 1;
+    });
+    const none = root.querySelector('[data-lang-none]');
+    if (none) none.hidden = visible > 0;
+  });
+  // Typing in the search box must not trigger menu/drawer shortcuts.
+  search?.addEventListener('keydown', (e) => e.stopPropagation());
+  root.querySelectorAll('[data-lang-code]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       // The shell re-renders on switch; keep this click from reaching
       // document-level "click outside to close" handlers, which would
       // see the old button as outside the freshly rendered menu.
       e.stopPropagation();
+      btn.classList.add('is-loading');
       setLang(btn.dataset.langCode);
-      root.querySelectorAll('[data-lang-code]').forEach((b) =>
-        b.setAttribute('aria-checked', String(b.dataset.langCode === currentLang)));
+      root.querySelectorAll('[data-lang-code]').forEach((b) => {
+        const active = b.dataset.langCode === currentLang;
+        b.setAttribute('aria-checked', String(active));
+        const check = b.querySelector('.lv-lang-check');
+        if (check) check.textContent = active ? '✓' : '';
+      });
     });
   });
 }

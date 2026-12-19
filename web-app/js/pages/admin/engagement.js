@@ -5,8 +5,8 @@
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
 import { esc, icon, money, fmtDate } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219l';
-import { commerceStats, listSubscribers, removeSubscriber, listGifts, revokeGift, listPriceAlerts, removePriceAlert, listQuizResults } from '../../services/commerceService.js?v=20261219l';
+import { showToast } from '../../components/ui.js?v=20261219m';
+import { commerceStats, listSubscribers, removeSubscriber, listGifts, revokeGift, listPriceAlerts, removePriceAlert, listQuizResults } from '../../services/commerceService.js?v=20261219m';
 
 
 /* Responsive fixes scoped to this tab (shell CSS lives in adminPage.js):

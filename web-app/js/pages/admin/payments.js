@@ -9,7 +9,7 @@
  * removed with the panel markup when another tab opens.
  */
 import { esc, icon, money, num, idOf, fmtDate, activeRazorpayKey, PAY_METHODS } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219l';
+import { showToast } from '../../components/ui.js?v=20261219m';
 
 const CSS = `<style>
 .lvp>.adm-banner:first-child{margin-top:0}

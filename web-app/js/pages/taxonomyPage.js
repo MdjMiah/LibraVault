@@ -1,0 +1,707 @@
+/**
+ * Tag / Archive Collection / Uploader single pages
+ * (/tag/:name, /archive-collection/:id, /uploader/:name)
+ *
+ * One shared page in the creatorPage pattern (header card, live
+ * Archive.org grid, Load More) with the searchPage filter pattern:
+ * compact panel, Filters button with active-count badge, removable
+ * active-filter chips, and a right-side filter drawer — on mobile
+ * the drawer is the filter UI, exactly as on /search.
+ *
+ * Stats: total item count is archive.org's live numFound for the
+ * current query/filters. Total downloads has no exact-sum API, so it
+ * is the sum of the top 100 items by downloads, labelled approximate
+ * (≈, "top N items") unless every matching item fit in that fetch.
+ *
+ * Filter options are automatic facets aggregated from the loaded
+ * results (every doc this page has fetched, deduped): media type,
+ * language and subject-tag checkboxes with counts, tags sorted
+ * top-first with a "আরো দেখো / Show more" expand. Year is a range,
+ * sort is popular/newest (+ rated/oldest, as search/hubs).
+ *
+ * Filters live in the URL query (?type=&year=&lang=&tag=&sort=,
+ * replaceState like search) but the canonical always points at the
+ * bare page, so filtered variants never index as duplicates.
+ *
+ * All three kinds are one searchArchive() query each —
+ * subject:"…", collection:…, uploader:"…" — so the mediatype
+ * allowlist, Safe Mode licence clause, adult filter and admin item
+ * filters in archiveApi.js apply exactly as on search/hubs/creator.
+ *
+ * Route names: the user-shelf routes /collections and
+ * /collection/:id?d= (share) already exist, so an Internet Archive
+ * collection lives at /archive-collection/:id to avoid any clash.
+ * Names arrive router-decoded (decodeURIComponent, as /creator/:name)
+ * and every link here is built with encodeURIComponent.
+ */
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219m';
+import { escapeHtml, getInitials, stripHtml, icon, formatCount } from '../utils/format.js?v=20261219m';
+import { updatePageSeo } from '../utils/seo.js?v=20261219m';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219m';
+
+const TYPE_OPTS = [
+  { id: 'texts', label: 'Books', icon: 'books' },
+  { id: 'audio', label: 'Audio', icon: 'audio' },
+  { id: 'movies', label: 'Video', icon: 'video' },
+  { id: 'image', label: 'Images', icon: 'images' },
+  { id: 'software', label: 'Software', icon: 'software' }
+];
+// URL sort keys (?sort=popular|newest) mapped to Solr sorts; the
+// drawer offers the same four orders as search/hubs.
+const SORT_OPTS = [
+  ['popular', 'downloads desc', 'Most Popular'],
+  ['newest', 'date desc', 'Newest First'],
+  ['rated', 'avg_rating desc', 'Highest Rated'],
+  ['oldest', 'date asc', 'Oldest First']
+];
+const sortSolr = (key) => (SORT_OPTS.find(([k]) => k === key) || SORT_OPTS[0])[1];
+const sortLabel = (key) => (SORT_OPTS.find(([k]) => k === key) || SORT_OPTS[0])[2];
+// Accept both the friendly key and a raw Solr value on read.
+const normalizeSortKey = (raw) => {
+  const v = String(raw || '').trim().toLowerCase();
+  const hit = SORT_OPTS.find(([k, solr]) => k === v || solr === v);
+  return hit ? hit[0] : 'popular';
+};
+// ?year=1920 (single year) or ?year=1900-1950 (range); ?from=&to=
+// (the search page's spelling) is also honoured on read.
+const parseYearParam = (query) => {
+  const clean = (v) => (/^\d{3,4}$/.test(String(v || '').trim()) ? String(v).trim() : '');
+  const raw = String(query.get('year') || '').trim();
+  const m = /^(\d{3,4})(?:\s*[-–]\s*(\d{3,4}))?$/.exec(raw);
+  if (m) return { yearFrom: m[1], yearTo: m[2] || m[1] };
+  return { yearFrom: clean(query.get('from')), yearTo: clean(query.get('to')) };
+};
+const LANG_NAMES = {
+  ben: 'Bengali', eng: 'English', hin: 'Hindi', spa: 'Spanish', ara: 'Arabic',
+  urd: 'Urdu', fre: 'French', fra: 'French', deu: 'German', san: 'Sanskrit',
+  tam: 'Tamil', tel: 'Telugu', mar: 'Marathi', guj: 'Gujarati', pan: 'Punjabi',
+  kan: 'Kannada', mal: 'Malayalam', ori: 'Odia', asm: 'Assamese', por: 'Portuguese',
+  rus: 'Russian', ita: 'Italian', jpn: 'Japanese', kor: 'Korean', chi: 'Chinese'
+};
+const JUNK_SUBJECTS = new Set(['book', 'books', 'pdf', 'ebook', 'e-book', 'epub', 'text', 'texts', 'archive', 'internet archive', 'opensource', 'community', 'download', 'free', 'read online']);
+const TAG_FACET_TOP = 10;
+const LANG_FACET_TOP = 12;
+
+const KIND = {
+  tag: {
+    route: 'tag',
+    eyebrow: 'Subject Tag • Open Archive',
+    heading: (name) => `#${name}`,
+    title: (name) => `${name} — Books, Audio & Films`,
+    description: (name) =>
+      `Explore books, audiobooks, films and images tagged “${name}” in the Internet Archive, free on LibraVault.`,
+    query: (name) => `subject:("${sanitizeSolrClause(name)}")`,
+    countLabel: (name) => `archived works tagged “${name}”`,
+    emptyText: (name) => `No works are tagged “${name}” yet — try a related search or browse a media hub instead.`,
+    tagFilterLabel: 'Narrow by another tag'
+  },
+  'archive-collection': {
+    route: 'archive-collection',
+    eyebrow: 'Internet Archive Collection',
+    heading: (name) => name,
+    title: (name) => `${name} — Archive Collection`,
+    description: (name) =>
+      `Browse the Internet Archive collection “${name}” — books, audiobooks, films and images, free on LibraVault.`,
+    // Collection ids are slugs (librivoxaudio, feature_films): query
+    // them bare as collection:<id>; anything unusual falls back to a
+    // quoted, sanitised clause so the Solr query can never break out.
+    query: (name) => (/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)
+      ? `collection:${name}`
+      : `collection:("${sanitizeSolrClause(name)}")`),
+    countLabel: (name) => `archived works in the “${name}” collection`,
+    emptyText: (name) => `The “${name}” collection has no works LibraVault can show — try search or a media hub instead.`,
+    tagFilterLabel: 'Filter by tag'
+  },
+  uploader: {
+    route: 'uploader',
+    eyebrow: 'Archive Uploader',
+    heading: (name) => name,
+    title: (name) => `Uploads by ${name}`,
+    description: (name) =>
+      `Books, audiobooks, films and images uploaded to the Internet Archive by ${name}, free on LibraVault.`,
+    query: (name) => `uploader:("${sanitizeSolrClause(name)}")`,
+    countLabel: (name) => `archived works uploaded by ${name}`,
+    emptyText: (name) => `No works uploaded by “${name}” were found — try search or a media hub instead.`,
+    tagFilterLabel: 'Filter by tag'
+  }
+};
+
+export async function renderTaxonomyPage({ root, params, query, kind }) {
+  const cfg = KIND[kind] || KIND.tag;
+  const name = String(params.name || params.id || '').trim();
+  const canonicalPath = `/${cfg.route}/${encodeURIComponent(name)}`;
+  const q = query || new URLSearchParams();
+
+  // Uploader avatar: archive.org serves a real profile picture at
+  // https://archive.org/services/img/@<username> (verified 2026-12-19:
+  // @brewster/@tracey_pooh return the account photo as JPEG; accounts
+  // without a photo 302 to the generic /images/person2.png, which the
+  // onload check below swaps for initials). Only a username-shaped
+  // uploader value gets an avatar — an email uploader's local part is
+  // NOT assumed to be the username (that could show the wrong person).
+  const uploaderUsername = kind === 'uploader'
+    ? (/^@([A-Za-z0-9][A-Za-z0-9_.-]*)$/.exec(name)?.[1]
+      || (/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(name) ? name : ''))
+    : '';
+  const uploaderAvatarUrl = uploaderUsername
+    ? `https://archive.org/services/img/@${encodeURIComponent(uploaderUsername)}`
+    : '';
+
+  // Filter state, seeded from the URL query (shareable filtered views).
+  // type/lang are comma lists (codes never contain commas); tag repeats
+  // (?tag=a&tag=b) because subject names themselves may contain commas.
+  const types = new Set(String(q.get('type') || '').split(',')
+    .map((v) => v.trim()).filter((v) => TYPE_OPTS.some((t) => t.id === v)));
+  const langs = new Set(String(q.get('lang') || '').split(',')
+    .map((v) => v.trim().slice(0, 30)).filter(Boolean));
+  const tags = new Set(q.getAll('tag').map((v) => v.trim().slice(0, 80)).filter(Boolean));
+  let sortKey = normalizeSortKey(q.get('sort'));
+  let { yearFrom, yearTo } = parseYearParam(q);
+  let page = 1;
+  let loading = false;
+  let statsSeq = 0;
+  let tagsExpanded = false;
+  let langsExpanded = false;
+
+  // Facet pool: every doc this page has loaded (deduped), the source
+  // of the automatic checkbox options + counts. It only grows (Load
+  // More, filter changes) so options never vanish under the visitor.
+  const facetPool = new Map();
+  const poolAdd = (docs) => docs.forEach((d) => {
+    if (d.identifier && !facetPool.has(d.identifier)) facetPool.set(d.identifier, d);
+  });
+  const facetCounts = () => {
+    const subjects = new Map();
+    const languages = new Map();
+    const mediatypes = new Map();
+    const ownTag = kind === 'tag' ? name.toLowerCase() : '';
+    for (const d of facetPool.values()) {
+      mediatypes.set(d.mediatype, (mediatypes.get(d.mediatype) || 0) + 1);
+      String(d.language || '').split(/[,;\s]+/).map((v) => v.trim().toLowerCase())
+        .filter((v) => v.length >= 2)
+        .forEach((v) => languages.set(v, (languages.get(v) || 0) + 1));
+      (d.subjects || []).forEach((s) => {
+        const v = String(s).trim();
+        const low = v.toLowerCase();
+        if (v.length < 3 || JUNK_SUBJECTS.has(low) || low.startsWith('fav-') || low === ownTag) return;
+        subjects.set(v, (subjects.get(v) || 0) + 1);
+      });
+    }
+    const sorted = (m) => [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    return { subjects: sorted(subjects), languages: sorted(languages), mediatypes };
+  };
+
+  const applySeo = (displayName, description) => updatePageSeo({
+    title: cfg.title(displayName),
+    description: description || cfg.description(displayName),
+    // Canonical is ALWAYS the bare page — ?type=&year=&lang=&tag=&sort=
+    // variants are the same collection, never duplicate index entries.
+    canonicalPath,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: cfg.title(displayName),
+      description: description || cfg.description(displayName),
+      url: window.location.protocol.startsWith('http')
+        ? `${window.location.origin}${canonicalPath}`
+        : canonicalPath,
+      isPartOf: { '@type': 'WebSite', name: 'LibraVault' }
+    }
+  });
+  applySeo(name);
+
+  root.innerHTML = `
+    <style>
+      /* Compact filter panel + drawer: same pattern as searchPage */
+      .taxonomy-panel{padding:14px 16px !important;margin-bottom:16px}
+      .taxonomy-head-row{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
+      .taxonomy-head-row .taxonomy-panel-label{flex:1 1 auto;min-width:0}
+      .taxonomy-avatar{position:relative;width:96px;height:96px;flex:0 0 auto}
+      .taxonomy-avatar .avatar-circle{position:absolute;inset:0;width:96px;height:96px;font-size:2rem}
+      .taxonomy-avatar img{position:absolute;inset:0;width:96px;height:96px;border-radius:50%;object-fit:cover;border:2px solid var(--brand-gold-border);background:var(--pill-bg)}
+      @media (max-width:480px){.taxonomy-avatar,.taxonomy-avatar .avatar-circle,.taxonomy-avatar img{width:72px;height:72px}}
+      #taxonomy-filter-btn{flex:0 0 auto;min-height:44px;position:relative;white-space:nowrap}
+      .filter-count-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--brand-gold);color:var(--text-inverse);font-size:.72rem;font-weight:700;line-height:1}
+      .filter-count-badge[hidden]{display:none}
+      #taxonomy-active-filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+      #taxonomy-active-filters:empty{display:none}
+      .active-filter-chip{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 8px 0 12px;border-radius:999px;border:1px solid var(--brand-gold-border);background:var(--brand-gold-soft);color:var(--text-primary);font-size:.82rem;cursor:pointer}
+      .active-filter-chip .af-x{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--pill-bg)}
+      .active-filter-chip:hover .af-x{background:var(--pill-bg-hover)}
+      .filter-drawer-backdrop{position:fixed;inset:0;background:var(--scrim-dark);backdrop-filter:blur(3px);z-index:1200;opacity:0;pointer-events:none;transition:opacity .25s ease}
+      .filter-drawer-backdrop.open{opacity:1;pointer-events:auto}
+      .filter-drawer{position:fixed;top:0;right:0;height:100dvh;width:min(360px,92vw);z-index:1201;background:linear-gradient(180deg,var(--card-top),var(--card-bottom));border-left:1px solid var(--card-border);box-shadow:var(--card-shadow);transform:translateX(105%);transition:transform .28s ease;display:flex;flex-direction:column;color:var(--text-primary)}
+      .filter-drawer.open{transform:translateX(0)}
+      .filter-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 12px;border-bottom:1px solid var(--divider-subtle)}
+      .filter-drawer-head h3{margin:0;font-size:1.05rem;display:flex;align-items:center;gap:8px}
+      .filter-drawer-close{width:40px;height:40px;border-radius:50%;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text-primary);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto}
+      .filter-drawer-body{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:20px}
+      .filter-section-title{font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin:0 0 9px}
+      .filter-stack{display:flex;flex-direction:column;gap:8px}
+      .filter-check{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 12px;border:1px solid var(--card-border);border-radius:12px;cursor:pointer;font-size:.92rem;background:var(--pill-bg)}
+      .filter-check:has(input:checked){border-color:var(--brand-gold-border);background:var(--brand-gold-soft)}
+      .filter-check input{width:18px;height:18px;accent-color:var(--brand-gold);flex:0 0 auto}
+      .filter-check .fc-label{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+      .filter-check .fc-count{flex:0 0 auto;font-size:.78rem;color:var(--text-muted)}
+      .filter-facet-scroll{max-height:336px;overflow-y:auto;padding-right:2px}
+      .filter-expand-btn{margin-top:8px;min-height:40px;width:100%}
+      .filter-drawer select,.filter-drawer input[type="text"],.filter-drawer input[type="number"]{width:100%;min-height:44px;box-sizing:border-box}
+      .filter-year-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+      .filter-drawer-foot{display:flex;gap:10px;padding:14px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--divider-subtle)}
+      .filter-drawer-foot .btn-glass,.filter-drawer-foot .btn-gold{flex:1 1 0;min-width:0;min-height:48px;padding:0 18px;justify-content:center;white-space:nowrap}
+      @media (prefers-reduced-motion:reduce){.filter-drawer,.filter-drawer-backdrop{transition:none}}
+    </style>
+    <section class="surface-card fade-in-up" style="display:flex;flex-wrap:wrap;align-items:center;gap:18px">
+      <div style="display:flex;align-items:center;gap:18px;min-width:0">
+        ${kind === 'uploader' ? `
+        <div class="taxonomy-avatar">
+          <div class="avatar-circle" aria-hidden="true">${escapeHtml(getInitials(uploaderUsername || name))}</div>
+          ${uploaderAvatarUrl ? `<img id="taxonomy-avatar-img" src="${escapeHtml(uploaderAvatarUrl)}" alt="Profile picture of ${escapeHtml(uploaderUsername)}" decoding="async" />` : ''}
+        </div>` : `<div class="avatar-circle xl" aria-hidden="true">${escapeHtml(kind === 'tag' ? '#' : getInitials(name))}</div>`}
+        <div style="min-width:0">
+          <div class="section-eyebrow">${cfg.eyebrow}</div>
+          <h1 id="taxonomy-heading" style="margin:0;font-family:var(--font-editorial);font-size:clamp(1.4rem,2.6vw,2rem);overflow-wrap:anywhere">${escapeHtml(cfg.heading(name))}</h1>
+          ${kind === 'uploader' ? `<div style="margin-top:4px;font-size:0.88rem;color:var(--text-muted)">${uploaderUsername
+            ? `@${escapeHtml(uploaderUsername)} · Internet Archive contributor · <a href="https://archive.org/details/@${encodeURIComponent(uploaderUsername)}" target="_blank" rel="noopener noreferrer" style="color:var(--brand-gold)">Archive.org profile ${icon('external', 12)}</a>`
+            : 'Internet Archive contributor'}</div>` : ''}
+          <p id="taxonomy-subtitle" style="margin:6px 0 0;color:var(--text-secondary);max-width:620px;font-size:0.92rem;line-height:1.55">${escapeHtml(cfg.description(name))}</p>
+          <div id="taxonomy-stats" class="mono-tabular" style="margin-top:10px;font-size:0.95rem;font-weight:600;color:var(--text-primary)" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="surface-card taxonomy-panel">
+      <div class="taxonomy-head-row">
+        <div class="taxonomy-panel-label" style="font-size:0.85rem;color:var(--text-muted)">Filter by media type, tag, language, year &amp; sort</div>
+        <button type="button" id="taxonomy-filter-btn" class="btn-glass" aria-haspopup="dialog">${icon('filter', 18)} Filters <span class="filter-count-badge" id="taxonomy-filter-count" hidden>0</span></button>
+      </div>
+      <div id="taxonomy-active-filters" aria-label="Active filters"></div>
+    </div>
+
+    <div id="taxonomy-grid" class="media-grid"></div>
+
+    <div style="display:flex;justify-content:center;margin-top:24px">
+      <button type="button" id="taxonomy-load-more" class="btn-glass hidden">Load More Works</button>
+    </div>
+
+    <div class="filter-drawer-backdrop" id="taxonomy-filter-backdrop"></div>
+    <aside class="filter-drawer" id="taxonomy-filter-drawer" role="dialog" aria-modal="true" aria-label="Filters" aria-hidden="true">
+      <div class="filter-drawer-head">
+        <h3>${icon('filter', 18)} Filters</h3>
+        <button type="button" class="filter-drawer-close" id="taxonomy-filter-close" aria-label="Close filters">${icon('close', 18)}</button>
+      </div>
+      <div class="filter-drawer-body" id="taxonomy-filter-body"></div>
+      <div class="filter-drawer-foot">
+        <button type="button" class="btn-glass" id="taxonomy-flt-clear">Clear All</button>
+        <button type="button" class="btn-gold" id="taxonomy-flt-apply">Apply Filters</button>
+      </div>
+    </aside>
+  `;
+
+  // Avatar fallback: broken image OR archive.org's generic person2.png
+  // placeholder (accounts with no photo) -> initials underneath show.
+  // A broken-image icon must never render.
+  const avatarImg = root.querySelector('#taxonomy-avatar-img');
+  if (avatarImg) {
+    const dropAvatar = () => avatarImg.remove();
+    avatarImg.addEventListener('error', dropAvatar);
+    avatarImg.addEventListener('load', () => {
+      if (/\/person2x?\.png(?:[?#]|$)/.test(avatarImg.currentSrc || '')) dropAvatar();
+    });
+    if (avatarImg.complete && avatarImg.naturalWidth === 0) dropAvatar();
+  }
+
+  const grid = root.querySelector('#taxonomy-grid');
+  const statsEl = root.querySelector('#taxonomy-stats');
+  const loadMoreBtn = root.querySelector('#taxonomy-load-more');
+  const drawer = root.querySelector('#taxonomy-filter-drawer');
+  const drawerBody = root.querySelector('#taxonomy-filter-body');
+  const backdrop = root.querySelector('#taxonomy-filter-backdrop');
+  const activeFiltersEl = root.querySelector('#taxonomy-active-filters');
+  const filterCountEl = root.querySelector('#taxonomy-filter-count');
+
+  // Filter state in the URL (replaceState, like search) so a filtered
+  // view is shareable; defaults are omitted and the canonical above
+  // stays on the bare page regardless.
+  const syncUrl = () => {
+    const p = new URLSearchParams();
+    if (types.size) p.set('type', [...types].join(','));
+    if (yearFrom || yearTo) {
+      p.set('year', yearFrom && yearTo
+        ? (yearFrom === yearTo ? yearFrom : `${yearFrom}-${yearTo}`)
+        : (yearFrom ? `${yearFrom}-${new Date().getFullYear()}` : `1500-${yearTo}`));
+    }
+    if (langs.size) p.set('lang', [...langs].join(','));
+    tags.forEach((t) => p.append('tag', t));
+    if (sortKey !== 'popular') p.set('sort', sortKey);
+    const qs = p.toString();
+    if (window.location.protocol.startsWith('http')) {
+      window.history.replaceState({}, '', `${canonicalPath}${qs ? `?${qs}` : ''}`);
+    }
+  };
+
+  const activeFilterList = () => {
+    const list = [];
+    types.forEach((t) => list.push({
+      key: `type:${t}`,
+      label: TYPE_OPTS.find((o) => o.id === t)?.label || t
+    }));
+    tags.forEach((t) => list.push({ key: `tag:${t}`, label: `Tag: #${t}` }));
+    langs.forEach((l) => list.push({ key: `lang:${l}`, label: `Language: ${LANG_NAMES[l] || l}` }));
+    if (yearFrom || yearTo) list.push({ key: 'years', label: `Years: ${yearFrom || '…'}–${yearTo || '…'}` });
+    if (sortKey !== 'popular') list.push({ key: 'sort', label: `Sort: ${sortLabel(sortKey)}` });
+    return list;
+  };
+  const hasActiveFilters = () => activeFilterList().length > 0;
+
+  const renderActiveFilters = () => {
+    const list = activeFilterList();
+    filterCountEl.textContent = String(list.length);
+    filterCountEl.hidden = list.length === 0;
+    activeFiltersEl.innerHTML = list.map((f) => `
+      <button type="button" class="active-filter-chip" data-remove-filter="${escapeHtml(f.key)}" aria-label="Remove filter ${escapeHtml(f.label)}">
+        ${escapeHtml(f.label)} <span class="af-x">${icon('close', 12)}</span>
+      </button>`).join('');
+    activeFiltersEl.querySelectorAll('[data-remove-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.removeFilter;
+        if (key.startsWith('type:')) types.delete(key.slice(5));
+        else if (key.startsWith('tag:')) tags.delete(key.slice(4));
+        else if (key.startsWith('lang:')) langs.delete(key.slice(5));
+        else if (key === 'years') { yearFrom = ''; yearTo = ''; }
+        else if (key === 'sort') sortKey = 'popular';
+        fetchCatalog(true);
+      });
+    });
+  };
+
+  // One searchArchive call shape for grid + stats: selected tags AND
+  // together (each narrows), languages OR together, media types OR
+  // together (single type uses the mediatype param so the allowlist
+  // path in archiveApi stays in charge; several types become an
+  // explicit mediatype:(…) clause inside the allowlist).
+  const buildSearchArgs = () => {
+    const parts = [cfg.query(name)];
+    const own = sanitizeSolrClause(name).toLowerCase();
+    tags.forEach((t) => {
+      const s = sanitizeSolrClause(t);
+      if (s && s.toLowerCase() !== own) parts.push(`subject:("${s}")`);
+    });
+    if (langs.size) {
+      const clauses = [...langs].map(sanitizeSolrClause).filter(Boolean)
+        .map((l) => `"${l}"`).join(' OR ');
+      if (clauses) parts.push(`language:(${clauses})`);
+    }
+    let mediatype = 'all';
+    if (types.size === 1) mediatype = [...types][0];
+    else if (types.size > 1) parts.push(`mediatype:(${[...types].join(' OR ')})`);
+    return { query: parts.join(' AND '), mediatype, yearFrom, yearTo };
+  };
+
+  // Total downloads: no exact-sum API exists, so sum the top 100 by
+  // downloads for the same query/filters and label it approximate —
+  // exact only when the fetch covered every matching item.
+  const fetchStats = async (numFound) => {
+    const seq = ++statsSeq;
+    statsEl.textContent = `${numFound.toLocaleString()} ${cfg.countLabel(name)}`;
+    try {
+      const res = await searchArchive({
+        ...buildSearchArgs(), sort: 'downloads desc', rows: 100, page: 1
+      });
+      if (seq !== statsSeq) return;
+      poolAdd(res.docs);
+      const sum = res.docs.reduce((acc, d) => acc + (Number(d.downloads) || 0), 0);
+      const exact = res.docs.length >= numFound && numFound > 0;
+      statsEl.textContent = `${numFound.toLocaleString()} ${cfg.countLabel(name)}`
+        + (sum > 0
+          ? exact
+            ? ` · ${formatCount(sum)} downloads`
+            : ` · ≈ ${formatCount(sum)} downloads (top ${res.docs.length} items)`
+          : '');
+    } catch { /* count alone stays — never a broken stats line */ }
+  };
+
+  // Never a dead end: an empty taxonomy still offers search + hubs,
+  // and a filtered-empty view offers clearing the filters first.
+  const emptyHtml = () => {
+    const filtered = hasActiveFilters();
+    return `
+    <div class="empty-state" style="grid-column:1/-1">
+      <h3>Nothing found — কিছু পাওয়া যায়নি</h3>
+      <p>${filtered
+        ? 'No works match these filters — clear them or try a broader combination.'
+        : escapeHtml(cfg.emptyText(name))}</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px">
+        ${filtered ? '<button type="button" class="btn-gold" id="taxonomy-clear-filters">Clear Filters</button>' : ''}
+        <a href="/search?q=${encodeURIComponent(name)}" class="${filtered ? 'btn-glass' : 'btn-gold'}" data-nav>Search “${escapeHtml(name)}”</a>
+        <a href="/books" class="btn-glass" data-nav>Browse Books</a>
+        <a href="/audio" class="btn-glass" data-nav>Browse Audio</a>
+        <a href="/" class="btn-glass" data-nav>Explore Archives</a>
+      </div>
+    </div>`;
+  };
+
+  const clearFilters = () => {
+    types.clear();
+    langs.clear();
+    tags.clear();
+    sortKey = 'popular';
+    yearFrom = '';
+    yearTo = '';
+    fetchCatalog(true);
+  };
+
+  const fetchCatalog = async (reset = true) => {
+    if (loading) return;
+    syncUrl();
+    renderActiveFilters();
+    // A name that sanitises to nothing (e.g. /tag/%22%22) cannot form
+    // a query — show the empty state instead of subject:("").
+    if (!sanitizeSolrClause(name)) {
+      statsEl.textContent = '';
+      grid.innerHTML = emptyHtml();
+      loadMoreBtn.classList.add('hidden');
+      return;
+    }
+    loading = true;
+    if (reset) {
+      page = 1;
+      grid.className = `media-grid ${types.size === 1 && types.has('movies') ? 'video-grid' : ''}`;
+      grid.innerHTML = renderSkeletonCards(12, types.has('movies'));
+      loadMoreBtn.classList.add('hidden');
+    } else {
+      loadMoreBtn.textContent = 'Loading…';
+      loadMoreBtn.disabled = true;
+    }
+
+    try {
+      const res = await searchArchive({
+        ...buildSearchArgs(), sort: sortSolr(sortKey), rows: 24, page
+      });
+      poolAdd(res.docs);
+      if (reset) fetchStats(res.numFound);
+      const html = res.docs.map((d) => renderMediaCard(d)).join('');
+      if (reset) {
+        // numFound can be > 0 while every doc is filtered out
+        // (Safe Mode / adult hide / admin filters) — same empty state.
+        grid.innerHTML = html || emptyHtml();
+        grid.querySelector('#taxonomy-clear-filters')?.addEventListener('click', clearFilters);
+      } else {
+        grid.insertAdjacentHTML('beforeend', html);
+      }
+      bindImageFallbacks(grid);
+
+      if (grid.querySelectorAll('.media-card').length < res.numFound && res.docs.length >= 20) {
+        loadMoreBtn.classList.remove('hidden');
+        loadMoreBtn.textContent = 'Load More Works';
+        loadMoreBtn.disabled = false;
+      } else {
+        loadMoreBtn.classList.add('hidden');
+      }
+    } catch {
+      if (reset) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><h3>Could not load this archive</h3><p>Connection to archive.org was interrupted.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn-gold" id="taxonomy-retry-btn">Retry</button><a href="/" class="btn-glass" data-nav>Explore Archives</a></div></div>`;
+        grid.querySelector('#taxonomy-retry-btn')?.addEventListener('click', () => fetchCatalog(true));
+      } else {
+        loadMoreBtn.textContent = 'Load More Works';
+        loadMoreBtn.disabled = false;
+      }
+    } finally {
+      loading = false;
+    }
+  };
+
+  /* ---- Filter drawer (searchPage pattern, checkbox facets) ---- */
+  const checkRow = (group, value, label, count, checked) => `
+    <label class="filter-check">
+      <input type="checkbox" data-facet="${group}" value="${escapeHtml(value)}" ${checked ? 'checked' : ''} />
+      <span class="fc-label">${escapeHtml(label)}</span>
+      ${count !== null && count !== undefined ? `<span class="fc-count mono-tabular">${count.toLocaleString()}</span>` : ''}
+    </label>`;
+
+  // Top-N by count, plus any selected option (so a checked filter is
+  // never hidden by the collapse), expandable to the full list.
+  const facetSection = ({ title, group, entries, selected, top, expanded, labelOf }) => {
+    const visible = expanded
+      ? entries
+      : entries.filter(([v], i) => i < top || selected.has(v));
+    const hiddenCount = entries.length - visible.length;
+    return `
+      <section>
+        <p class="filter-section-title">${escapeHtml(title)}</p>
+        ${group === 'tag' && entries.length > top
+          ? '<input id="taxonomy-tag-search" type="text" class="topbar-search-input" style="padding:0 14px;margin-bottom:8px" placeholder="Search tags…" aria-label="Search tags" />'
+          : ''}
+        <div class="filter-stack ${expanded ? 'filter-facet-scroll' : ''}" data-facet-list="${group}">
+          ${visible.map(([v, c]) => checkRow(group, v, labelOf(v), c, selected.has(v))).join('')
+            || '<p style="margin:0;color:var(--text-muted);font-size:.88rem">No options in the loaded results yet.</p>'}
+        </div>
+        ${hiddenCount > 0 || expanded && entries.length > top
+          ? `<button type="button" class="btn-glass filter-expand-btn" data-expand="${group}">${expanded ? 'Show less · কম দেখো' : `আরো দেখো · Show more (${hiddenCount})`}</button>`
+          : ''}
+      </section>`;
+  };
+
+  const renderDrawer = () => {
+    // Preserve in-drawer edits across expand re-renders.
+    const draft = readDrawerDraft();
+    const facets = facetCounts();
+    const typeEntries = TYPE_OPTS
+      .map((t) => [t.id, facets.mediatypes.get(t.id) || 0])
+      .filter(([id, c]) => c > 0 || draft.types.has(id));
+    drawerBody.innerHTML = `
+      <p style="margin:0;color:var(--text-muted);font-size:.82rem;line-height:1.5">
+        Options and counts come from the ${facetPool.size.toLocaleString()} items loaded so far — Load More grows them.
+      </p>
+      ${facetSection({
+        title: 'Media Type', group: 'type', entries: typeEntries,
+        selected: draft.types, top: 5, expanded: true,
+        labelOf: (id) => TYPE_OPTS.find((t) => t.id === id)?.label || id
+      })}
+      ${facetSection({
+        title: cfg.tagFilterLabel, group: 'tag', entries: facets.subjects,
+        selected: draft.tags, top: TAG_FACET_TOP, expanded: tagsExpanded,
+        labelOf: (v) => `#${v}`
+      })}
+      ${facetSection({
+        title: 'Language', group: 'lang', entries: facets.languages,
+        selected: draft.langs, top: LANG_FACET_TOP, expanded: langsExpanded,
+        labelOf: (v) => (LANG_NAMES[v] ? `${LANG_NAMES[v]} (${v})` : v)
+      })}
+      <section>
+        <p class="filter-section-title">Year</p>
+        <div class="filter-year-grid">
+          <input id="taxonomy-flt-from" type="number" class="topbar-search-input" style="padding:0 14px" placeholder="From e.g. 1900" aria-label="Year from" value="${escapeHtml(draft.yearFrom)}" />
+          <input id="taxonomy-flt-to" type="number" class="topbar-search-input" style="padding:0 14px" placeholder="To e.g. 2025" aria-label="Year to" value="${escapeHtml(draft.yearTo)}" />
+        </div>
+      </section>
+      <section>
+        <p class="filter-section-title">Sort By</p>
+        <div class="filter-stack">
+          ${SORT_OPTS.map(([k, , lbl]) => `
+            <label class="filter-check">
+              <input type="radio" name="taxonomy-flt-sort" value="${k}" ${draft.sortKey === k ? 'checked' : ''} />
+              <span class="fc-label">${lbl}</span>
+            </label>`).join('')}
+        </div>
+      </section>
+    `;
+    drawerBody.querySelectorAll('[data-expand]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.expand === 'tag') tagsExpanded = !tagsExpanded;
+        if (btn.dataset.expand === 'lang') langsExpanded = !langsExpanded;
+        renderDrawer();
+      });
+    });
+    drawerBody.querySelector('#taxonomy-tag-search')?.addEventListener('input', (e) => {
+      const needle = e.target.value.trim().toLowerCase();
+      drawerBody.querySelectorAll('[data-facet-list="tag"] .filter-check').forEach((row) => {
+        row.style.display = !needle || row.textContent.toLowerCase().includes(needle) ? '' : 'none';
+      });
+    });
+  };
+
+  // Current drawer edits if the drawer is rendered, else live state.
+  const readDrawerDraft = () => {
+    if (!drawerBody.querySelector('[data-facet]')) {
+      return { types: new Set(types), tags: new Set(tags), langs: new Set(langs), yearFrom, yearTo, sortKey };
+    }
+    const checked = (group) => new Set(
+      [...drawerBody.querySelectorAll(`input[data-facet="${group}"]:checked`)].map((i) => i.value));
+    // Collapsed facet lists hide unchecked options only (selected are
+    // always rendered), so DOM-checked is the complete draft.
+    return {
+      types: checked('type'),
+      tags: checked('tag'),
+      langs: checked('lang'),
+      yearFrom: drawerBody.querySelector('#taxonomy-flt-from')?.value.trim() || '',
+      yearTo: drawerBody.querySelector('#taxonomy-flt-to')?.value.trim() || '',
+      sortKey: drawerBody.querySelector('input[name="taxonomy-flt-sort"]:checked')?.value || sortKey
+    };
+  };
+
+  const onDrawerKey = (e) => { if (e.key === 'Escape') closeDrawer(); };
+  const openDrawer = () => {
+    drawerBody.innerHTML = ''; // force draft = live state on open
+    renderDrawer();
+    drawer.classList.add('open');
+    backdrop.classList.add('open');
+    drawer.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onDrawerKey);
+    drawer.querySelector('#taxonomy-filter-close')?.focus();
+  };
+  const closeDrawer = () => {
+    drawer.classList.remove('open');
+    backdrop.classList.remove('open');
+    drawer.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    document.removeEventListener('keydown', onDrawerKey);
+    root.querySelector('#taxonomy-filter-btn')?.focus();
+  };
+
+  root.querySelector('#taxonomy-filter-btn')?.addEventListener('click', openDrawer);
+  backdrop?.addEventListener('click', closeDrawer);
+  drawer.querySelector('#taxonomy-filter-close')?.addEventListener('click', closeDrawer);
+  drawer.querySelector('#taxonomy-flt-clear')?.addEventListener('click', () => {
+    closeDrawer();
+    clearFilters();
+  });
+  drawer.querySelector('#taxonomy-flt-apply')?.addEventListener('click', () => {
+    const draft = readDrawerDraft();
+    const cleanYear = (v) => (/^\d{3,4}$/.test(v) ? v : '');
+    types.clear(); draft.types.forEach((v) => types.add(v));
+    tags.clear(); draft.tags.forEach((v) => tags.add(v));
+    langs.clear(); draft.langs.forEach((v) => langs.add(v));
+    yearFrom = cleanYear(draft.yearFrom);
+    yearTo = cleanYear(draft.yearTo);
+    if (yearFrom && yearTo && Number(yearFrom) > Number(yearTo)) {
+      [yearFrom, yearTo] = [yearTo, yearFrom];
+    }
+    sortKey = normalizeSortKey(draft.sortKey);
+    closeDrawer();
+    fetchCatalog(true);
+  });
+
+  loadMoreBtn?.addEventListener('click', () => {
+    page++;
+    fetchCatalog(false);
+  });
+
+  // Archive collections have a real title/description in their own
+  // metadata item (librivoxaudio → “The LibriVox Free Audiobook
+  // Collection”); upgrade heading + SEO when it resolves. Guarded:
+  // only a mediatype:collection item counts, any failure keeps the id.
+  if (kind === 'archive-collection' && name) {
+    fetch(`https://archive.org/metadata/${encodeURIComponent(name)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const m = data?.metadata;
+        const headingEl = root.querySelector('#taxonomy-heading');
+        if (!m || !headingEl) return;
+        const mt = String(Array.isArray(m.mediatype) ? m.mediatype[0] : (m.mediatype || '')).toLowerCase();
+        if (mt !== 'collection') return;
+        const realTitle = String(Array.isArray(m.title) ? m.title[0] : (m.title || '')).trim();
+        const realDesc = stripHtml(m.description).replace(/\s+/g, ' ').trim().slice(0, 320);
+        if (realTitle) {
+          headingEl.textContent = realTitle;
+          applySeo(realTitle, realDesc || undefined);
+        }
+        const subtitleEl = root.querySelector('#taxonomy-subtitle');
+        if (subtitleEl && realDesc) subtitleEl.textContent = realDesc;
+      })
+      .catch(() => { /* keep the id heading */ });
+  }
+
+  await fetchCatalog(true);
+
+  return () => {
+    document.removeEventListener('keydown', onDrawerKey);
+    document.body.style.overflow = '';
+  };
+}
+
+export const renderTagPage = (ctx) => renderTaxonomyPage({ ...ctx, kind: 'tag' });
+export const renderArchiveCollectionPage = (ctx) =>
+  renderTaxonomyPage({ ...ctx, kind: 'archive-collection' });
+export const renderUploaderPage = (ctx) => renderTaxonomyPage({ ...ctx, kind: 'uploader' });

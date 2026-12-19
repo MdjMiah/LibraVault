@@ -5,6 +5,8 @@
  * with instant JSON Export/Import Backup.
  */
 
+import { isAdultMetadata } from '../services/adultContent.js?v=20261219m';
+
 const STORAGE_KEY = 'libravault_web_store_v1';
 const THEME_KEY = 'libravault_theme_mode';
 
@@ -126,6 +128,9 @@ function compactItem(item) {
     year: item.year || '',
     runtime: item.runtime || '',
     thumbnail: item.thumbnail || `https://archive.org/services/img/${encodeURIComponent(item.identifier)}`,
+    // Keep the adult flag: subjects/description are dropped here, and
+    // cards still need to blur/badge (or hide) this item later.
+    adult: isAdultMetadata(item),
     updatedAt: Date.now()
   };
 }

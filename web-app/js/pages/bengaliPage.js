@@ -6,10 +6,10 @@
  * filter need no code here: searchArchive() applies both from
  * settings on every query, exactly as on the hubs and search.
  */
-import { searchArchive } from '../services/archiveApi.js?v=20261219l';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219l';
-import { updatePageSeo } from '../utils/seo.js?v=20261219l';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219l';
+import { searchArchive } from '../services/archiveApi.js?v=20261219m';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219m';
+import { updatePageSeo } from '../utils/seo.js?v=20261219m';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219m';
 
 const TYPES = [
   { id: 'all', label: 'সব · All', mediatype: '' },
@@ -37,6 +37,7 @@ export async function renderBengaliPage({ root, query }) {
         <div class="section-eyebrow" style="color:var(--accent-books)">Collection • বাংলা · Bengali</div>
         <h1 class="section-title" style="font-size:clamp(1.34rem, 2.8vw, 2.1rem)">বাংলা সংগ্রহ · Bengali Collection</h1>
         <p style="margin:6px 0 0;color:var(--text-secondary);max-width:620px;font-size:0.92rem">Bengali books, audio and video from the Internet Archive — বাংলা বই, অডিওবুক আর ভিডিও, সব এক জায়গায়।</p>
+        <p style="margin:8px 0 0;font-size:0.88rem"><a href="/language/ben" data-nav>All Bengali works, including images &amp; software →</a></p>
       </div>
       <div style="display:flex;align-items:center;gap:10px">
         <label for="bengali-sort" class="sr-only">Sort works</label>

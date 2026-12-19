@@ -3,9 +3,19 @@
  * Includes in-memory + sessionStorage 10-minute TTL caching,
  * Solr clause sanitization, and 4-tier related video discovery.
  */
-import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261219l';
-import { groupArchiveFiles, isBrowserPlayableVideo } from '../utils/fileGrouper.js?v=20261219l';
-import { getSettings } from './dataService.js?v=20261219l';
+import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261219m';
+import { groupArchiveFiles, isBrowserPlayableVideo } from '../utils/fileGrouper.js?v=20261219m';
+import { getSettings } from './dataService.js?v=20261219m';
+import {
+  sanitizeItemFilters, applyItemFilters, itemFiltersFingerprint
+} from './itemFilters.js?v=20261219m';
+import {
+  ADULT_TERMS, isAdultMetadata, resolveAdultMode
+} from './adultContent.js?v=20261219m';
+
+// Re-exported for existing importers; the definitions live in
+// adultContent.js (detection + mode rules in one place).
+export { ADULT_TERMS, isAdultMetadata };
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const memCache = new Map();
@@ -14,8 +24,24 @@ const inflight = new Map(); // dedupe concurrent identical requests
 const SEARCH_FIELDS = [
   'identifier', 'title', 'creator', 'mediatype', 'description',
   'date', 'year', 'downloads', 'avg_rating', 'num_reviews',
-  'subject', 'collection', 'language', 'runtime', 'licenseurl'
+  'subject', 'collection', 'language', 'runtime', 'licenseurl',
+  // item_size powers the zero-file guard (itemFilters.js): a film /
+  // audiobook item totalling a few KB holds only metadata stubs.
+  'item_size'
 ];
+
+/**
+ * The only mediatypes LibraVault surfaces in discovery (search, hubs,
+ * shelves, related). web / data / collection / etree / account items
+ * are archive.org infrastructure, not works a visitor can read,
+ * watch or hear — before this allowlist, the default /search landing
+ * (q=*:*, type=all, downloads sort) was topped by the `web` and
+ * `webwidecrawl` collection items themselves, and keyword searches
+ * interleaved collection pages with real works. Direct /item/<id>
+ * links are unaffected: getItemMetadata() never filters.
+ */
+export const ALLOWED_MEDIATYPES = ['texts', 'audio', 'movies', 'image', 'software'];
+const MEDIATYPE_CLAUSE = `mediatype:(${ALLOWED_MEDIATYPES.join(' OR ')})`;
 
 /* ------------------------------------------------------------------ */
 /* Safe Mode / adult filter (settings live in dataService.js)          */
@@ -23,15 +49,30 @@ const SEARCH_FIELDS = [
 
 /**
  * Current settings, guarded: if dataService throws or returns junk,
- * fall back to Full mode (safeMode/adultFilter OFF) so the archive
- * keeps working exactly as before Safe Mode existed.
+ * fall back to Full mode with the default adult mode ('warning').
+ * `adultMode` here is the EFFECTIVE mode: Safe Mode always resolves
+ * to 'hide' (adultContent.resolveAdultMode), and the legacy
+ * `adultFilter` boolean is derived from it ('hide' -> true) so the
+ * search exclusion below only runs when adult items must be hidden.
+ * In 'warning'/'show' modes adult items stay in results and the
+ * card/gate layer handles blur + 18+ warning.
  */
 export function getSafeSettings() {
   try {
     const s = getSettings() || {};
-    return { ...s, safeMode: s.safeMode === true, adultFilter: s.adultFilter === true };
+    const adultMode = resolveAdultMode(s);
+    return {
+      ...s,
+      safeMode: s.safeMode === true,
+      adultMode,
+      adultFilter: adultMode === 'hide',
+      // Manual useless-item filters, always in the sanitized shape
+      // (dataService already sanitizes; this guards a junk settings
+      // object from ever reaching the filter engine).
+      filters: sanitizeItemFilters(s.filters)
+    };
   } catch {
-    return { safeMode: false, adultFilter: false };
+    return { safeMode: false, adultMode: 'warning', adultFilter: false, filters: sanitizeItemFilters(null) };
   }
 }
 
@@ -57,33 +98,6 @@ export function isLicensedMetadata(meta) {
   const urls = (Array.isArray(raw) ? raw : [raw])
     .map((u) => String(u || '').toLowerCase());
   return urls.some((u) => u.includes('creativecommons') || u.includes('publicdomain'));
-}
-
-/**
- * Adult-content terms for the adult filter. Single alphanumeric tokens
- * only (hard-coded, never user input), so they are safe to embed in a
- * Solr clause without escaping. Deliberately NOT included: ambiguous
- * words like "sex" (sex education / biology) or "nude" in art-history
- * contexts is kept because subject/title tagging of it is overwhelmingly
- * adult uploads on archive.org.
- */
-export const ADULT_TERMS = [
-  'porn', 'pornography', 'pornographic', 'erotica', 'erotic',
-  'hentai', 'xxx', 'nudity', 'nude', 'adult', 'explicit',
-  'fetish', 'bdsm', 'playboy', 'penthouse'
-];
-
-const ADULT_RE = new RegExp(`\\b(${ADULT_TERMS.join('|')})\\b`, 'i');
-
-/** True when title/subjects look adult-tagged (client-side mirror of the Solr exclusion). */
-export function isAdultMetadata(meta) {
-  if (!meta || typeof meta !== 'object') return false;
-  const haystack = [
-    meta.title || '',
-    ...(Array.isArray(meta.subjects) ? meta.subjects : []),
-    ...(Array.isArray(meta.subject) ? meta.subject : [meta.subject || ''])
-  ].join(' ');
-  return ADULT_RE.test(haystack);
 }
 
 /** Solr clause excluding adult-tagged items by subject or title. */
@@ -170,32 +184,55 @@ export function normalizeDoc(doc) {
     language: normalizeField(doc.language, ''),
     runtime: normalizeField(doc.runtime, ''),
     licenseUrl: normalizeField(doc.licenseurl, ''),
-    thumbnail: getThumbnailUrl(identifier)
+    // Total item size in bytes (0 = unknown/unindexed → fail-open).
+    itemSize: Number(doc.item_size || 0),
+    thumbnail: getThumbnailUrl(identifier),
+    // Adult-tagged? (title/subject/description) — cards blur + badge
+    // it in warning mode; the item gate re-checks full metadata.
+    adult: isAdultMetadata({
+      title: normalizeField(doc.title, identifier),
+      subjects: normalizeArray(doc.subject),
+      description: stripHtml(doc.description)
+    })
   };
 }
 
-export async function searchArchive({
+/**
+ * Build the archive.org advancedsearch query for one searchArchive
+ * call (exported for tests). Returns { q, browse, restrictMediaTypes }:
+ *   • browse — empty / *:* / collection:… queries (shelves, hubs,
+ *     search landing). Only browse surfaces get the admin
+ *     minDownloads threshold; keyword/creator/subject searches are
+ *     explicit visitor intent and are never threshold-filtered.
+ *   • restrictMediaTypes — no explicit mediatype was requested, so
+ *     the ALLOWED_MEDIATYPES allowlist clause was added and returned
+ *     docs are re-checked client-side. An explicit mediatype param,
+ *     or a mediatype: clause the caller put in the query text itself
+ *     (e.g. bengaliPage's narrower texts/audio/movies clause), is
+ *     respected as-is — the allowlist never fights the caller.
+ * The allowlist clause also guarantees a positive clause, so an
+ * adult-filter-only search is never a pure-negative Lucene query
+ * (which Solr rejects).
+ */
+export function buildArchiveSearchQuery({
   query = '',
   mediatype = '',
-  sort = 'downloads desc',
-  rows = 20,
-  page = 1,
   language = '',
   license = '',
   yearFrom = '',
   yearTo = ''
-} = {}) {
+} = {}, settings = getSafeSettings()) {
   const clauses = [];
   if (query && query.trim()) {
     clauses.push(`(${query.trim()})`);
   }
-  if (mediatype && mediatype !== 'all') {
+  const explicitMediatype = Boolean(mediatype && mediatype !== 'all');
+  if (explicitMediatype) {
     clauses.push(`mediatype:${mediatype}`);
   }
   if (language) {
     clauses.push(`language:("${sanitizeSolrClause(language)}")`);
   }
-  const settings = getSafeSettings();
   if (license === 'cc') {
     // Explicit CC filter is already narrower than Safe Mode — keep as-is.
     clauses.push('licenseurl:(*creativecommons*)');
@@ -214,18 +251,35 @@ export async function searchArchive({
     const to = yearTo || String(new Date().getFullYear());
     clauses.push(`year:[${from} TO ${to}]`);
   }
-  // Empty browse (no user clause) keeps the default media types in every
-  // mode; this also guarantees a positive clause, so an adult-filter-only
-  // search is never a pure-negative Lucene query (which Solr rejects).
-  const hasUserClause = Boolean(
-    (query && query.trim()) || (mediatype && mediatype !== 'all') ||
-    language || license || yearFrom || yearTo
-  );
-  if (!hasUserClause) {
-    clauses.unshift('mediatype:(texts OR audio OR movies OR image OR software)');
+  // Mediatype allowlist: unless the caller explicitly asked for a
+  // mediatype (param or query text), default discovery NEVER returns
+  // web / data / collection / etree items — keyword search included,
+  // not just empty browse.
+  const queryHasMediatype = /(^|[\s(])mediatype\s*:/i.test(String(query || ''));
+  const restrictMediaTypes = !explicitMediatype && !queryHasMediatype;
+  if (restrictMediaTypes) {
+    clauses.unshift(MEDIATYPE_CLAUSE);
   }
+  const trimmedQuery = String(query || '').trim();
+  const browse = !trimmedQuery || trimmedQuery === '*:*' ||
+    /^\(?\s*collection\s*:/i.test(trimmedQuery);
+  return { q: clauses.join(' AND '), browse, restrictMediaTypes };
+}
 
-  const finalQ = clauses.join(' AND ');
+export async function searchArchive({
+  query = '',
+  mediatype = '',
+  sort = 'downloads desc',
+  rows = 20,
+  page = 1,
+  language = '',
+  license = '',
+  yearFrom = '',
+  yearTo = ''
+} = {}) {
+  const settings = getSafeSettings();
+  const { q: finalQ, browse, restrictMediaTypes } = buildArchiveSearchQuery(
+    { query, mediatype, language, license, yearFrom, yearTo }, settings);
   const params = new URLSearchParams();
   params.set('q', finalQ);
   SEARCH_FIELDS.forEach((f) => params.append('fl[]', f));
@@ -238,7 +292,10 @@ export async function searchArchive({
   // Mode is part of the cache key: a Full-mode result page must never be
   // served after Safe Mode / adult filter is switched on (or vice versa),
   // even when the Solr query text happens to be identical (license=cc).
-  const cacheKey = `search_safe${settings.safeMode ? 1 : 0}_adult${settings.adultFilter ? 1 : 0}_${params.toString()}`;
+  // The item-filter fingerprint does the same for admin blocklist /
+  // featured / minDownloads edits.
+  const cacheKey = `search_safe${settings.safeMode ? 1 : 0}_adult${settings.adultMode || 'warning'}` +
+    `_flt${itemFiltersFingerprint(settings.filters)}_${params.toString()}`;
   const cached = readCache(cacheKey);
   if (cached) return cached;
   if (inflight.has(cacheKey)) return inflight.get(cacheKey);
@@ -252,6 +309,19 @@ export async function searchArchive({
   // item into Safe Mode results. (numFound stays the server count.)
   if (settings.safeMode) docs = docs.filter((d) => isLicensedMetadata(d));
   if (settings.adultFilter) docs = docs.filter((d) => !isAdultMetadata(d));
+  // Useless-item filters, applied in this ONE place so every surface
+  // built on searchArchive (search, hubs, home shelves, creator,
+  // Bengali, related) inherits them: junk mediatypes re-checked
+  // client-side, manual blocklist removed, zero-file movie/audio
+  // stubs removed, featured pinned first. minDownloads only on
+  // browse surfaces — never on a visitor's keyword search.
+  // (numFound stays the server count, as with Safe/adult filtering.)
+  if (restrictMediaTypes) {
+    docs = docs.filter((d) => ALLOWED_MEDIATYPES.includes(d.mediatype));
+  }
+  docs = applyItemFilters(docs, settings.filters, {
+    minDownloads: browse ? settings.filters.minDownloads : 0
+  });
   const result = {
     docs,
     numFound: Number(json?.response?.numFound || docs.length),
@@ -272,9 +342,10 @@ export async function getItemMetadata(identifier) {
   // entry written by an older deploy (missing groupedFiles/videos) must
   // never be served to a newer watch page — that shape mismatch is one
   // route to the "lone card, no watch UI" fallback on playable films.
-  const cacheKey = `meta_v2_${cleanId}`;
+  const cacheKey = `meta_v3_${cleanId}`;
   const cached = readCache(cacheKey);
-  if (cached && Array.isArray(cached.groupedFiles) && Array.isArray(cached.videos)) return cached;
+  if (cached && Array.isArray(cached.groupedFiles) && Array.isArray(cached.videos) && 'uploader' in cached
+    && Array.isArray(cached.reviews) && cached.reviews.every((r) => r && 'reviewerItemname' in r)) return cached;
   if (inflight.has(cacheKey)) return inflight.get(cacheKey);
   const promise = (async () => {
   const fetchMeta = async (opts) => {
@@ -302,6 +373,10 @@ export async function getItemMetadata(identifier) {
   const groupedFiles = groupArchiveFiles(cleanId, json.files || []);
   const reviews = (json.reviews || []).map((r) => ({
     reviewer: normalizeField(r.reviewer, 'Archive Reader'),
+    // "@username" on newer reviews — the authoritative handle for
+    // the reviewer's archive.org profile picture (older reviews
+    // carry only the reviewer screen name).
+    reviewerItemname: normalizeField(r.reviewer_itemname, ''),
     title: normalizeField(r.reviewtitle, ''),
     body: stripHtml(r.reviewbody || ''),
     stars: Number(r.stars || 0),
@@ -316,13 +391,27 @@ export async function getItemMetadata(identifier) {
     description: stripHtml(m.description),
     year: normalizeField(m.year || (m.date ? String(m.date).slice(0, 4) : ''), ''),
     date: normalizeField(m.date, ''),
+    publisher: normalizeField(m.publisher, ''),
     language: normalizeField(m.language, ''),
     rights: normalizeField(m.rights || m.possible_copyright_status, 'Open Archive'),
     licenseUrl: normalizeField(m.licenseurl, ''),
     runtime: normalizeField(m.runtime, ''),
+    // Download count when the metadata payload carries it (often it
+    // does not — details page then fills it from advancedsearch).
+    downloads: Number(m.downloads || 0),
     subjects: normalizeArray(m.subject),
     collections: normalizeArray(m.collection),
+    // Archive account that uploaded the item (often an email) — powers
+    // the /uploader/:name internal link on the details page.
+    uploader: normalizeField(m.uploader, ''),
     thumbnail: getThumbnailUrl(cleanId),
+    // Adult-tagged? (title/subject/description) — the 18+ gate and
+    // card blur key off this; see services/adultContent.js.
+    adult: isAdultMetadata({
+      title: normalizeField(m.title, cleanId),
+      subjects: normalizeArray(m.subject),
+      description: stripHtml(m.description)
+    }),
     groupedFiles,
     videos: groupedFiles.filter((g) => g.category === 'VIDEO'),
     // True only when at least one variant can actually stream in THIS
@@ -354,7 +443,10 @@ export async function getItemMetadata(identifier) {
  * 4-Tier Cascading Related Discovery (same creator -> same subject -> same collection -> popular)
  */
 export async function getRelatedItems(item, { mediatype = '', limit = 12 } = {}) {
-  const targetType = mediatype || item.mediatype || 'texts';
+  // A directly-opened web/data/collection item still gets a useful
+  // related rail (books) instead of more infrastructure items.
+  const requestedType = mediatype || item.mediatype || 'texts';
+  const targetType = ALLOWED_MEDIATYPES.includes(requestedType) ? requestedType : 'texts';
   const collected = new Map();
 
   const tryQuery = async (q) => {

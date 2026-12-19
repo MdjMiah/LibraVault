@@ -105,7 +105,10 @@ export class Router {
       if (m) {
         matched = route;
         route.paramNames.forEach((name, idx) => {
-          params[name] = decodeURIComponent(m[idx + 1] || '');
+          // Safe decode: a malformed % escape in a shared link
+          // (/tag/100%zz) must not throw and blank the page.
+          const raw = m[idx + 1] || '';
+          try { params[name] = decodeURIComponent(raw); } catch { params[name] = raw; }
         });
         break;
       }

@@ -8,30 +8,30 @@
  * NOTE: /admin is routed to js/pages/adminPage.js; renderAdminPage
  * below is the in-file variant kept working in the same shell.
  */
-import { authStore } from '../store/authStore.js?v=20261219l';
-import { libraryStore } from '../store/libraryStore.js?v=20261219l';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219l';
-import { updatePageSeo } from '../utils/seo.js?v=20261219l';
-import { showToast } from '../components/ui.js?v=20261219l';
-import { APP_VERSION, UPDATES } from '../data/updates.js?v=20261219l';
-import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261219l';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261219l';
-import { getMyStreak, getLeaderboard, getCachedStreak } from '../services/activityService.js?v=20261219l';
-import { fmtDate } from './dashboard/shared.js?v=20261219l';
-import { avatarHtml, avatarCss } from '../components/avatar.js?v=20261219l';
+import { authStore } from '../store/authStore.js?v=20261219m';
+import { libraryStore } from '../store/libraryStore.js?v=20261219m';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219m';
+import { updatePageSeo } from '../utils/seo.js?v=20261219m';
+import { showToast } from '../components/ui.js?v=20261219m';
+import { APP_VERSION, UPDATES } from '../data/updates.js?v=20261219m';
+import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261219m';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261219m';
+import { getMyStreak, getLeaderboard, getCachedStreak } from '../services/activityService.js?v=20261219m';
+import { fmtDate } from './dashboard/shared.js?v=20261219m';
+import { avatarHtml, avatarCss } from '../components/avatar.js?v=20261219m';
 
 /* One file per user-menu section; loaded lazily on first selection. */
 const SECTIONS = [
-  ['overview', 'explore', 'Overview', () => import('./dashboard/overview.js?v=20261219l')],
-  ['streak', 'flame', 'Streak', () => import('./dashboard/streak.js?v=20261219l')],
-  ['goal', 'trophy', 'Goal', () => import('./dashboard/goal.js?v=20261219l')],
-  ['notifications', 'bell', 'Notifications', () => import('./dashboard/notifications.js?v=20261219l')],
-  ['following', 'users', 'Following', () => import('./dashboard/following.js?v=20261219l')],
-  ['wishlist', 'heart', 'Wishlist', () => import('./dashboard/wishlist.js?v=20261219l')],
-  ['referral', 'gift', 'Referral', () => import('./dashboard/referral.js?v=20261219l')],
-  ['continue', 'clock', 'Continue', () => import('./dashboard/continue.js?v=20261219l')],
-  ['bookmarks', 'bookmark', 'Bookmarks', () => import('./dashboard/bookmarks.js?v=20261219l')],
-  ['settings', 'settings', 'Settings', () => import('./dashboard/settings.js?v=20261219l')]
+  ['overview', 'explore', 'Overview', () => import('./dashboard/overview.js?v=20261219m')],
+  ['streak', 'flame', 'Streak', () => import('./dashboard/streak.js?v=20261219m')],
+  ['goal', 'trophy', 'Goal', () => import('./dashboard/goal.js?v=20261219m')],
+  ['notifications', 'bell', 'Notifications', () => import('./dashboard/notifications.js?v=20261219m')],
+  ['following', 'users', 'Following', () => import('./dashboard/following.js?v=20261219m')],
+  ['wishlist', 'heart', 'Wishlist', () => import('./dashboard/wishlist.js?v=20261219m')],
+  ['referral', 'gift', 'Referral', () => import('./dashboard/referral.js?v=20261219m')],
+  ['continue', 'clock', 'Continue', () => import('./dashboard/continue.js?v=20261219m')],
+  ['bookmarks', 'bookmark', 'Bookmarks', () => import('./dashboard/bookmarks.js?v=20261219m')],
+  ['settings', 'settings', 'Settings', () => import('./dashboard/settings.js?v=20261219m')]
 ];
 const ADMIN_ANCHORS = [
   ['dash-overview', 'explore', 'Overview'],
@@ -69,18 +69,6 @@ function dashSidebar(user, { admin = false, activeSection = 'overview' } = {}) {
           : (user.role === 'admin'
             ? `<a class="dash-nav-link" href="/admin" data-nav>${icon('lock', 18)}<span>Admin Dashboard</span></a>` : '')}
       </nav>
-      <div class="dash-side-foot">
-        <div class="dash-side-user">
-          ${avatarHtml(user, 'dash-avatar')}
-          <div class="dash-user-meta">
-            <strong>${escapeHtml(user.name)}<span class="dash-role">${escapeHtml(user.role)}</span></strong>
-            <small>${escapeHtml(user.email)}</small>
-          </div>
-        </div>
-        <a class="dash-nav-link dash-foot-link" href="/" data-nav aria-label="Back to Site" title="Back to Site">${icon('back', 18)}<span>Back to Site</span></a>
-        <button type="button" class="dash-nav-link dash-foot-link dash-logout" id="dash-logout" aria-label="Log out" title="Log out">
-          ${icon('logout', 18)}<span>Log out</span></button>
-      </div>
     </aside>`;
 }
 
@@ -93,7 +81,24 @@ function dashTopbar(user, { admin = false, themeMode = 'dark' } = {}) {
           <p>${escapeHtml(user.email)} • local account since ${fmtDate(user.createdAt)} • stored only in this browser</p>
         </div>
         <div class="dash-topbar-actions">
-          ${avatarHtml(user, 'dash-avatar dash-top-avatar')}${admin ? '' : `<a class="dash-streak-pill" href="/leaderboard" data-nav title="Reading leaderboard">
+          <div class="dash-profile-wrap">
+            <button type="button" class="dash-profile-btn" data-dash-profile-btn
+              aria-haspopup="menu" aria-expanded="false" aria-label="Profile menu" title="Profile">
+              ${avatarHtml(user, 'dash-avatar dash-top-avatar')}</button>
+            <div class="dash-profile-menu" data-dash-profile-menu role="menu" hidden>
+              <div class="dash-profile-head">
+                ${avatarHtml(user, 'dash-avatar dash-profile-avatar')}
+                <span class="dash-profile-meta"><b><span class="dash-profile-name">${escapeHtml(user.name)}</span><span class="dash-role">${escapeHtml(user.role)}</span></b>
+                  <small>${escapeHtml(user.email)}</small></span>
+              </div>
+              ${admin
+                ? `<a class="dash-profile-item" role="menuitem" href="/dashboard" data-nav>${icon('explore', 16)}<span>My Dashboard</span></a>`
+                : (user.role === 'admin'
+                  ? `<a class="dash-profile-item" role="menuitem" href="/admin" data-nav>${icon('lock', 16)}<span>Admin Dashboard</span></a>` : '')}
+              <a class="dash-profile-item" role="menuitem" href="/" data-nav>${icon('back', 16)}<span>Back to Site</span></a>
+              <button type="button" class="dash-profile-item danger" role="menuitem" id="dash-logout">${icon('logout', 16)}<span>Log out</span></button>
+            </div>
+          </div>${admin ? '' : `<a class="dash-streak-pill" href="/leaderboard" data-nav title="Reading leaderboard">
             🔥 <span id="dash-top-streak-count">${getCachedStreak() || '—'}</span><span class="dash-streak-word"> day streak</span></a>`}
           ${admin
             ? '<a class="dash-btn" href="/dashboard" data-nav>My Dashboard</a>'
@@ -104,6 +109,19 @@ function dashTopbar(user, { admin = false, themeMode = 'dark' } = {}) {
             ${icon(dark ? 'sun' : 'moon', 16)}</button>
         </div>
       </header>`;
+}
+
+function bindProfileMenu(root) {
+  const btn = root.querySelector('[data-dash-profile-btn]');
+  const menu = root.querySelector('[data-dash-profile-menu]');
+  if (!btn || !menu) return;
+  const setOpen = (open) => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); setOpen(menu.hidden); });
+  menu.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', () => setOpen(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); }
+  });
 }
 
 function bindLogout(root, navigate) {
@@ -125,6 +143,7 @@ function bindThemeToggle(root, rerender) {
 
 /* Admin variant only: anchor nav smooth-scrolls within the shell. */
 function bindDashShell(root, navigate, rerender) {
+  bindProfileMenu(root);
   bindLogout(root, navigate);
   bindThemeToggle(root, rerender);
   const links = [...root.querySelectorAll('[data-dash-anchor]')];
@@ -179,6 +198,7 @@ export function renderDashboardPage({ root, navigate }) {
     </div>
   </div>`;
 
+  bindProfileMenu(root);
   bindLogout(root, navigate);
   bindThemeToggle(root, () => renderDashboardPage({ root, navigate }));
 

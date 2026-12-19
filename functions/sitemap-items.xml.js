@@ -4,60 +4,97 @@
  * File-based routing: functions/sitemap-items.xml.js serves exactly
  * /sitemap-items.xml (more specific than the [[path]] catch-all, which
  * keeps handling canonical redirects + bot SEO previews untouched).
- * Referenced as the second Sitemap line in web-app/robots.txt; the
- * static web-app/sitemap.xml (hub/static pages) is unchanged.
  *
- * Lists curated/popular item pages so search engines can discover deep
- * catalogue URLs: top-downloaded Project Gutenberg books, LibriVox
- * audiobooks and public-domain feature films from archive.org
- * advancedsearch, mapped to each item's canonical LibraVault route
- * (texts → /book/, audio → /audio/, movies → /watch/) on the canonical
- * host https://ebookmela.co.in — the same mapping the [[path]]
- * canonical redirect enforces, so no sitemap URL ever 301s.
+ * TWO MODES, one route:
  *
- * Adult-tagged items are excluded with the same subject/title clause
- * the web app's adult filter uses. Responses are edge-cached for 6h;
- * if archive.org is unreachable the function still returns a valid
- * XML sitemap with a small verified fallback list (never a 500, never
- * a dead end for crawlers).
+ *  1. Partitioned catalogue sitemap (the scale-out path):
+ *       /sitemap-items.xml?type=<key>&part=<n>
+ *     `type` selects an entry from SITEMAP_TYPES in
+ *     functions/_sitemapConfig.js; `part` selects one of its
+ *     downloads-range partitions (each ≤ ~9,500 items, fetched in a
+ *     single rows=10000&page=1 advancedsearch request — sorted
+ *     paging past 10,000 results is a DEEP_PAGING error on
+ *     archive.org, which is why partitions replaced pages).
+ *     Identifiers map to the typed canonical URL
+ *     https://ebookmela.co.in/<route>/<identifier> — the same mapping
+ *     the [[path]] canonical redirect enforces, so no sitemap URL
+ *     ever 301s. `page=<n>` is accepted as a backward-compatible
+ *     alias for `part=<n>` (old index links keep serving a real
+ *     sitemap file, never a dead end).
+ *
+ *  2. Bare /sitemap-items.xml (no `type` param): BACKWARD-COMPATIBLE
+ *     default — a curated list of up to 600 popular items
+ *     (top-downloaded Project Gutenberg books, LibriVox audiobooks,
+ *     public-domain feature films). robots.txt and anything already
+ *     pointing at the bare URL keep getting the same sitemap.
+ *
+ * Filters (functions/_itemFilters.js): admin blocklist / featured
+ * allowlist / minDownloads from Firestore settings/site.filters are
+ * applied to every query and doc list; the zero-file guard
+ * (item_size floor for movies/audio) excludes empty stub items.
+ * Firebase unconfigured/unreachable ⇒ empty filters, pre-filter
+ * behaviour. The sitemap settings override
+ * (functions/_sitemapSettings.js) can disable a type or cap its
+ * partition count; same honest-default contract.
+ *
+ * Adult-tagged items are excluded by the clause inside each query
+ * (ADULT_CLAUSE from _sitemapConfig.js, incl. title-only sex/nudist).
  *
  * SAFE MODE (functions/_safeMode.js switch): every query additionally
- * requires a Creative Commons / public-domain licenseurl — so
- * unlicensed feature films (and any other unlicensed item) drop out —
- * returned docs are re-checked client-side, and the offline fallback
- * shrinks to hub pages only (no item URL is ever listed unverified).
- * Full Mode lists exactly what it listed before.
+ * requires a Creative Commons / public-domain licenseurl, returned
+ * docs are re-checked with isLicensedLicense(), and any fallback
+ * shrinks to hub pages only. Known limitation: Met images have ~no
+ * licensed items, so images partitions hub-fallback in Safe Mode.
+ *
+ * Never a dead end: invalid type, out-of-range part, or an
+ * archive.org failure (HTTP error, json.error, timeout) all return
+ * HTTP 200 with a valid XML sitemap (hub-page fallback), never a
+ * 500. Cache: s-maxage 1800 (30m) so a Safe Mode flip is picked up
+ * within half an hour; fallback/Safe answers cache 5m.
  */
 import { SAFE_LICENSE_CLAUSE, isLicensedLicense, isServerSafeModeOn } from './_safeMode.js';
+import {
+  SITEMAP_TYPES, ROWS_PER_PARTITION, ADULT_CLAUSE, partitionClause
+} from './_sitemapConfig.js';
+import { resolveSitemapConfig } from './_sitemapSettings.js';
+import {
+  fetchItemFilters, filterBlockedDocs, downloadsClause, itemSizeClause
+} from './_itemFilters.js';
 
 const SITE = 'https://ebookmela.co.in';
-const ROWS_PER_TYPE = 200; // 3 types → up to 600 item URLs
+const ROWS_PER_TYPE = 200; // curated default: 3 types → up to 600 item URLs
+const MAX_PARTS = 1000; // absolute safety cap, whatever the config says
+const CACHE_TTL = 1800; // 30m edge cache (response s-maxage + archive.org cf)
+export const ARCHIVE_FETCH_TIMEOUT_MS = 10_000;
 
-const ADULT_TERMS = [
-  'porn', 'pornography', 'pornographic', 'erotica', 'erotic',
-  'hentai', 'xxx', 'nudity', 'nude', 'adult', 'explicit',
-  'fetish', 'bdsm', 'playboy', 'penthouse'
-];
-const ADULT_CLAUSE =
-  `NOT (subject:(${ADULT_TERMS.join(' OR ')}) OR title:(${ADULT_TERMS.join(' OR ')}))`;
-
-// Curated collections keep the "popular" list clean — a raw
+// Curated collections keep the bare-URL "popular" list clean — a raw
 // mediatype:texts downloads sort is topped by junk uploads.
 const BASE_QUERIES = [
-  { route: 'book', q: `mediatype:texts AND collection:gutenberg AND ${ADULT_CLAUSE}` },
-  { route: 'audio', q: `mediatype:audio AND collection:librivoxaudio AND ${ADULT_CLAUSE}` },
-  { route: 'watch', q: `mediatype:movies AND collection:feature_films AND ${ADULT_CLAUSE}` }
+  { route: 'book', mediatype: 'texts', q: `mediatype:texts AND collection:gutenberg AND ${ADULT_CLAUSE}` },
+  { route: 'audio', mediatype: 'audio', q: `mediatype:audio AND collection:librivoxaudio AND ${ADULT_CLAUSE}` },
+  { route: 'watch', mediatype: 'movies', q: `mediatype:movies AND collection:feature_films AND ${ADULT_CLAUSE}` }
 ];
 
-/** Item queries for the current mode (exported for tests). */
-export function buildSitemapQueries(safeMode = false) {
-  if (!safeMode) return BASE_QUERIES;
-  return BASE_QUERIES.map(({ route, q }) => ({ route, q: `${q} AND ${SAFE_LICENSE_CLAUSE}` }));
+/** Curated-default queries for the current mode (exported for tests). */
+export function buildSitemapQueries(safeMode = false, filters = null) {
+  return BASE_QUERIES.map(({ route, mediatype, q }) => {
+    const extra = [
+      downloadsClause(filters), itemSizeClause(mediatype),
+      safeMode ? SAFE_LICENSE_CLAUSE : ''
+    ].filter(Boolean).join(' AND ');
+    return { route, mediatype, q: extra ? `${q} AND ${extra}` : q };
+  });
 }
 
-// Verified-live fallback (checked against archive.org metadata/search
-// 2026-12-19) + hub pages, used only when every fetch fails or
-// returns nothing usable.
+// Hub pages — the universal fallback (also the Safe Mode fallback:
+// never list an item URL whose license could not be verified).
+const HUB_PATHS = ['', 'books', 'audio', 'video', 'images', 'software'];
+
+// Verified-live curated fallback (checked against archive.org
+// metadata/search 2026-12-19), used only when the curated default's
+// fetches all fail or return nothing usable. Full Mode only, and
+// still run through the admin blocklist before serving.
+// (HisNewJobCharlesChaplin-1915 removed: zero-file stub, 20 KB.)
 const FALLBACK = [
   ['books', ''], ['audio', ''], ['video', ''],
   ['book', 'amusementsinmath16713gut'],
@@ -66,11 +103,100 @@ const FALLBACK = [
   ['audio', 'pride_and_prejudice_librivox'],
   ['audio', 'dracula_librivox'],
   ['audio', 'moby_dick_librivox'],
-  ['watch', 'charlie_chaplin_film_fest'],
-  ['watch', 'HisNewJobCharlesChaplin-1915']
+  ['watch', 'charlie_chaplin_film_fest']
 ];
 
 const IDENTIFIER_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const ROUTE_RE = /^[A-Za-z0-9][A-Za-z0-9/_-]*$/;
+
+/* ── config normalisation ─────────────────────────────────────────── */
+
+/** Rows per partition sitemap: config value, clamped to sane bounds. */
+export function rowsPerPage() {
+  const n = Math.floor(Number(ROWS_PER_PARTITION));
+  if (!Number.isFinite(n) || n < 1) return 10000;
+  return Math.min(n, 10000); // archive.org advancedsearch rows ceiling
+}
+
+function normalisePartitions(entry) {
+  if (!Array.isArray(entry.partitions)) return [];
+  const out = [];
+  for (const p of entry.partitions.slice(0, MAX_PARTS)) {
+    const min = Math.floor(Number(p?.minDownloads));
+    const maxRaw = p?.maxDownloads;
+    const max = maxRaw == null ? null : Math.floor(Number(maxRaw));
+    if (!Number.isFinite(min) || min < 0) continue;
+    if (max !== null && (!Number.isFinite(max) || max < min)) continue;
+    out.push({
+      minDownloads: min,
+      maxDownloads: max,
+      estimatedCount: Math.max(0, Math.floor(Number(p?.estimatedCount)) || 0)
+    });
+  }
+  return out;
+}
+
+/**
+ * Normalised config types:
+ * [{ key, label, route, mediatype, query, partitions, files, pages }].
+ * `source` defaults to the built-in config; onRequest passes the
+ * settings-merged config. Entries missing a usable
+ * key/route/query/partitions are dropped (they can never produce a
+ * valid typed URL).
+ */
+export function sitemapTypes(source = SITEMAP_TYPES) {
+  if (!Array.isArray(source)) return [];
+  const out = [];
+  for (const entry of source) {
+    if (!entry || typeof entry !== 'object') continue;
+    const key = String(entry.key || '').trim().toLowerCase();
+    const route = String(entry.route || '').trim().replace(/^\/+|\/+$/g, '');
+    const query = String(entry.query || entry.q || '').trim();
+    const partitions = normalisePartitions(entry);
+    if (!key || !query || !partitions.length || !ROUTE_RE.test(route)) continue;
+    out.push({
+      key,
+      label: String(entry.label || key),
+      route,
+      mediatype: String(entry.mediatype || '').trim().toLowerCase(),
+      query,
+      staticPaths: Array.isArray(entry.staticPaths) ? entry.staticPaths : null,
+      partitions,
+      files: partitions.length,
+      pages: partitions.length
+    });
+  }
+  return out;
+}
+
+/**
+ * Resolve ?type=&part= (page= alias) into a serving decision
+ * (exported for tests):
+ *   { mode: 'curated' }                        — no type param
+ *   { mode: 'paged', type, part, partition }   — valid type + part
+ *   { mode: 'fallback', reason }               — invalid type / part
+ *                                                beyond the range
+ * A non-numeric or <1 part is leniently treated as part 1 (crawlers
+ * following a slightly-off link still get a real sitemap).
+ */
+export function resolveSitemapRequest(searchParams, types = sitemapTypes()) {
+  const typeKey = String(searchParams?.get?.('type') || '').trim().toLowerCase();
+  if (!typeKey) return { mode: 'curated' };
+  const type = types.find((t) => t.key === typeKey);
+  if (!type) return { mode: 'fallback', reason: `unknown type "${typeKey}"` };
+  const raw = searchParams.get('part') ?? searchParams.get('page');
+  const partRaw = Math.floor(Number(raw));
+  const part = Number.isFinite(partRaw) && partRaw >= 1 ? partRaw : 1;
+  if (part > type.partitions.length) {
+    return {
+      mode: 'fallback',
+      reason: `part ${part} beyond ${type.key} partitions=${type.partitions.length}`
+    };
+  }
+  return { mode: 'paged', type, part, page: part, partition: type.partitions[part - 1] };
+}
+
+/* ── XML building ─────────────────────────────────────────────────── */
 
 function escXml(str) {
   return String(str || '')
@@ -81,48 +207,105 @@ function escXml(str) {
     .replace(/'/g, '&apos;');
 }
 
-function searchUrl(q) {
+function buildXml(entries, priority) {
+  const today = new Date().toISOString().slice(0, 10);
+  const urls = entries.map((loc) =>
+    `  <url><loc>${escXml(loc)}</loc><lastmod>${today}</lastmod>` +
+    `<changefreq>weekly</changefreq><priority>${priority}</priority></url>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    `${urls.join('\n')}\n</urlset>\n`;
+}
+
+function hubEntries() {
+  return HUB_PATHS.map((p) => (p ? `${SITE}/${p}` : `${SITE}/`));
+}
+
+/** Hub-only fallback sitemap (exported for tests). */
+export function buildHubFallbackXml() {
+  const entries = hubEntries();
+  return { xml: buildXml(entries, '0.8'), count: entries.length, isFallback: true };
+}
+
+/* ── archive.org fetch ────────────────────────────────────────────── */
+
+function searchUrl(q, rows) {
   const params = new URLSearchParams();
   params.set('q', q);
   params.append('fl[]', 'identifier');
   params.append('fl[]', 'licenseurl');
+  params.append('fl[]', 'collection'); // blockCollections matching
+  params.append('fl[]', 'mediatype'); // zero-file re-check
+  params.append('fl[]', 'item_size'); // zero-file re-check
   params.append('sort[]', 'downloads desc');
-  params.set('rows', String(ROWS_PER_TYPE));
-  params.set('page', '1');
+  params.append('sort[]', 'identifier asc'); // stable order within ties
+  params.set('rows', String(rows));
+  params.set('page', '1'); // partitions never deep-page
   params.set('output', 'json');
   return `https://archive.org/advancedsearch.php?${params.toString()}`;
 }
 
-async function fetchIdentifiers(query, fetchImpl, safeMode = false) {
-  const res = await fetchImpl(searchUrl(query.q), {
-    headers: { accept: 'application/json' },
-    // Edge-cache the archive.org response itself for 6h.
-    cf: { cacheTtl: 21600, cacheEverything: true }
-  });
-  if (!res || !res.ok) throw new Error(`advancedsearch ${res ? res.status : 'no response'}`);
-  const json = await res.json();
-  const docs = json?.response?.docs;
-  if (!Array.isArray(docs)) throw new Error('advancedsearch: no docs');
-  return docs
-    // Defence in depth (mirrors archiveApi.searchArchive): in Safe
-    // Mode re-check each doc's licenseurl so a Solr wildcard quirk
-    // can never list an unlicensed item.
-    .filter((d) => !safeMode || isLicensedLicense(d))
-    .map((d) => String(d?.identifier || '').trim())
-    .filter((id) => IDENTIFIER_RE.test(id))
-    .map((id) => [query.route, id]);
+async function fetchDocs(q, rows, fetchImpl) {
+  const controller = typeof AbortController !== 'undefined'
+    ? new AbortController()
+    : null;
+  const timer = controller
+    ? setTimeout(() => { try { controller.abort(); } catch { /* settled */ } },
+      ARCHIVE_FETCH_TIMEOUT_MS)
+    : null;
+  try {
+    const res = await fetchImpl(searchUrl(q, rows), {
+      headers: { accept: 'application/json' },
+      ...(controller ? { signal: controller.signal } : {}),
+      // Edge-cache the archive.org response itself for 30m.
+      cf: { cacheTtl: CACHE_TTL, cacheEverything: true }
+    });
+    if (!res || !res.ok) throw new Error(`advancedsearch ${res ? res.status : 'no response'}`);
+    const json = await res.json();
+    // archive.org reports query errors (e.g. DEEP_PAGING) as
+    // HTTP 200 + { error: ... } — never mistake that for "0 docs".
+    if (json?.error) throw new Error(`advancedsearch error: ${json.error}`);
+    const docs = json?.response?.docs;
+    if (!Array.isArray(docs)) throw new Error('advancedsearch: no docs');
+    return docs;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
-/** Build the sitemap XML. fetchImpl is injectable for node tests. */
-export async function buildSitemapXml(fetchImpl = fetch, { safeMode = false } = {}) {
+/**
+ * Docs → deduped typed canonical URLs. Blocked / zero-file docs are
+ * dropped first (admin filters); in Safe Mode every doc is also
+ * re-checked with isLicensedLicense() (defence in depth) so a Solr
+ * wildcard quirk can never list an unlicensed item.
+ */
+function docsToEntries(docs, route, safeMode, filters = null) {
+  const seen = new Set();
+  const entries = [];
+  for (const doc of filterBlockedDocs(docs, filters)) {
+    if (safeMode && !isLicensedLicense(doc)) continue;
+    const id = String(doc?.identifier || '').trim();
+    if (!IDENTIFIER_RE.test(id)) continue;
+    const loc = `${SITE}/${route}/${encodeURIComponent(id)}`;
+    if (seen.has(loc)) continue;
+    seen.add(loc);
+    entries.push(loc);
+  }
+  return entries;
+}
+
+/* ── curated default (bare URL, backward compatible) ──────────────── */
+
+/** Build the curated sitemap XML. fetchImpl is injectable for node tests. */
+export async function buildSitemapXml(fetchImpl = fetch, { safeMode = false, filters = null } = {}) {
   const settled = await Promise.allSettled(
-    buildSitemapQueries(safeMode).map((q) => fetchIdentifiers(q, fetchImpl, safeMode)));
+    buildSitemapQueries(safeMode, filters).map(async ({ route, q }) =>
+      docsToEntries(await fetchDocs(q, ROWS_PER_TYPE, fetchImpl), route, safeMode, filters)));
   const seen = new Set();
   const entries = [];
   for (const result of settled) {
     if (result.status !== 'fulfilled') continue;
-    for (const [route, id] of result.value) {
-      const loc = `${SITE}/${route}/${encodeURIComponent(id)}`;
+    for (const loc of result.value) {
       if (seen.has(loc)) continue;
       seen.add(loc);
       entries.push(loc);
@@ -132,37 +315,120 @@ export async function buildSitemapXml(fetchImpl = fetch, { safeMode = false } = 
   if (isFallback) {
     // Safe Mode fallback: hub pages only — never list an item URL
     // whose license could not be verified just now.
-    const fallback = safeMode ? FALLBACK.filter(([, id]) => !id) : FALLBACK;
-    for (const [route, id] of fallback) {
-      entries.push(id ? `${SITE}/${route}/${encodeURIComponent(id)}` : `${SITE}/${route}`);
+    if (safeMode) {
+      entries.push(...hubEntries());
+    } else {
+      // Fallback item ids still honour the admin blocklist.
+      const allowed = new Set(
+        filterBlockedDocs(
+          FALLBACK.filter(([, id]) => id).map(([, id]) => ({ identifier: id })),
+          filters
+        ).map((d) => d.identifier));
+      for (const [route, id] of FALLBACK) {
+        if (!id) entries.push(`${SITE}/${route}`);
+        else if (allowed.has(id)) entries.push(`${SITE}/${route}/${encodeURIComponent(id)}`);
+      }
     }
   }
-  const today = new Date().toISOString().slice(0, 10);
-  const urls = entries.map((loc) =>
-    `  <url><loc>${escXml(loc)}</loc><lastmod>${today}</lastmod>` +
-    `<changefreq>weekly</changefreq><priority>0.7</priority></url>`);
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n` +
-    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-    `${urls.join('\n')}\n</urlset>\n`;
-  return { xml, count: entries.length, isFallback, safeMode };
+  return { xml: buildXml(entries, '0.7'), count: entries.length, isFallback, safeMode };
 }
+
+/* ── partitioned catalogue sitemap (?type=&part=) ─────────────────── */
+
+/**
+ * Build one partition sitemap XML for a normalised config type +
+ * part (1-based; `page` accepted as alias). fetchImpl is injectable
+ * for node tests. Archive.org failure or an empty partition ⇒ hub
+ * fallback (valid XML, never a throw).
+ */
+export async function buildPagedSitemapXml(
+  fetchImpl = fetch,
+  { type, part = 1, page = null, safeMode = false, filters = null } = {}
+) {
+  const partNo = Math.floor(Number(page ?? part)) || 1;
+  // Static facet types (creators/tags/collections/languages/years/
+  // publishers): URLs from measured static lists, no archive fetch.
+  // Safe Mode: creators/tags/collections bot SEO is generic-only, so
+  // serve hub fallback rather than listing unverified facet pages.
+  if (type?.staticPaths?.length) {
+    if (safeMode && ['creators', 'tags', 'collections'].includes(type.key)) {
+      return { ...buildHubFallbackXml(), safeMode, type: type.key, part: partNo, page: partNo };
+    }
+    const entries = type.staticPaths.map((path) => `${SITE}${path}`);
+    return {
+      xml: buildXml(entries, '0.6'), count: entries.length,
+      isFallback: false, safeMode, type: type.key, part: partNo, page: partNo
+    };
+  }
+  try {
+    const partition = type.partitions[partNo - 1];
+    if (!partition) throw new Error(`no partition ${partNo} for ${type?.key}`);
+    const extra = [
+      partitionClause(partition),
+      downloadsClause(filters),
+      itemSizeClause(type.mediatype),
+      safeMode ? SAFE_LICENSE_CLAUSE : ''
+    ].filter(Boolean).join(' AND ');
+    const docs = await fetchDocs(`${type.query} AND ${extra}`, rowsPerPage(), fetchImpl);
+    const entries = docsToEntries(docs, type.route, safeMode, filters);
+    if (entries.length === 0) {
+      return { ...buildHubFallbackXml(), safeMode, type: type.key, part: partNo, page: partNo };
+    }
+    return {
+      xml: buildXml(entries, '0.6'),
+      count: entries.length,
+      isFallback: false,
+      safeMode,
+      type: type.key,
+      part: partNo,
+      page: partNo
+    };
+  } catch {
+    return { ...buildHubFallbackXml(), safeMode, type: type?.key, part: partNo, page: partNo };
+  }
+}
+
+/* ── request handler ──────────────────────────────────────────────── */
 
 export async function onRequest(context) {
   const method = context.request.method || 'GET';
   if (method !== 'GET' && method !== 'HEAD') {
     return new Response('Method Not Allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
   }
-  const safeMode = await isServerSafeModeOn({ env: context.env });
-  const { xml, isFallback } = await buildSitemapXml(fetch, { safeMode });
-  return new Response(method === 'HEAD' ? null : xml, {
+  let result;
+  let safeMode = false;
+  try {
+    const [safe, filters, merged] = await Promise.all([
+      isServerSafeModeOn({ env: context.env }),
+      fetchItemFilters(context.env),
+      resolveSitemapConfig(SITEMAP_TYPES, { env: context.env })
+    ]);
+    safeMode = safe;
+    const url = new URL(context.request.url);
+    const decision = resolveSitemapRequest(url.searchParams, sitemapTypes(merged));
+    if (decision.mode === 'paged') {
+      result = await buildPagedSitemapXml(fetch, {
+        type: decision.type, part: decision.part, safeMode, filters
+      });
+    } else if (decision.mode === 'fallback') {
+      result = buildHubFallbackXml();
+    } else {
+      result = await buildSitemapXml(fetch, { safeMode, filters });
+    }
+  } catch {
+    // Last-resort guard: a crawler must never see a 500 here.
+    result = buildHubFallbackXml();
+  }
+  return new Response(method === 'HEAD' ? null : result.xml, {
     headers: {
       'content-type': 'application/xml; charset=UTF-8',
       // Fallback answers cache briefly so recovery is picked up fast.
       // Safe Mode answers also cache briefly: the cache key is the URL,
       // so a mode flip must not keep serving the other mode's list.
-      'cache-control': (isFallback || safeMode)
+      // Normal answers: s-maxage 1800 bounds the Safe-flip window.
+      'cache-control': (result.isFallback || safeMode)
         ? 'public, max-age=300, s-maxage=300'
-        : 'public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400'
+        : `public, max-age=${CACHE_TTL}, s-maxage=${CACHE_TTL}`
     }
   });
 }

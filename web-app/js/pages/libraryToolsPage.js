@@ -4,16 +4,16 @@
  * - Studio Tools: Daily Reading Goal Ring & Streak, Quick Citation Builder,
  *   API Cache Manager, Zero-Cloud JSON Backup Export/Import, Theme & Auto-Play Settings.
  */
-import { libraryStore } from '../store/libraryStore.js?v=20261219l';
-import { clearApiCache } from '../services/archiveApi.js?v=20261219l';
-import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon, formatBytes, downloadWaitHref, isArchiveDownloadUrl } from '../utils/format.js?v=20261219l';
-import { updatePageSeo } from '../utils/seo.js?v=20261219l';
-import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219l';
-import { notificationCardHtml, bindNotificationCard } from '../components/notificationCard.js?v=20261219l';
-import { getCachedStreak } from '../services/activityService.js?v=20261219l';
-import { listOfflineBooks, deleteOfflineBook, offlineStorageBytes } from '../services/offlineService.js?v=20261219l';
-import { authStore } from '../store/authStore.js?v=20261219l';
-import { listWishlist, demoPriceFor } from '../services/commerceService.js?v=20261219l';
+import { libraryStore } from '../store/libraryStore.js?v=20261219m';
+import { clearApiCache } from '../services/archiveApi.js?v=20261219m';
+import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon, formatBytes, downloadWaitHref, isArchiveDownloadUrl } from '../utils/format.js?v=20261219m';
+import { updatePageSeo } from '../utils/seo.js?v=20261219m';
+import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219m';
+import { notificationCardHtml, bindNotificationCard } from '../components/notificationCard.js?v=20261219m';
+import { getCachedStreak } from '../services/activityService.js?v=20261219m';
+import { listOfflineBooks, deleteOfflineBook, offlineStorageBytes } from '../services/offlineService.js?v=20261219m';
+import { authStore } from '../store/authStore.js?v=20261219m';
+import { listWishlist, demoPriceFor } from '../services/commerceService.js?v=20261219m';
 
 export function renderLibraryPage({ root, query }) {
   let activeTab = query.get('tab') || 'bookmarks';

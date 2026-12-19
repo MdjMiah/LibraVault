@@ -11,8 +11,8 @@
  * /blog/<slug> preview so the URL is never a surprise.
  */
 import { esc, icon, idOf, fmtDate, slugify } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219l';
-import { listPosts, savePost, deletePost } from '../../services/dataService.js?v=20261219l';
+import { showToast } from '../../components/ui.js?v=20261219m';
+import { listPosts, savePost, deletePost } from '../../services/dataService.js?v=20261219m';
 
 const STYLE = `<style>
 .lv-b .adm-card{scroll-margin-top:96px}

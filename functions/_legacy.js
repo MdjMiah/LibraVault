@@ -12,7 +12,9 @@ const KNOWN = new Set(['', 'about', 'admin', 'audio', 'bengali', 'blog', 'book',
   'download', 'faq', 'features', 'gift', 'image', 'images', 'item', 'leaderboard',
   'library', 'login', 'offline', 'privacy', 'pro', 'product', 'products', 'quiz',
   'read', 'redeem', 'search', 'settings', 'signup', 'software', 'terms', 'tools',
-  'updates', 'video', 'watch', 'wishlist', 'dl', 'sitemap.xml', 'sitemap-items.xml',
+  'updates', 'video', 'watch', 'wishlist', 'dl', 'creator', 'tag',
+  'archive-collection', 'uploader', 'language', 'year', 'publisher', 'software',
+  'sitemap-index.xml', 'sitemap.xml', 'sitemap-items.xml',
   'robots.txt', 'manifest.json', 'sw.js', 'favicon.ico']);
 const ASSET = /\.(js|css|png|jpe?g|gif|svg|webp|ico|json|xml|txt|woff2?|map|mp3|mp4|pdf|epub)$/i;
 // Legacy prefixes that carried an archive identifier as the next segment.
@@ -51,13 +53,14 @@ export async function legacyRedirect(url, fetchFn = fetch) {
         const d = await r.json();
         if (d && d.metadata && d.metadata.identifier) {
           // One hop straight to the typed canonical URL Google indexes
-          // (texts->/book/, movies->/watch/, audio->/audio/, image->/image/);
-          // other types keep the universal /item/ details page.
+          // (texts->/book/, movies->/watch/, audio->/audio/, image->/image/,
+          // software->/software/); data/collection/web/unknown keep /item/.
           const rawMt = d.metadata.mediatype;
           const mt = String(Array.isArray(rawMt) ? (rawMt[0] || '') : (rawMt || '')).toLowerCase();
           const primary = (mt === 'movies' || mt === 'video') ? 'watch'
             : (mt === 'audio' || mt === 'etree') ? 'audio'
             : mt === 'image' ? 'image'
+            : mt === 'software' ? 'software'
             : mt === 'texts' ? 'book'
             : 'item';
           return Response.redirect(`${url.origin}/${primary}/${encodeURIComponent(idLike)}${qs}`, 301);

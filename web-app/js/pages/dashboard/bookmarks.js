@@ -1,6 +1,6 @@
 /** Dashboard section: Bookmarks. */
-import { icon } from '../../utils/format.js?v=20261219l';
-import { itemCard, sectionBlock } from './shared.js?v=20261219l';
+import { icon } from '../../utils/format.js?v=20261219m';
+import { itemCard, sectionBlock } from './shared.js?v=20261219m';
 
 /* Scoped responsive fixes (specialist audit 2026-12-19): long unbroken
    titles spilled past the card edge; shortcut pills wrapped ragged

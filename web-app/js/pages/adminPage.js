@@ -5,7 +5,8 @@
  * guard pages), the shared admin state and data loading. Every admin
  * menu/tab lives in its own module under js/pages/admin/<tab>.js
  * (overview, analytics, mode, users, products, blog, donations, payments,
- * subscriptions, coupons, engagement, comments, seo, backup, settings)
+ * subscriptions, coupons, engagement, comments, seo, developer, backup,
+ * settings)
  * and is loaded on demand via dynamic import when its tab is opened.
  * Shared helpers: js/pages/admin/shared.js.
  *
@@ -18,16 +19,16 @@
  * configured, local demo data otherwise). Guard: logged-out visitors get
  * a login CTA; non-admins get access denied.
  */
-import { icon } from '../utils/format.js?v=20261219l';
-import { updatePageSeo } from '../utils/seo.js?v=20261219l';
-import { showToast } from '../components/ui.js?v=20261219l';
-import { authStore } from '../store/authStore.js?v=20261219l';
-import { avatarHtml, avatarCss } from '../components/avatar.js?v=20261219l';
+import { icon } from '../utils/format.js?v=20261219m';
+import { updatePageSeo } from '../utils/seo.js?v=20261219m';
+import { showToast } from '../components/ui.js?v=20261219m';
+import { authStore } from '../store/authStore.js?v=20261219m';
+import { avatarHtml, avatarCss } from '../components/avatar.js?v=20261219m';
 import {
   isDemoMode, probeFirebaseConnection, saveSettings,
   listUsers, listProducts, listPosts, listDonations, getStats,
   listCoupons, listReferrals
-} from '../services/dataService.js?v=20261219l';
+} from '../services/dataService.js?v=20261219m';
 import { esc, readSettings, demoBanner, errorBanner } from './admin/shared.js';
 
 const TABS = [
@@ -44,27 +45,29 @@ const TABS = [
   ['engagement', 'Engagement', 'heart'],
   ['comments', 'Comments', 'quote'],
   ['seo', 'SEO', 'search'],
+  ['developer', 'Developer', 'software'],
   ['backup', 'Backup', 'download'],
   ['settings', 'Settings', 'settings']
 ];
 
 /* One lazy loader per tab — the tab's code downloads only when opened. */
 const TAB_LOADERS = {
-    overview: () => import('./admin/overview.js?v=20261219l'),
-    analytics: () => import('./admin/analytics.js?v=20261219l'),
-    mode: () => import('./admin/mode.js?v=20261219l'),
-    users: () => import('./admin/users.js?v=20261219l'),
-    products: () => import('./admin/products.js?v=20261219l'),
-    blog: () => import('./admin/blog.js?v=20261219l'),
-    donations: () => import('./admin/donations.js?v=20261219l'),
-    payments: () => import('./admin/payments.js?v=20261219l'),
-    subscriptions: () => import('./admin/subscriptions.js?v=20261219l'),
-    coupons: () => import('./admin/coupons.js?v=20261219l'),
-    engagement: () => import('./admin/engagement.js?v=20261219l'),
-    comments: () => import('./admin/comments.js?v=20261219l'),
-    seo: () => import('./admin/seo.js?v=20261219l'),
-    backup: () => import('./admin/backup.js?v=20261219l'),
-    settings: () => import('./admin/settings.js?v=20261219l')
+    overview: () => import('./admin/overview.js?v=20261219m'),
+    analytics: () => import('./admin/analytics.js?v=20261219m'),
+    mode: () => import('./admin/mode.js?v=20261219m'),
+    users: () => import('./admin/users.js?v=20261219m'),
+    products: () => import('./admin/products.js?v=20261219m'),
+    blog: () => import('./admin/blog.js?v=20261219m'),
+    donations: () => import('./admin/donations.js?v=20261219m'),
+    payments: () => import('./admin/payments.js?v=20261219m'),
+    subscriptions: () => import('./admin/subscriptions.js?v=20261219m'),
+    coupons: () => import('./admin/coupons.js?v=20261219m'),
+    engagement: () => import('./admin/engagement.js?v=20261219m'),
+    comments: () => import('./admin/comments.js?v=20261219m'),
+    seo: () => import('./admin/seo.js?v=20261219m'),
+    developer: () => import('./admin/developer.js?v=20261219m'),
+    backup: () => import('./admin/backup.js?v=20261219m'),
+    settings: () => import('./admin/settings.js?v=20261219m')
 };
 
 async function resolveDemoMode() {
@@ -78,28 +81,19 @@ const CSS = `
 /* Dashboard shell sub-elements (shell/side/nav/main/topbar/content layout
    itself comes from the shared dash-* classes in css/layout.css). */
 .adm-logo{display:flex;align-items:center;gap:11px;text-decoration:none;min-width:0}
-.adm-logo-mark{flex:0 0 auto;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;
-  justify-content:center;font-weight:900;font-size:1.15rem;color:var(--text-inverse);
+.adm-logo-mark{flex:0 0 auto;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;
+  justify-content:center;font-weight:900;font-size:1rem;color:var(--text-inverse);
   background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold))}
 .adm-logo-text{display:flex;flex-direction:column;line-height:1.15;min-width:0}
-.adm-logo-text strong{color:var(--text-primary);letter-spacing:.14em;font-size:.95rem}
-.adm-logo-text small{color:var(--brand-gold);font-size:.72rem;font-weight:800;
+.adm-logo-text strong{color:var(--text-primary);letter-spacing:.14em;font-size:.92rem}
+.adm-logo-text small{color:var(--brand-gold);font-size:.66rem;font-weight:800;
   letter-spacing:.22em;text-transform:uppercase}
-.adm-user-card{display:flex;align-items:center;gap:11px;min-width:0;padding:12px;
-  border-radius:16px;border:1px solid var(--card-border);background:var(--bg-surface-low)}
+/* Sidebar is menu-only; profile actions live in the topbar avatar
+   dropdown (shared .dash-profile-* styles in css/layout.css). */
 .lv-avatar-img{overflow:hidden;padding:0!important}.lv-avatar-img img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
-.adm-top-avatar{width:36px;height:36px}.adm-avatar{flex:0 0 auto;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;
-  justify-content:center;font-weight:900;color:var(--text-inverse);
+.adm-top-avatar{width:38px;height:38px}.adm-avatar{flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-weight:900;font-size:.9rem;color:var(--text-inverse);white-space:nowrap;overflow:hidden;
   background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold))}
-.adm-user-meta{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
-.adm-user-meta b{color:var(--text-primary);font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.adm-user-meta span{color:var(--text-muted);font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.adm-side-links{display:flex;flex-direction:column;gap:4px;margin-top:10px}
-.adm-side-link{display:flex;align-items:center;gap:9px;min-height:44px;padding:9px 12px;border-radius:12px;
-  border:0;background:none;cursor:pointer;text-align:left;text-decoration:none;
-  color:var(--text-secondary);font-size:.9rem;font-weight:700;font-family:inherit}
-.adm-side-link:hover{background:var(--pill-bg);color:var(--text-primary)}
-.adm-side-link.danger{color:var(--brand-crimson)}
 .adm-top-title{min-width:0}
 .adm-top-title h1{margin:0;font-size:clamp(1.25rem,3vw,1.7rem);color:var(--text-primary);
   display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -110,12 +104,7 @@ const CSS = `
 .dash-shell.dash-shell--guard{grid-template-columns:minmax(0,1fr)}
 .adm-guard-wrap{display:flex;align-items:center;justify-content:center;min-height:70dvh;width:100%}
 .adm-guard-wrap .adm-guard{margin:0;width:min(560px,100%)}
-@media (max-width:860px){
-  .adm-side-links{flex-direction:row;margin-top:0}
-  .adm-side-link{padding:8px}
-  .adm-side-link span,.adm-user-meta,.adm-user-card .adm-role{display:none}
-}
-.adm-role{padding:2px 10px;border-radius:999px;font-size:.66rem;font-weight:800;letter-spacing:.07em;
+.adm-role{flex:0 0 auto;padding:1px 7px;border-radius:999px;font-size:.6rem;font-weight:800;letter-spacing:.07em;
   text-transform:uppercase;color:var(--brand-gold);border:1px solid var(--brand-gold-border);background:var(--brand-gold-soft)}
 .adm-actions{display:flex;flex-wrap:wrap;gap:9px}
 .adm-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px 17px;
@@ -395,19 +384,6 @@ export function renderAdminPage({ root, query, navigate }) {
           id="adm-tab-${id}" data-tab="${id}" aria-controls="adm-panel"
           aria-selected="${id === state.tab}">${icon(ic, 16)}<span>${label}</span></button>`).join('')}
       </nav>
-      <div class="dash-side-foot">
-        <div class="dash-side-user adm-user-card">
-          ${avatarHtml(me, 'adm-avatar')}
-          <span class="adm-user-meta"><b>${esc(me.name || 'Admin')}</b>
-            <span>${esc(me.email || '')}</span></span>
-          <span class="adm-role">Admin</span>
-        </div>
-        <div class="adm-side-links">
-          <a class="adm-side-link" href="/" data-nav>${icon('back', 16)}<span>Back to Site</span></a>
-          <a class="adm-side-link" href="/dashboard" data-nav>${icon('explore', 16)}<span>My Dashboard</span></a>
-          <button type="button" class="adm-side-link danger" id="adm-logout">${icon('logout', 16)}<span>Log out</span></button>
-        </div>
-      </div>
     </aside>
     <div class="dash-main">
       <header class="dash-topbar">
@@ -416,7 +392,22 @@ export function renderAdminPage({ root, query, navigate }) {
           <p id="adm-mode-line">loading site status…</p>
         </div>
         <div class="adm-top-actions">
-          <span class="adm-pill warn" id="adm-status-pill">Loading…</span>${avatarHtml(me, 'adm-avatar adm-top-avatar')}
+          <span class="adm-pill warn" id="adm-status-pill">Loading…</span>
+          <div class="dash-profile-wrap">
+            <button type="button" class="dash-profile-btn" id="adm-profile-btn"
+              aria-haspopup="menu" aria-expanded="false" aria-label="Profile menu" title="Profile">
+              ${avatarHtml(me, 'adm-avatar adm-top-avatar')}</button>
+            <div class="dash-profile-menu" id="adm-profile-menu" role="menu" hidden>
+              <div class="dash-profile-head">
+                ${avatarHtml(me, 'adm-avatar')}
+                <span class="dash-profile-meta"><b><span class="dash-profile-name">${esc(me.name || 'Admin')}</span><span class="adm-role">Admin</span></b>
+                  <small>${esc(me.email || '')}</small></span>
+              </div>
+              <a class="dash-profile-item" role="menuitem" href="/dashboard" data-nav>${icon('explore', 16)}<span>My Dashboard</span></a>
+              <a class="dash-profile-item" role="menuitem" href="/" data-nav>${icon('back', 16)}<span>Back to Site</span></a>
+              <button type="button" class="dash-profile-item danger" role="menuitem" id="adm-logout">${icon('logout', 16)}<span>Log out</span></button>
+            </div>
+          </div>
           <button type="button" class="adm-btn" id="adm-refresh">${icon('loop', 15)} Refresh</button>
           <a class="adm-btn gold" href="/" data-nav>${icon('external', 15)} View site</a>
           <button type="button" class="adm-btn adm-icon-btn" id="adm-theme"
@@ -508,7 +499,7 @@ export function renderAdminPage({ root, query, navigate }) {
     state.stats = stats.status === 'fulfilled' ? stats.value : null;
     state.transactions = null; state.plans = null; state.subscriptions = null;
     try {
-      const ds = await import('../services/dataService.js?v=20261219l');
+      const ds = await import('../services/dataService.js?v=20261219m');
       dsExtra = ds;
       if (typeof ds.listTransactions === 'function') {
         const tx = await ds.listTransactions();
@@ -605,6 +596,24 @@ export function renderAdminPage({ root, query, navigate }) {
       try { localStorage.setItem('libravault_theme_mode', now); } catch { /* private mode */ }
     }
     e.currentTarget.innerHTML = themeIcon();
+  });
+  const profileBtn = root.querySelector('#adm-profile-btn');
+  const profileMenu = root.querySelector('#adm-profile-menu');
+  const setProfileOpen = (open) => {
+    if (!profileMenu || !profileBtn) return;
+    profileMenu.hidden = !open;
+    profileBtn.setAttribute('aria-expanded', String(open));
+  };
+  profileBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setProfileOpen(profileMenu.hidden);
+  });
+  profileMenu?.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', () => setProfileOpen(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && profileMenu && !profileMenu.hidden) {
+      setProfileOpen(false); profileBtn?.focus();
+    }
   });
   root.querySelector('#adm-logout')?.addEventListener('click', () => {
     authStore.logout();

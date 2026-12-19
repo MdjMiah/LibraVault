@@ -40,7 +40,10 @@
     (function () {
       try {
         var lang = localStorage.getItem('libravault_lang');
-        if (lang === 'bn' || lang === 'hi' || lang === 'en') document.documentElement.setAttribute('lang', lang);
+        if (/^(en|bn|hi|ar|ur|es|fr|de|pt|it|id|tr|ru|ta|te|mr|gu|pa|kn|ml|ja|ko|zh)$/.test(lang || '')) {
+          document.documentElement.setAttribute('lang', lang);
+          document.documentElement.setAttribute('dir', (lang === 'ar' || lang === 'ur') ? 'rtl' : 'ltr');
+        }
         var saved = localStorage.getItem('libravault_theme_mode') || 'dark';
         var resolved = saved === 'system'
           ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
@@ -57,10 +60,10 @@
   </script>
 
   <!-- Stylesheets -->
-  <link rel="stylesheet" href="/css/tokens.css?v=20261219l" />
-  <link rel="stylesheet" href="/css/layout.css?v=20261219l" />
-  <link rel="stylesheet" href="/css/components.css?v=20261219l" />
-  <link rel="stylesheet" href="/css/players.css?v=20261219l" />
+  <link rel="stylesheet" href="/css/tokens.css?v=20261219m" />
+  <link rel="stylesheet" href="/css/layout.css?v=20261219m" />
+  <link rel="stylesheet" href="/css/components.css?v=20261219m" />
+  <link rel="stylesheet" href="/css/players.css?v=20261219m" />
 
   <!-- Dynamic JSON-LD Container -->
   <script type="application/ld+json" id="ld-json-root">
@@ -109,6 +112,6 @@
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
   <!-- App Bootstrap (ES Modules — Zero Build Required) -->
-  <script type="module" src="/js/app.js?v=20261219l"></script>
+  <script type="module" src="/js/app.js?v=20261219m"></script>
 </body>
 </html>

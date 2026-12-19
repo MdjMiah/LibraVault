@@ -3,15 +3,15 @@
  * Demo catalogue from the data service; checkout via the payment service.
  * In demo mode no real money moves and delivery is simulated.
  */
-import { escapeHtml, icon, getCoverPalette, getInitials } from '../utils/format.js?v=20261219l';
-import { updatePageSeo } from '../utils/seo.js?v=20261219l';
-import { showToast } from '../components/ui.js?v=20261219l';
-import { authStore } from '../store/authStore.js?v=20261219l';
-import { getSettings, listProducts, getProduct, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219l';
-import { pay } from '../services/paymentService.js?v=20261219l';
-import { mountCouponField } from '../components/couponField.js?v=20261219l';
+import { escapeHtml, icon, getCoverPalette, getInitials } from '../utils/format.js?v=20261219m';
+import { updatePageSeo } from '../utils/seo.js?v=20261219m';
+import { showToast } from '../components/ui.js?v=20261219m';
+import { authStore } from '../store/authStore.js?v=20261219m';
+import { getSettings, listProducts, getProduct, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219m';
+import { pay } from '../services/paymentService.js?v=20261219m';
+import { mountCouponField } from '../components/couponField.js?v=20261219m';
 import { COMMERCE_CSS, heartButtonHtml, bindWishlistHearts, mountPriceAlert }
-  from '../components/commerceWidgets.js?v=20261219l';
+  from '../components/commerceWidgets.js?v=20261219m';
 
 const inr = (n) => {
   const v = Number(n) || 0;

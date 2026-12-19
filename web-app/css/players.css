@@ -1536,3 +1536,28 @@
     margin-top: -6px;
   }
 }
+
+/* ==========================================================================
+   Up Next placement on tablet/mobile (user order 2026-12-19)
+   Desktop already shows Up Next in the right rail beside the player.
+   At <=1024px the grid stacks, which used to drop the aside below
+   description + community reviews (far scroll). Reorder visually:
+   player -> title -> creator -> actions -> playlist/Up Next ->
+   description -> reviews. display:contents lifts the main column's
+   children into the flex column so the aside can sit between them;
+   DOM order (and screen-reader order) is unchanged. gap:0 keeps the
+   existing inner margins (title margin-top, pill-strip margins,
+   surface-card margin-bottom) as the only spacing. Applies to both
+   the full player and the embed-fallback markup (same structure;
+   fallback simply has no reviews child). */
+@media (max-width: 1024px) {
+  .watch-grid { display: flex; flex-direction: column; gap: 0; }
+  .watch-grid > div { display: contents; }
+  .watch-grid > div > :nth-child(1) { order: 1; } /* player stage */
+  .watch-grid > div > :nth-child(2) { order: 2; } /* title / meta */
+  .watch-grid > div > :nth-child(3) { order: 3; } /* creator row */
+  .watch-grid > div > :nth-child(4) { order: 4; } /* action pills */
+  .watch-grid > aside { order: 5; width: 100%; min-width: 0; } /* playlist + Up Next */
+  .watch-grid > div > :nth-child(5) { order: 6; } /* description */
+  .watch-grid > div > :nth-child(6) { order: 7; } /* community reviews */
+}

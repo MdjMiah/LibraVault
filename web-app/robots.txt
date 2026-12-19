@@ -1,5 +1,21 @@
 User-agent: *
 Allow: /
 
+# Private / account / utility routes: no SEO value, keep crawlers out.
+# (robots.txt is neither security nor noindex; auth still gates these.)
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /login
+Disallow: /signup
+Disallow: /settings
+Disallow: /wishlist
+Disallow: /offline
+Disallow: /download
+Disallow: /dl/
+# Search-result query pages are an infinite crawl space (legacy URLs
+# 302 here); the /search hub itself stays crawlable and in the sitemap.
+Disallow: /search?*
+
+Sitemap: https://ebookmela.co.in/sitemap-index.xml
 Sitemap: https://ebookmela.co.in/sitemap.xml
 Sitemap: https://ebookmela.co.in/sitemap-items.xml

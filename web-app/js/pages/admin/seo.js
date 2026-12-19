@@ -5,8 +5,8 @@
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
 import { esc, icon } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219l';
-import { SEO_PAGES, sanitizeSeoOverrides, setSeoOverrides, effectiveSeoTitle, SEO_TITLE_MAX, SEO_DESCRIPTION_MAX } from '../../utils/seo.js?v=20261219l';
+import { showToast } from '../../components/ui.js?v=20261219m';
+import { SEO_PAGES, sanitizeSeoOverrides, setSeoOverrides, effectiveSeoTitle, SEO_TITLE_MAX, SEO_DESCRIPTION_MAX } from '../../utils/seo.js?v=20261219m';
 
 /* ---------- SEO tab ---------- */
 const seoCountClass = (kind, len) => kind === 'title'
@@ -121,14 +121,17 @@ export function view(ctx) {
     </div>
   </section>
   <section class="adm-card"><h2><span class="ic">${icon('files', 19)}</span>Sitemaps &amp; robots</h2>
-    <p class="sub">The files search engines use to discover LibraVault. Submit both sitemaps in
-    Google Search Console after publishing.</p>
+    <p class="sub">The files search engines use to discover LibraVault. Submit
+    <b>only the sitemap index</b> in Google Search Console — Google discovers every
+    per-type file from it. Control lives in the Developer tab.</p>
+    ${smRow('index', 'Sitemap index — /sitemap-index.xml', '/sitemap-index.xml',
+      'The one link to submit: points to every per-type sitemap file (~4.9 lakh URLs).')}
     ${smRow('main', 'Main sitemap — /sitemap.xml', '/sitemap.xml',
       'Every main page (home, hubs, blog, shop, legal pages).')}
     ${smRow('items', 'Item sitemap — /sitemap-items.xml', '/sitemap-items.xml',
-      'Individual book / film / audio item pages, so they can rank directly.')}
+      'Curated item pages; per-type partition files are listed in the index.')}
     ${smRow('robots', 'Robots rules — /robots.txt', '/robots.txt',
-      'Crawler rules; it already points crawlers at both sitemaps above.')}
+      'Crawler rules; it points crawlers at the sitemap index first.')}
   </section></div>`;
 }
 
@@ -147,6 +150,10 @@ function paintSeoSitemaps(ctx) {
     const link = panel.querySelector(`#adm-seo-${id}-link`);
     if (link) link.hidden = !sm[id].ok;
   };
+  paint('index', sm.index.ok ? `${sm.index.count} sitemap files` : 'Not found',
+    sm.index.ok ? 'on' : 'off',
+    sm.index.ok ? `Live — submit this one index in Search Console; ${sm.index.count} files inside.`
+      : 'sitemap-index.xml is missing — redeploy before submitting to Search Console.');
   paint('main', sm.main.ok ? `${sm.main.count} URLs` : 'Not found',
     sm.main.ok ? 'on' : 'off',
     sm.main.ok ? `Live — ${sm.main.count} main-page URLs listed for search engines.`
@@ -180,10 +187,11 @@ async function loadSeoSitemaps(ctx) {
         + (r.text.match(/<sitemap>/g) || []).length) : 0 };
   };
   try {
-    const [main, items, robots] = await Promise.all([
-      get('/sitemap.xml'), get('/sitemap-items.xml'), get('/robots.txt')]);
+    const [index, main, items, robots] = await Promise.all([
+      get('/sitemap-index.xml'), get('/sitemap.xml'),
+      get('/sitemap-items.xml'), get('/robots.txt')]);
     state.seoSitemaps = {
-      main: xml(main), items: xml(items),
+      index: xml(index), main: xml(main), items: xml(items),
       robots: { ok: Boolean(robots.ok && /user-agent/i.test(robots.text || '')), count: 0 }
     };
   } finally { state.seoSitemapLoading = false; }

@@ -1185,3 +1185,80 @@ html[data-theme="dark"] .copy-dl-btn.copied{color:#3fd9ae}
 .copy-dl-wrap:has(> #lb-download-btn){grid-column:1/-1;display:flex}
 .copy-dl-wrap:has(> #lb-download-btn) > #lb-download-btn{flex:1 1 auto}
 @media (prefers-reduced-motion:reduce){.copy-dl-btn{transition:none}}
+
+/* Adult-tagged card cover (warning mode): heavy blur + slight zoom so
+   no cover detail or edge shows; procedural fallback covers blur too.
+   18+ badge sits bottom-left (type badge top-left, license top-right,
+   duration bottom-right — no overlap). */
+.media-card.is-adult-blur .media-thumb-img,
+.media-card.is-adult-blur .procedural-cover {
+  filter: blur(18px) saturate(0.7);
+  transform: scale(1.18);
+}
+.media-card.is-adult-blur:hover .media-thumb-img { transform: scale(1.18); }
+.adult-badge {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 5;
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: #B4232E;
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+/* Collection header stats + checkbox facet filters (creator / language
+   pages, facetFilter.js) and the card downloads count. Theme variables
+   only, so dark/light both work; checkbox rows are 44px tap targets. */
+.collection-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; min-width: 0; max-width: 100%; }
+.collection-stats:empty { display: none; }
+.stat-pill {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px;
+  padding: 4px 11px; border-radius: 999px; box-sizing: border-box; max-width: 100%;
+  border: 1px solid var(--card-border); background: var(--pill-bg);
+  color: var(--text-primary); font-size: 0.8rem; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.stat-pill svg { flex: 0 0 auto; color: var(--brand-gold); }
+.stat-pill .stat-note { color: var(--text-muted); font-weight: 500; font-size: 0.72rem; }
+.facet-note { font-size: 0.72rem; color: var(--text-muted); margin: 0 0 6px; line-height: 1.45; }
+.facet-empty { font-size: 0.82rem; color: var(--text-muted); margin: 0 0 8px; line-height: 1.5; }
+.facet-check-list { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-bottom: 10px; }
+.facet-check {
+  display: flex; align-items: center; gap: 10px; min-height: 44px;
+  padding: 6px 10px; border-radius: 10px; box-sizing: border-box; min-width: 0;
+  cursor: pointer; color: var(--text-primary); font-size: 0.88rem;
+}
+.facet-check:hover { background: var(--pill-bg); }
+.facet-check[hidden] { display: none; }
+.facet-check input[type="checkbox"] {
+  width: 20px; height: 20px; flex: 0 0 auto; margin: 0; cursor: pointer;
+  accent-color: var(--brand-gold);
+}
+.facet-check-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.facet-check-count {
+  flex: 0 0 auto; font-family: var(--font-mono); font-size: 0.72rem;
+  color: var(--text-muted); background: var(--pill-bg);
+  border: 1px solid var(--card-border); border-radius: 999px; padding: 1px 7px;
+}
+.facet-more {
+  min-height: 44px; padding: 0 10px; border: none; background: none;
+  color: var(--brand-gold); font-weight: 700; font-size: 0.85rem;
+  cursor: pointer; text-align: left; font-family: inherit;
+}
+.card-downloads { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.card-downloads svg { flex: 0 0 auto; }
+
+/* Similar Works placement (user order 2026-12-19): strip sits right
+   after the detail hero, before About/Files/Reviews. Tighter head
+   spacing than a mid-page shelf so it reads as part of the hero
+   block; the rail itself is the existing swipeable .shelf-rail
+   (mobile full-bleed + snap rules above already apply). */
+.detail-similar { margin: -8px 0 8px; min-width: 0; }
+.detail-similar .section-head { margin: 2px 0 12px; }
+.detail-similar[hidden] { display: none !important; }

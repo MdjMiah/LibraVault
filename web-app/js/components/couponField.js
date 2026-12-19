@@ -14,10 +14,10 @@
  * re-validates at charge time, so this preview can never set the price.
  * In demo mode it hints a live demo coupon (WELCOME10) when one exists.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261219l';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219m';
 import {
   validateCoupon, computeCouponDiscount, listCoupons, couponStatus, isDemoMode
-} from '../services/dataService.js?v=20261219l';
+} from '../services/dataService.js?v=20261219m';
 
 const inr = (n) => {
   const v = Number(n) || 0;

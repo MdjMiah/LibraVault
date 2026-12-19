@@ -284,18 +284,20 @@ export const ACCOUNT_CSS = `
 
 /* ===== User-dashboard extras on the shared dash-* shell (layout.css
    owns shell/sidebar/nav/topbar/content + mobile horizontal nav) ===== */
-.dash-logo-mark{display:flex;align-items:center;justify-content:center;width:42px;height:42px;flex:0 0 42px;
-  border-radius:13px;font-family:var(--font-brand);font-size:1.3rem;font-weight:700;color:#0B0E16;
+.dash-logo-mark{display:flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 34px;
+  border-radius:10px;font-family:var(--font-brand);font-size:1.1rem;font-weight:700;color:#0B0E16;
   background:linear-gradient(140deg,var(--brand-gold-highlight),var(--brand-gold) 55%,var(--brand-gold-deep));
   box-shadow:0 10px 24px rgba(245,183,73,.3),inset 0 1px 0 rgba(255,255,255,.5)}
 .dash-logo-text{display:flex;flex-direction:column;min-width:0;line-height:1.2}
-.dash-logo-text strong{letter-spacing:.07em;color:var(--text-primary);font-size:1.02rem}
-.dash-logo-text small{color:var(--text-muted);font-size:.78rem;font-weight:600;letter-spacing:0}
-.dash-side-user .dash-avatar{flex-basis:44px;width:44px;height:44px;font-size:1.1rem}
+.dash-logo-text strong{letter-spacing:.07em;color:var(--text-primary);font-size:.95rem}
+.dash-logo-text small{color:var(--text-muted);font-size:.72rem;font-weight:600;letter-spacing:0}
+/* Sidebar is menu-only; profile actions live in the topbar avatar
+   dropdown (shared .dash-profile-* styles in css/layout.css). */
+.dash-profile-avatar{flex-basis:36px;width:36px;height:36px;font-size:.95rem}
 .dash-user-meta{min-width:0;display:flex;flex-direction:column;gap:1px}
-.dash-user-meta strong{color:var(--text-primary);font-size:.92rem;overflow-wrap:anywhere}
+.dash-user-meta strong{color:var(--text-primary);font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dash-user-meta small{color:var(--text-muted);font-size:.78rem;overflow-wrap:anywhere}
-.dash-user-meta .dash-role{margin-left:6px}
+.dash-user-meta .dash-role{margin-left:6px;padding:1px 7px;font-size:.6rem}
 .dash-logout{color:var(--brand-crimson)}
 .dash-nav-link:focus-visible,.dash-brand:focus-visible,.dash-btn:focus-visible,.dash-streak-pill:focus-visible{
   outline:2px solid var(--brand-gold);outline-offset:2px}
@@ -318,11 +320,8 @@ export const ACCOUNT_CSS = `
 }
 @media (max-width:860px){
   .dash-logo-mark{width:36px;height:36px;flex-basis:36px;border-radius:11px;font-size:1.1rem}
-  .dash-side-user .dash-avatar{flex-basis:32px;width:32px;height:32px;font-size:.9rem}
   .dash-user-meta{display:none} /* avatar-only in the mobile top bar */
   /* Foot row shares the top bar with the brand: icon-only actions */
-  .dash-foot-link{width:auto;flex:0 0 auto;padding:8px 10px}
-  .dash-foot-link span{display:none}
   .dash-streak-word{display:none}
 }
 @media (max-width:480px){

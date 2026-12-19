@@ -2,10 +2,10 @@
  * Dedicated 5 Media Hubs (/books, /audio, /video, /images, /software)
  * Domain accent styling, curated sub-topic chips, Sort selector, and Load More pagination.
  */
-import { searchArchive } from '../services/archiveApi.js?v=20261219l';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219l';
-import { updatePageSeo } from '../utils/seo.js?v=20261219l';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219l';
+import { searchArchive } from '../services/archiveApi.js?v=20261219m';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219m';
+import { updatePageSeo } from '../utils/seo.js?v=20261219m';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219m';
 
 const HUB_CONFIG = {
   books: {
@@ -46,8 +46,8 @@ const HUB_CONFIG = {
     accent: 'var(--accent-video)',
     topics: [
       { label: 'Featured Cinema', q: 'collection:feature_films' },
-      { label: 'Film Noir', q: 'collection:film_noir' },
-      { label: 'Sci-Fi & Horror', q: 'collection:sci_fi_horror' },
+      { label: 'Film Noir', q: 'subject:"film noir" OR subject:"noir"' },
+      { label: 'Sci-Fi & Horror', q: 'subject:"science fiction" OR subject:"horror"' },
       { label: 'Classic Cartoons', q: 'collection:classic_cartoons' },
       { label: 'Documentaries', q: 'subject:"documentary"' },
       { label: 'Prelinger Archives', q: 'collection:prelinger' },
@@ -77,9 +77,8 @@ const HUB_CONFIG = {
     // themed until the token lands (then it takes over automatically).
     accent: 'var(--accent-software, #2FA8C9)',
     defaultSort: 'downloads desc',
-    // getItemRoute() has no software case and falls through to /book/:id,
-    // so cards open the generic details page (/item/:id) instead.
-    forceDetails: true,
+    // Cards use getItemRoute(): software items open their typed
+    // canonical page (/software/:id), same details layout as /item/:id.
     topics: [
       { label: 'Software Library', q: 'collection:softwarelibrary' },
       { label: 'MS-DOS Games', q: 'collection:softwarelibrary_msdos_games' },

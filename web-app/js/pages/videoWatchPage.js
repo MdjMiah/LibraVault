@@ -7,15 +7,15 @@
  * - Conditional Multi-Episode Playlist (NEVER shown for same-video quality variants!)
  * - 4-Tier Up Next Discovery + 5-Second Auto-Play Next Countdown
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219l';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219m';
 import {
   getVideoQualityLabel,
   getShortQualityTag,
   getCleanFormatLabel,
   isBrowserPlayableVideo
-} from '../utils/fileGrouper.js?v=20261219l';
-import { libraryStore } from '../store/libraryStore.js?v=20261219l';
-import { audioEngine } from '../components/audioEngine.js?v=20261219l';
+} from '../utils/fileGrouper.js?v=20261219m';
+import { libraryStore } from '../store/libraryStore.js?v=20261219m';
+import { audioEngine } from '../components/audioEngine.js?v=20261219m';
 import {
   escapeHtml,
   formatTimecode,
@@ -24,9 +24,10 @@ import {
   limitCreatorName,
   deterministicFollowerCount,
   icon
-} from '../utils/format.js?v=20261219l';
-import { updatePageSeo } from '../utils/seo.js?v=20261219l';
-import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261219l';
+} from '../utils/format.js?v=20261219m';
+import { updatePageSeo } from '../utils/seo.js?v=20261219m';
+import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261219m';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219m';
 
 const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const ASPECTS = [
@@ -167,7 +168,7 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
               ${item.language ? `<span>• LANG ${escapeHtml(item.language)}</span>` : ''}
               <span>• ${escapeHtml(item.rights || 'Open Archive')}</span>
             </div>
-            <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;white-space:pre-line;line-height:1.65">${escapeHtml(item.description || 'Streamed directly from the Internet Archive public cinema repository.')}</p>
+            <p id="watch-fb-desc-text" style="margin:0;color:var(--text-secondary);font-size:0.9rem;white-space:pre-line;line-height:1.65">${escapeHtml(item.description || 'Streamed directly from the Internet Archive public cinema repository.')}</p>
             ${(item.subjects || []).length ? `<div class="pill-strip" style="margin-top:12px">${item.subjects.slice(0, 10).map((sub) => `<a href="/search?q=${encodeURIComponent(`subject:"${sub}"`)}&type=movies" class="chip-pill" style="min-height:32px;font-size:0.75rem" data-nav>#${escapeHtml(sub)}</a>`).join('')}</div>` : ''}
           </section>
         </div>
@@ -205,6 +206,12 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
     });
     root.querySelector('#fb-share')?.addEventListener('click', () => shareItem({ title: item.title }));
     root.querySelector('#fb-cite')?.addEventListener('click', () => openCitationModal(item));
+    // Non-English UI: auto-translate description (title stays original).
+    bindDescriptionTranslate(root, {
+      selector: '#watch-fb-desc-text',
+      identifier: item.identifier,
+      text: item.description || ''
+    });
     loadUpNext();
   };
 
@@ -1037,6 +1044,13 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
     e.currentTarget.textContent = descExpanded ? 'Show less' : 'Show more';
   });
 
+  // Non-English UI: auto-translate description (title stays original).
+  const cleanupDescTranslate = bindDescriptionTranslate(root, {
+    selector: '#watch-desc-text',
+    identifier: item.identifier,
+    text: item.description || ''
+  });
+
   const syncAutoPlayUI = () => {
     const btn = root.querySelector('#vid-autoplay-btn');
     if (btn) {
@@ -1100,6 +1114,7 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
   loadUpNext();
 
   return () => {
+    cleanupDescTranslate();
     clearTimeout(hudTimer);
     clearInterval(ambientTimer);
     clearInterval(autoNextTimer);

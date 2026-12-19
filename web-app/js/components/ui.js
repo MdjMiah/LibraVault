@@ -11,10 +11,17 @@ import {
   buildCitations,
   licenseLabel,
   icon
-} from '../utils/format.js?v=20261219l';
-import { APP_VERSION } from '../data/updates.js?v=20261219l';
-import { t } from '../i18n.js?v=20261219l';
-import { authStore } from '../store/authStore.js?v=20261219l';
+} from '../utils/format.js?v=20261219m';
+import { APP_VERSION } from '../data/updates.js?v=20261219m';
+import { t } from '../i18n.js?v=20261219m';
+import { authStore } from '../store/authStore.js?v=20261219m';
+import { adultCardState } from '../services/adultContent.js?v=20261219m';
+import { getSettings } from '../services/dataService.js?v=20261219m';
+
+/** Settings for card rendering, guarded — failure means defaults. */
+function cardSettings() {
+  try { return getSettings() || {}; } catch { return {}; }
+}
 
 export function showToast(message) {
   const root = document.getElementById('toast-root');
@@ -49,8 +56,10 @@ export function getItemRoute(item) {
   if (mt === 'movies' || mt === 'video') return `/watch/${id}`;
   if (mt === 'audio' || mt === 'etree') return `/audio/${id}`;
   if (mt === 'image') return `/image/${id}`;
-  if (mt === 'software') return `/item/${id}`;
-  return `/book/${id}`;
+  if (mt === 'software') return `/software/${id}`;
+  if (mt === 'texts' || mt === '') return `/book/${id}`;
+  // data / collection / web / unknown types keep the universal details page
+  return `/item/${id}`;
 }
 
 /* Card license icon + tooltip: one delegated handler for all cards.
@@ -94,6 +103,12 @@ function bindLicenseTips() {
 }
 
 export function renderMediaCard(item, { forceDetails = false } = {}) {
+  // Adult-tagged items: hidden entirely in hide mode / Safe Mode
+  // (search already excludes them; this also covers local lists —
+  // bookmarks, history, collections). Warning mode blurs the cover
+  // and badges it 18+; show mode keeps the badge without blur.
+  const adult = adultCardState(item, cardSettings());
+  if (adult.hidden) return '';
   const meta = mediaTypeMeta(item.mediatype);
   const lic = licenseLabel(item.licenseUrl);
   const href = forceDetails ? `/item/${encodeURIComponent(item.identifier)}` : getItemRoute(item);
@@ -104,7 +119,7 @@ export function renderMediaCard(item, { forceDetails = false } = {}) {
     : '';
 
   return `
-    <a class="media-card ${meta.cardClass} fade-in-up" href="${href}" data-nav>
+    <a class="media-card ${meta.cardClass}${adult.blur ? ' is-adult-blur' : ''} fade-in-up" href="${href}" data-nav${adult.adult ? ' data-adult="1"' : ''}>
       <div class="media-thumb-wrap">
         <img
           class="media-thumb-img"
@@ -118,6 +133,7 @@ export function renderMediaCard(item, { forceDetails = false } = {}) {
           data-fallback-type="${escapeHtml(item.mediatype || 'texts')}"
         />
         <span class="media-type-badge" style="border-left:3px solid ${meta.accent}">${escapeHtml(meta.label)}</span>
+        ${adult.badge ? '<span class="adult-badge" aria-label="Adult content, 18 plus">18+</span>' : ''}
         ${item.runtime ? `<span class="media-duration-badge">${escapeHtml(item.runtime)}</span>` : ''}
       </div>
       ${lic ? `
@@ -136,7 +152,7 @@ export function renderMediaCard(item, { forceDetails = false } = {}) {
         <div class="media-card-creator text-truncate">${escapeHtml(item.creator || 'Internet Archive')}</div>
         <div class="media-card-foot">
           <span>${escapeHtml(item.year || 'Archive')}</span>
-          ${item.downloads ? `<span>${formatCount(item.downloads)} views</span>` : ''}
+          ${Number(item.downloads) > 0 ? `<span class="card-downloads" title="${Number(item.downloads).toLocaleString()} downloads on archive.org" aria-label="${Number(item.downloads).toLocaleString()} downloads">${icon('download', 12)}${formatCount(item.downloads)}</span>` : ''}
         </div>
       </div>
     </a>
@@ -317,6 +333,8 @@ export function renderGlobalFooter() {
             <li><a href="/images" data-nav>${t('images')}</a></li>
             <li><a href="/software" data-nav>${t('software')}</a></li>
             <li><a href="/bengali" data-nav>বাংলা</a></li>
+            <li><a href="/language/hin" data-nav>Hindi</a></li>
+            <li><a href="/language/urd" data-nav>Urdu</a></li>
           </ul>
         </nav>
 
@@ -373,7 +391,7 @@ export function renderGlobalFooter() {
 
   // Newsletter signup (dynamic import: commerceWidgets imports showToast
   // from this module, so a static import would be circular).
-  import('./commerceWidgets.js?v=20261219l')
+  import('./commerceWidgets.js?v=20261219m')
     .then(({ mountNewsletter }) => {
       const slot = footer.querySelector('[data-footer-newsletter]');
       if (slot) mountNewsletter(slot, { source: 'footer', variant: 'footer' });

@@ -4,7 +4,7 @@
  * ctx: { state, me, panel, alive, renderPanel, goto, confirmBox,
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
-import { mountBackupPanel } from '../../components/backupPanel.js?v=20261219l';
+import { mountBackupPanel } from '../../components/backupPanel.js?v=20261219m';
 import { esc, icon } from './shared.js';
 
 /* Responsive fixes scoped to this tab: the panel component

@@ -33,8 +33,9 @@
  * payments need a server that creates the order and verifies the
  * payment signature; the browser checkout alone is not proof of payment.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from '../config/firebase.js?v=20261219l';
-import { SAFE_MODE_DEFAULT, resolveSafeMode } from '../config/siteMode.js?v=20261219l';
+import { FIREBASE_CONFIG, isFirebaseConfigured } from '../config/firebase.js?v=20261219m';
+import { SAFE_MODE_DEFAULT, resolveSafeMode } from '../config/siteMode.js?v=20261219m';
+import { sanitizeItemFilters } from './itemFilters.js?v=20261219m';
 
 const DB_KEY = 'libravault_db_v1';
 const SETTINGS_CACHE_KEY = 'libravault_settings_cache_v1';
@@ -53,7 +54,22 @@ export const ACTIVITY_POINTS = { visit: 2, read: 10, play: 8, download: 6, quiz:
 export const DEFAULT_SETTINGS = {
   siteName: 'LibraVault',
   safeMode: SAFE_MODE_DEFAULT, // deployed default — see js/config/siteMode.js (one-line site-wide switch)
-  adultFilter: true,
+  // Adult-content mode (Full Mode): 'hide' | 'warning' | 'show'.
+  // Default 'warning' — adult-tagged items show blurred with an 18+
+  // badge and open behind a warning gate. Safe Mode always hides
+  // adult items whatever this says. Shape + rules:
+  // js/services/adultContent.js. Edited from the admin Developer tab.
+  adultMode: 'warning',
+  // Legacy boolean kept in sync with adultMode ('hide' -> true) for
+  // older admin UI; adultMode is the source of truth.
+  adultFilter: false,
+  // Useless-item filters (manual blocklist / featured allowlist).
+  // Shape + rules: js/services/itemFilters.js. Stored as the
+  // `filters` field of Firestore settings/site; edited from the
+  // admin Developer tab. Empty lists + minDownloads 0 = no manual
+  // filtering (the automatic mediatype/adult/zero-file guards in
+  // archiveApi still apply).
+  filters: { blockIdentifiers: [], blockCollections: [], featuredIdentifiers: [], minDownloads: 0 },
   announcement: '',
   amazonAffiliateTag: '', // Amazon Associates tag for "Buy on Amazon" ('' = plain search link)
   donationAmounts: [51, 101, 251, 501],
@@ -127,6 +143,9 @@ function mergeSettings(patch) {
     ...DEFAULT_SETTINGS.proBenefits,
     ...((patch && patch.proBenefits) || {})
   };
+  // Item filters always leave here in the exact sanitized shape, so
+  // getSettings().filters is safe to consume without re-checking.
+  merged.filters = sanitizeItemFilters(merged.filters);
   merged.trialDays = Math.max(0, Number(merged.trialDays) || 0);
   merged.referralBonusDays = Math.max(0, Math.floor(Number(merged.referralBonusDays) || 0));
   if (!Array.isArray(merged.donationAmounts) || !merged.donationAmounts.length) {
@@ -137,6 +156,10 @@ function mergeSettings(patch) {
   merged.amazonAffiliateTag = /^[A-Za-z0-9._-]{1,64}$/.test(String(merged.amazonAffiliateTag || '').trim())
     ? String(merged.amazonAffiliateTag).trim() : '';
   if (!['demo', 'test', 'live'].includes(merged.razorpayMode)) merged.razorpayMode = 'demo';
+  // Adult mode: only the three known values survive (default
+  // 'warning'); the legacy boolean mirrors it.
+  if (!['hide', 'warning', 'show'].includes(merged.adultMode)) merged.adultMode = 'warning';
+  merged.adultFilter = merged.adultMode === 'hide';
   if (!merged.currency) merged.currency = 'INR';
   return merged;
 }
@@ -513,6 +536,18 @@ export async function saveSettings(patch) {
   // writes: admin saves echo the floored getSettings() value back, and
   // persisting that echo would lose the pre-forced stored choice.
   if (SAFE_MODE_DEFAULT === true) delete cleanPatch.safeMode;
+  // Adult mode <-> legacy adultFilter sync. Admin saves send the full
+  // settings object, so compare against the cache to see which field
+  // the admin actually changed: a changed adultMode (Developer tab)
+  // wins and re-derives adultFilter; a changed adultFilter (older
+  // Site Mode toggle) maps ON -> 'hide', OFF -> 'warning'.
+  if (['hide', 'warning', 'show'].includes(cleanPatch.adultMode)
+      && cleanPatch.adultMode !== settingsCache.adultMode) {
+    cleanPatch.adultFilter = cleanPatch.adultMode === 'hide';
+  } else if (typeof cleanPatch.adultFilter === 'boolean'
+      && cleanPatch.adultFilter !== settingsCache.adultFilter) {
+    cleanPatch.adultMode = cleanPatch.adultFilter ? 'hide' : 'warning';
+  }
   const next = setSettingsCache({ ...settingsCache, ...cleanPatch });
   const fb = await ensureFirebase();
   if (fb) {
@@ -530,6 +565,11 @@ export async function saveSettings(patch) {
     db.settings = clone(next);
     saveDemoDb();
   }
+  // markFirebaseFallback() reloads settingsCache from the demo DB,
+  // which would clobber the patch just saved above (admin saves
+  // appeared to revert until reload in demo/fallback mode). `next`
+  // is the authoritative merged settings — re-apply it to the cache.
+  setSettingsCache(next);
   return clone(next);
 }
 

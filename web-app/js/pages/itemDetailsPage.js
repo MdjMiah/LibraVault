@@ -1,29 +1,31 @@
 /**
- * Item Details Page (/item/:identifier)
+ * Item Details Page (/item/:identifier, /book/:identifier, /software/:identifier)
  * 1:1 Match with Android Luxury Layout: Atmospheric blurred cover hero, Fraunces title,
  * clickable Creator chip, Primary CTA, 4 Uniform Glass-Bevel Quick-Action Tiles
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata } from '../services/archiveApi.js?v=20261219l';
-import { getSettings } from '../services/dataService.js?v=20261219l';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219l';
-import { libraryStore } from '../store/libraryStore.js?v=20261219l';
-import { licenseLabel, escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219l';
-import { updatePageSeo } from '../utils/seo.js?v=20261219l';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219m';
+import { getSettings } from '../services/dataService.js?v=20261219m';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219m';
+import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261219m';
+import { libraryStore } from '../store/libraryStore.js?v=20261219m';
+import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219m';
+import { updatePageSeo } from '../utils/seo.js?v=20261219m';
 import {
+  getItemRoute,
   renderMediaCard,
   renderSkeletonCards,
   bindImageFallbacks,
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261219l';
-import { reviewsSectionHtml, bindReviewsSection } from '../components/reviewSection.js?v=20261219l';
-import { listReviews, reviewSummary } from '../services/reviewService.js?v=20261219l';
-import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261219l';
-import { commentsSectionHtml, bindCommentsSection } from '../components/commentSection.js?v=20261219l';
-import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219l';
+} from '../components/ui.js?v=20261219m';
+import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261219m';
+import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261219m';
+import { commentsSectionHtml, bindCommentsSection } from '../components/commentSection.js?v=20261219m';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219m';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219m';
 
 /** Safe Mode from settings, guarded — any failure means Full mode. */
 function safeModeOn() {
@@ -119,15 +121,25 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
   libraryStore.recordHistory(item);
   const meta = mediaTypeMeta(item.mediatype);
   const schemaType = item.mediatype === 'movies' ? 'VideoObject'
-    : item.mediatype === 'audio' ? 'AudioObject'
+    : item.mediatype === 'audio' || item.mediatype === 'etree' ? 'AudioObject'
     : item.mediatype === 'image' ? 'ImageObject'
+    : item.mediatype === 'software' ? 'SoftwareApplication'
     : 'Book';
+  // Typed canonical (software -> /software/:id, data/collection/web ->
+  // /item/:id): /item/:id stays a working alias for every type, but the
+  // canonical tag, og:url, JSON-LD url and share/copy links all point at
+  // the one typed URL Google indexes.
+  const canonicalPath = getItemRoute(item);
+  const canonicalUrl = window.location.protocol.startsWith('http')
+    ? `${window.location.origin}${canonicalPath}`
+    : window.location.href;
 
   updatePageSeo({
     title: `${item.title} — ${item.creator}`,
     description: item.description || `${item.title} by ${item.creator} on LibraVault Open Archive.`,
     image: item.thumbnail,
     type: 'article',
+    canonicalPath,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': schemaType,
@@ -136,17 +148,50 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
       datePublished: item.year || undefined,
       description: item.description?.slice(0, 300) || undefined,
       image: item.thumbnail,
+      url: canonicalUrl,
       sameAs: getArchiveDetailsUrl(item.identifier)
     }
   });
+
+  // --- Files format filter (user order 2026-12-19) ---
+  // The Files section shows only usable formats for this media type
+  // (book: PDF/EPUB/MOBI/TXT/DJVU/CBZ/DOC/RTF/FB2…; video/audio/
+  // image/software likewise). Metadata/junk files are hidden behind
+  // a small collapsed "Show all files" toggle, and an item with no
+  // usable format gets a clear notice + similar works — never a
+  // junk-list fallback. See utils/fileFormatFilter.js.
+  const allVariants = item.groupedFiles.flatMap((g) => g.variants.map((v) => ({ ...v, group: g.displayName, category: g.category })));
+  const classifiedFiles = classifyItemFiles(item.mediatype, allVariants);
+  const mainFiles = classifiedFiles.kind === 'book'
+    ? sortBookFiles(classifiedFiles.main)
+    : classifiedFiles.main;
+  const otherFiles = classifiedFiles.other;
+
+  // Best direct-download file = first usable-format file (book list
+  // is PDF-first; audio/video keep chapter/episode order; software
+  // prefers an installable/archive file over a stray .cue/.bin).
+  // No usable file -> null, so the Download tile / software CTA fall
+  // back to Archive.org details instead of handing the visitor a
+  // metadata junk file.
+  const SOFTWARE_PICK_PRIORITY = ['exe', 'apk', 'dmg', 'msi', 'pkg', 'deb', 'rpm', 'iso', 'zip', '7z', 'rar', 'tar.gz', 'tgz', 'tar', 'gz'];
+  const bestDownloadFile = classifiedFiles.kind === 'software' && mainFiles.length
+    ? [...mainFiles].sort((a, b) => {
+        const pa = SOFTWARE_PICK_PRIORITY.indexOf(fileExtension(a.name));
+        const pb = SOFTWARE_PICK_PRIORITY.indexOf(fileExtension(b.name));
+        const rankA = pa === -1 ? SOFTWARE_PICK_PRIORITY.length : pa;
+        const rankB = pb === -1 ? SOFTWARE_PICK_PRIORITY.length : pb;
+        return rankA !== rankB ? rankA - rankB : (b.size || 0) - (a.size || 0);
+      })[0]
+    : (mainFiles[0] || null);
 
   // Determine Primary CTA route
   const encId = encodeURIComponent(item.identifier);
   let primaryHref = `/read/${encId}`;
   let primaryLabel = 'Read Book';
   let primaryIcon = 'books';
+  let primaryAttrs = 'data-nav';
 
-  if (item.mediatype === 'movies' || (item.videos.length && !item.documents.length && item.mediatype !== 'texts')) {
+  if (item.mediatype === 'movies' || (item.videos.length && !item.documents.length && item.mediatype !== 'texts' && item.mediatype !== 'software')) {
     primaryHref = `/watch/${encId}`;
     primaryLabel = 'Watch Video';
     primaryIcon = 'play';
@@ -158,44 +203,22 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
     primaryHref = `/image/${encId}`;
     primaryLabel = 'View Gallery';
     primaryIcon = 'images';
+  } else if (item.mediatype !== 'texts') {
+    // Software (and data/collection/web): there is no reader — the primary
+    // action is downloading the program/file itself, via the same waiting
+    // page as every other download button. No file -> Archive.org details,
+    // never a dead end and never a misleading 'Read Book'.
+    primaryLabel = 'Download';
+    primaryIcon = 'download';
+    primaryHref = bestDownloadFile?.url || getArchiveDetailsUrl(item.identifier);
+    primaryAttrs = bestDownloadFile
+      ? `target="_blank" rel="noopener noreferrer" download data-download-wait data-dl-name="${escapeHtml(bestDownloadFile.name || '')}" data-dl-size="${bestDownloadFile.size || ''}"`
+      : 'target="_blank" rel="noopener noreferrer"';
   }
-
-  const bestDownloadFile =
-    item.documents[0]?.defaultFile ||
-    item.audios[0]?.defaultFile ||
-    item.videos[0]?.defaultFile ||
-    item.images[0]?.defaultFile ||
-    item.groupedFiles[0]?.defaultFile ||
-    null;
 
   const buyUrl = amazonBuyUrl(item);
   let isSaved = libraryStore.isBookmarked(item.identifier);
   let menuOpen = false;
-  let showAllReviews = false;
-
-  const renderReviewsHtml = () => {
-    if (!item.reviews.length) {
-      return `<p style="color:var(--text-secondary);font-size:0.9rem;margin:0">No community reviews on Internet Archive yet. <a href="${getArchiveDetailsUrl(item.identifier)}" target="_blank" rel="noopener noreferrer" style="color:var(--brand-gold);text-decoration:underline">View on Archive.org</a></p>`;
-    }
-    const visible = showAllReviews ? item.reviews : item.reviews.slice(0, 3);
-    return `
-      ${visible.map((r) => `
-        <div class="review-item">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
-            <strong style="font-size:0.9rem;min-width:0;overflow-wrap:anywhere">${escapeHtml(r.reviewer)}</strong>
-            ${r.stars > 0 ? `<span class="review-stars" aria-label="${r.stars} out of 5 stars">${'★'.repeat(Math.min(5, r.stars))}${'☆'.repeat(Math.max(0, 5 - r.stars))}</span>` : ''}
-          </div>
-          ${r.title ? `<div style="font-weight:600;font-size:0.88rem;margin-bottom:4px">${escapeHtml(r.title)}</div>` : ''}
-          <p style="margin:0;color:var(--text-secondary);font-size:0.86rem;line-height:1.55">${escapeHtml(r.body)}</p>
-        </div>
-      `).join('')}
-      ${item.reviews.length > 3 ? `
-        <button type="button" class="btn-glass" id="toggle-reviews-btn" style="margin-top:10px;min-height:40px">
-          ${showAllReviews ? 'Show Fewer Reviews' : `Show All ${item.reviews.length} Reviews`}
-        </button>
-      ` : ''}
-    `;
-  };
 
 
   // --- About: never show junk descriptions ("book", "pdf"...) ---
@@ -204,30 +227,121 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
     const v = String(x).trim().toLowerCase();
     return v.length >= 3 && !JUNK.has(v) && !v.startsWith('fav-');
   });
+  // Internal taxonomy links (About chips below): real Archive
+  // collections only — fav-* shelves and infrastructure collections
+  // are not browse destinations. Uploader comes from metadata.
+  const JUNK_COLLECTIONS = new Set(['opensource', 'community', 'additional_collections', 'deemphasize', 'loggedin', 'no-preview', 'stream_only']);
+  const cleanCollections = [...new Map((item.collections || [])
+    .map((x) => String(x).trim())
+    .filter((v) => v.length >= 3 && !v.toLowerCase().startsWith('fav-') && !JUNK_COLLECTIONS.has(v.toLowerCase()))
+    .map((v) => [v.toLowerCase(), v])).values()];
+  const uploaderName = String(item.uploader || '').trim();
   const desc = String(item.description || '').trim();
   const descIsJunk = desc.length < 40 || JUNK.has(desc.toLowerCase()) || desc.split(/\s+/).length < 5;
   const aboutText = descIsJunk
-    ? `${item.title}${item.creator && item.creator !== 'Internet Archive' ? ` by ${item.creator}` : ''}${item.year ? ` (${item.year})` : ''} — preserved in the Internet Archive${item.language ? `, language: ${item.language}` : ''}.${cleanSubjects.length ? ` Topics: ${cleanSubjects.slice(0, 5).join(', ')}.` : ''} Read it in the browser or download a format below.`
+    ? `${item.title}${item.creator && item.creator !== 'Internet Archive' ? ` by ${item.creator}` : ''}${item.year ? ` (${item.year})` : ''} — preserved in the Internet Archive${item.language ? `, language: ${item.language}` : ''}.${cleanSubjects.length ? ` Topics: ${cleanSubjects.slice(0, 5).join(', ')}.` : ''} ${item.mediatype === 'texts' ? 'Read it in the browser or download a format below.' : 'Download a format below.'}`
     : desc;
 
-  // --- Files: primary formats first, technical files collapsed ---
-  const PRIMARY_RE = /\.(pdf|epub|mobi|azw3?|txt|docx?|rtf|mp3|m4a|m4b|ogg|flac|wav|mp4|m4v|webm|ogv|mov|jpe?g|png|gif|webp)$/i;
-  const TECH_RE = /(daisy|jp2|_files\.xml|_meta\.|_scandata|abbyy|chocr|djvu|\.gz$|\.zip$|\.tar$|torrent|\.sqlite$|\.json$|_thumb|__ia_)/i;
-  const allVariants = item.groupedFiles.flatMap((g) => g.variants.map((v) => ({ ...v, group: g.displayName })));
-  const primaryFiles = allVariants.filter((v) => PRIMARY_RE.test(v.name || '') && !TECH_RE.test(v.name || ''));
-  const techFiles = allVariants.filter((v) => !primaryFiles.includes(v));
-  const fmtOf = (v) => (getCleanFormatLabel(v) || (v.name || '').split('.').pop() || 'File').toUpperCase();
-  const fileCard = (v) => `
-    <a class="dl-card" href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer" download data-download-wait data-dl-name="${escapeHtml(v.name || '')}" data-dl-size="${v.size || ''}" aria-label="Download ${escapeHtml(fmtOf(v))} file">
-      <span class="dl-fmt">${escapeHtml(fmtOf(v))}</span>
-      <span class="dl-meta"><strong>${escapeHtml(fmtOf(v))} file</strong><small>${v.size ? formatBytes(v.size) : 'Direct download'}</small></span>
-      <span class="dl-btn">${icon('download', 16)} <span class="dl-btn-lbl">Download</span></span>
+  // --- Files section labels per media type (BN + EN, site style;
+  // the i18n dictionary is owned by another specialist, so these
+  // strings stay inline like the rest of this page) ---
+  const FILES_UI = {
+    book: {
+      countLabel: 'readable format',
+      noticeTitle: 'এই বইটিতে পড়ার মতো কোনো file নেই',
+      noticeBody: 'No readable file (PDF, EPUB, MOBI, TXT…) is available for this item in the Internet Archive. নিচে একই ধরনের বই দেখুন — similar books below may have a copy you can read.',
+      browseHref: '/books', browseLabel: 'Browse Books'
+    },
+    video: {
+      countLabel: 'video format',
+      noticeTitle: 'এই item-এ দেখার মতো কোনো video file নেই',
+      noticeBody: 'No video file (MP4, MKV, WebM…) is available for this item in the Internet Archive. নিচে একই ধরনের video দেখুন — similar videos below may be watchable.',
+      browseHref: '/video', browseLabel: 'Browse Cinema'
+    },
+    audio: {
+      countLabel: 'audio format',
+      noticeTitle: 'এই item-এ শোনার মতো কোনো audio file নেই',
+      noticeBody: 'No audio file (MP3, M4A, OGG…) is available for this item in the Internet Archive. নিচে একই ধরনের audio দেখুন — similar audio below may be listenable.',
+      browseHref: '/audio', browseLabel: 'Browse Audio'
+    },
+    image: {
+      countLabel: 'image format',
+      noticeTitle: 'এই item-এ দেখার মতো কোনো image file নেই',
+      noticeBody: 'No image file (JPG, PNG, WebP…) is available for this item in the Internet Archive. নিচে একই ধরনের ছবি দেখুন — similar images below may be viewable.',
+      browseHref: '/images', browseLabel: 'Browse Images'
+    },
+    software: {
+      countLabel: 'software file',
+      noticeTitle: 'এই item-এ download করার মতো কোনো software file নেই',
+      noticeBody: 'No software file (ZIP, EXE, APK, ISO…) is available for this item in the Internet Archive. নিচে একই ধরনের software দেখুন — similar software below may be downloadable.',
+      browseHref: '/software', browseLabel: 'Browse Software'
+    },
+    unknown: {
+      countLabel: 'file',
+      noticeTitle: 'এই item-এ download করার মতো কোনো file নেই',
+      noticeBody: 'No downloadable file is available for this item in the Internet Archive. নিচে একই ধরনের কাজ দেখুন — similar works below may have what you need.',
+      browseHref: '/', browseLabel: 'Explore LibraVault'
+    }
+  };
+  const filesUi = FILES_UI[classifiedFiles.kind] || FILES_UI.unknown;
+  const MAIN_FILES_FIRST = 12;
+  const OTHER_FILES_FIRST = 60;
+  let mainFilesShown = Math.min(MAIN_FILES_FIRST, mainFiles.length);
+  let otherFilesShown = Math.min(OTHER_FILES_FIRST, otherFiles.length);
+
+  const FMT_LABEL_OVERRIDES = { txt: 'TXT', text: 'TXT', djvu: 'DJVU', djv: 'DJVU', 'fb2.zip': 'FB2' };
+  const fmtOf = (v) => {
+    const ext = fileExtension(v.name);
+    if (FMT_LABEL_OVERRIDES[ext]) return FMT_LABEL_OVERRIDES[ext];
+    const clean = getCleanFormatLabel(v) || '';
+    // Short quality labels (64K MP3, VBR MP3, 512K MP4…) stay;
+    // long Archive format names ("Text PDF") give way to the ext.
+    if (clean && clean.length <= 10 && !/^(File|Document|Audio|Video|Image)$/.test(clean)) return clean.toUpperCase();
+    return (ext || clean || 'File').toUpperCase();
+  };
+  // Card display name is cleaned for reading (underscores/%20/
+  // symbols removed, sensible capitalisation) with format badge +
+  // size shown separately. DISPLAY ONLY: href and data-dl-name
+  // keep the original filename byte-for-byte so the download,
+  // /dl/ proxy and waiting-page URL never break; the tooltip
+  // (title) shows the original filename for power users.
+  // Per-format icon from the existing icon system (format.js):
+  // book/audio/video/image/software glyphs, document/archive
+  // fallbacks for text and compressed formats.
+  const fmtIconOf = (v) => {
+    const ext = fileExtension(v.name);
+    if (['pdf', 'epub', 'mobi', 'azw', 'azw3', 'azw4', 'kfx', 'prc', 'djvu', 'djv', 'fb2'].includes(ext)) return 'books';
+    if (['cbz', 'cbr', 'cb7', 'cbt'].includes(ext)) return 'images';
+    if (['txt', 'text', 'doc', 'docx', 'rtf'].includes(ext)) return 'files';
+    if (['mp3', 'm4a', 'm4b', 'm4p', 'ogg', 'oga', 'opus', 'flac', 'wav', 'wave', 'aac', 'wma', 'aiff', 'aif', 'mid', 'midi', 'amr', 'ape', 'shn', 'ra', 'ram'].includes(ext)) return 'audio';
+    if (['mp4', 'm4v', 'mkv', 'webm', 'avi', 'mov', 'ogv', 'mpg', 'mpeg', 'mp2', 'mpe', 'wmv', 'asf', 'flv', 'f4v', '3gp', '3g2', 'ts', 'mts', 'm2ts', 'vob', 'divx', 'rm', 'rmvb', 'swf', 'mxf', 'qt'].includes(ext)) return 'video';
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'tif', 'tiff', 'bmp', 'svg', 'jp2', 'j2k', 'ico', 'avif', 'heic', 'heif'].includes(ext)) return 'images';
+    if (['exe', 'apk', 'dmg', 'msi', 'pkg', 'deb', 'rpm', 'iso', 'img', 'appimage', 'bin', 'run', 'jar', 'com'].includes(ext)) return 'software';
+    if (['zip', '7z', 'rar', 'tar', 'gz', 'tgz', 'bz2', 'xz', 'zst', 'tar.gz', 'tar.bz2', 'tar.xz', 'tar.zst', 'cab', 'sit', 'sitx'].includes(ext)) return 'files';
+    // Extensionless/odd names: fall back to the item's media kind.
+    return { book: 'books', video: 'video', audio: 'audio', image: 'images', software: 'software' }[classifiedFiles.kind] || 'files';
+  };
+  const fileCard = (v) => {
+    const fmt = fmtOf(v);
+    const baseName = String(v.name || '').split('/').pop();
+    const displayName = cleanFileDisplayName(v.name) || baseName;
+    return `
+    <a class="dl-card" href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer" download data-download-wait data-dl-name="${escapeHtml(v.name || '')}" data-dl-size="${v.size || ''}" aria-label="Download ${escapeHtml(displayName)}" title="${escapeHtml(baseName)}">
+      <span class="dl-fmt">${icon(fmtIconOf(v), 20)}<span>${escapeHtml(fmt)}</span></span>
+      <span class="dl-meta"><strong>${escapeHtml(displayName)}</strong><small>${v.size ? formatBytes(v.size) : 'Direct download'}</small></span>
+      <span class="dl-btn" aria-hidden="true">${icon('download', 20)}</span>
     </a>`;
-  const techRow = (v) => `
-    <a class="tech-row" href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer" download data-download-wait data-dl-name="${escapeHtml(v.name || v.group || '')}" data-dl-size="${v.size || ''}">
-      <span class="text-truncate">${escapeHtml(v.name || v.group)}</span>
+  };
+  const techRow = (v) => {
+    const baseName = String(v.name || v.group || '').split('/').pop();
+    const ext = fileExtension(v.name);
+    const displayName = cleanFileDisplayName(v.name) || baseName;
+    return `
+    <a class="tech-row" href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer" download data-download-wait data-dl-name="${escapeHtml(v.name || v.group || '')}" data-dl-size="${v.size || ''}" title="${escapeHtml(baseName)}">
+      <span class="text-truncate">${escapeHtml(displayName)}${ext ? ` <span style="color:var(--text-muted)">(${escapeHtml(ext.toUpperCase())})</span>` : ''}</span>
       <span class="mono-tabular">${v.size ? formatBytes(v.size) : ''} ${icon('download', 13)}</span>
     </a>`;
+  };
 
   root.innerHTML = `
     <section class="detail-hero fade-in-up">
@@ -274,14 +388,17 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
 
         <div class="pill-strip" style="padding:0">
           ${licenseLabel(item.licenseUrl) ? `<a href="${escapeHtml(item.licenseUrl)}" target="_blank" rel="noopener noreferrer" class="license-badge is-${licenseLabel(item.licenseUrl).kind}" style="margin-top:0;min-height:32px;font-size:0.76rem" title="View license">✓ ${escapeHtml(licenseLabel(item.licenseUrl).text)}</a>` : ''}
-          ${item.language ? `<span class="chip-pill" style="min-height:32px;font-size:0.76rem">Lang: ${escapeHtml(item.language)}</span>` : ''}
+          ${item.language ? (() => { const langCode = String(item.language).trim().toLowerCase().split(/[^a-z]+/)[0]; return /^[a-z]{2,3}$/.test(langCode) ? `<a href="/language/${langCode}" class="chip-pill" data-nav style="min-height:32px;font-size:0.76rem;text-decoration:none" title="Browse more works in this language">Lang: ${escapeHtml(item.language)}</a>` : `<span class="chip-pill" style="min-height:32px;font-size:0.76rem">Lang: ${escapeHtml(item.language)}</span>`; })() : ''}
+          <span class="chip-pill mono-tabular" id="detail-downloads-chip" style="min-height:32px;font-size:0.76rem;display:${Number(item.downloads) > 0 ? 'inline-flex' : 'none'};align-items:center;gap:5px" title="${Number(item.downloads) > 0 ? `${Number(item.downloads).toLocaleString()} downloads on archive.org` : ''}">${icon('download', 13)}<span id="detail-downloads-count">${Number(item.downloads) > 0 ? `${formatCount(item.downloads)} downloads` : ''}</span></span>
+          ${/^\d{3,4}$/.test(String(item.year || '').trim()) ? `<a href="/year/${String(item.year).trim()}" class="chip-pill mono-tabular" data-nav style="min-height:32px;font-size:0.76rem;text-decoration:none" title="Browse more works from ${escapeHtml(String(item.year).trim())}">Year: ${escapeHtml(String(item.year).trim())}</a>` : ''}
+          ${item.publisher && String(item.publisher).trim().length >= 2 && String(item.publisher).trim().length <= 100 ? `<a href="/publisher/${encodeURIComponent(String(item.publisher).trim())}" class="chip-pill" data-nav style="min-height:32px;font-size:0.76rem;text-decoration:none;max-width:min(320px,80vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Browse more from this publisher">Publisher: ${escapeHtml(String(item.publisher).trim())}</a>` : ''}
           ${item.runtime ? `<span class="chip-pill mono-tabular" style="min-height:32px;font-size:0.76rem">${escapeHtml(item.runtime)}</span>` : ''}
           ${item.groupedFiles.length ? `<span class="chip-pill mono-tabular" style="min-height:32px;font-size:0.76rem">${item.groupedFiles.length} grouped files</span>` : ''}
-          ${(() => { const rs = reviewSummary(listReviews(item.identifier)); return rs.count ? `<button type="button" class="chip-pill mono-tabular" id="detail-rating-chip" style="min-height:32px;font-size:0.76rem;cursor:pointer" aria-label="LibraVault rating ${rs.average.toFixed(1)} from ${rs.count} reviews — jump to reviews">★ ${rs.average.toFixed(1)} (${rs.count})</button>` : ''; })()}
+          ${(() => { const rs = peekCombinedSummary(item); return rs.count ? `<button type="button" class="chip-pill mono-tabular" id="detail-rating-chip" style="min-height:32px;font-size:0.76rem;cursor:pointer" aria-label="Rating ${rs.average.toFixed(1)} from ${rs.count} reviews — jump to reviews">★ ${rs.average.toFixed(1)} (${rs.count})</button>` : ''; })()}
         </div>
 
         <div class="detail-primary-row">
-          <a href="${primaryHref}" class="btn-gold" data-nav>${icon(primaryIcon, 19)} ${primaryLabel}</a>
+          <a href="${escapeHtml(primaryHref)}" class="btn-gold" ${primaryAttrs}>${icon(primaryIcon, 19)} ${primaryLabel}</a>
           ${item.audios.length && primaryHref !== `/audio/${encId}` ? `<a href="/audio/${encId}" class="btn-glass" data-nav>${icon('audio', 18)} Audio Edition</a>` : ''}
           ${item.videos.length && primaryHref !== `/watch/${encId}` ? `<a href="/watch/${encId}" class="btn-glass" data-nav>${icon('video', 18)} Watch Stream</a>` : ''}
           ${buyUrl ? `<a href="${escapeHtml(buyUrl)}" class="btn-glass" target="_blank" rel="sponsored noopener noreferrer" aria-label="Buy on Amazon (opens in a new tab)">${icon('external', 18)} Buy on Amazon</a>` : ''}
@@ -311,68 +428,12 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
       </div>
     </section>
 
-    <section class="surface-card">
-      <h3>About This Work</h3>
-      <p style="margin:0;color:var(--text-secondary);white-space:pre-line;line-height:1.7">${escapeHtml(aboutText)}</p>
-      ${cleanSubjects.length ? `
-        <div class="pill-strip" style="margin-top:16px">
-          ${cleanSubjects.slice(0, 12).map((s) => `
-            <a href="/search?q=${encodeURIComponent(`subject:"${s}"`)}" class="chip-pill" style="font-size:0.78rem" data-nav>#${escapeHtml(s)}</a>
-          `).join('')}
-        </div>
-      ` : ''}
-    </section>
-
-    <section class="surface-card" id="detail-files-section">
-      <style>
-        .dl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:12px}
-        .dl-card{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--card-border);border-radius:16px;background:var(--surface-2,transparent);text-decoration:none;color:inherit;transition:transform .15s,border-color .15s}
-        .dl-card:hover{transform:translateY(-2px);border-color:var(--brand-gold)}
-        .dl-fmt{font-weight:800;font-size:.72rem;letter-spacing:.06em;color:var(--brand-gold);border:1px solid var(--brand-gold);border-radius:8px;padding:6px 8px;min-width:52px;text-align:center}
-        .dl-meta{flex:1;min-width:0;display:flex;flex-direction:column}
-        .dl-meta small{color:var(--text-muted)}
-        .dl-btn{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.82rem;color:var(--brand-gold);white-space:nowrap}
-        .tech-list[hidden]{display:none!important}.tech-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
-        .tech-row{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border-radius:10px;background:var(--surface-2,transparent);color:var(--text-secondary);font-size:.82rem;text-decoration:none}
-        .tech-row:hover{color:var(--brand-gold)}
-        .dl-meta strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .dl-meta small{white-space:nowrap}
-        .tech-row .mono-tabular{flex-shrink:0;white-space:nowrap}
-        @media (max-width:430px){
-          /* Icon-only download keeps format+size on one line at 320px */
-          .dl-card{gap:10px;padding:12px}
-          .dl-fmt{min-width:46px;padding:6px 5px}
-          .dl-btn-lbl{display:none}
-          .dl-btn{padding:6px}
-        }
-      </style>
-      <h3>
-        <span>Files &amp; Direct Downloads</span>
-        <span class="mono-tabular" style="font-size:0.76rem;color:var(--text-muted);white-space:nowrap">${primaryFiles.length} main format${primaryFiles.length === 1 ? '' : 's'}</span>
-      </h3>
-      ${primaryFiles.length ? `<div class="dl-grid">${primaryFiles.slice(0, 12).map(fileCard).join('')}</div>`
-        : `<p style="color:var(--text-secondary);margin:0">No direct main-format file — use the reader/player above or the technical files below.</p>`}
-      ${techFiles.length ? `
-        <button type="button" class="btn-glass" id="toggle-tech-files" style="margin-top:14px;min-height:40px" aria-expanded="false">
-          More files (${techFiles.length} technical) ▾
-        </button>
-        <div class="tech-list" id="tech-files-list" hidden>${techFiles.slice(0, 60).map(techRow).join('')}</div>
-      ` : ''}
-    </section>
-
-    ${reviewsSectionHtml(item)}
-
-    ${commentsSectionHtml({ type: 'item', targetId: item.identifier })}
-
-    <section class="surface-card">
-      <h3>
-        <span>Internet Archive Community Reviews</span>
-        ${item.reviewsSummary.count ? `<span class="mono-tabular" style="font-size:0.8rem;color:var(--brand-gold)">★ ${item.reviewsSummary.avg.toFixed(1)} (${item.reviewsSummary.count})</span>` : ''}
-      </h3>
-      <div id="detail-reviews-slot">${renderReviewsHtml()}</div>
-    </section>
-
-    <section>
+    <!-- Similar Works (user order 2026-12-19): immediately after the
+         main info / download hero, before About/Files/Reviews, so it
+         is seen without scrolling to the page bottom. Full-width
+         swipeable shelf rail (existing .shelf-rail); hidden by the
+         loader below when no related work renders. -->
+    <section id="detail-similar-section" class="detail-similar" aria-label="Similar Works">
       <div class="section-head">
         <div>
           <div class="section-eyebrow">Continue Discovering</div>
@@ -381,10 +442,151 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
       </div>
       <div id="detail-similar-rail" class="shelf-rail">${renderSkeletonCards(6)}</div>
     </section>
+
+    <section class="surface-card">
+      <h3>About This Work</h3>
+      <p id="detail-about-text" style="margin:0;color:var(--text-secondary);white-space:pre-line;line-height:1.7">${escapeHtml(aboutText)}</p>
+      ${cleanSubjects.length ? `
+        <div class="pill-strip" style="margin-top:16px" aria-label="Tags">
+          ${cleanSubjects.slice(0, 12).map((s) => `
+            <a href="/tag/${encodeURIComponent(s)}" class="chip-pill" style="font-size:0.78rem" data-nav>#${escapeHtml(s)}</a>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${cleanCollections.length ? `
+        <div class="pill-strip" style="margin-top:10px" aria-label="Archive collections">
+          <span style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.07em;align-self:center">Collections</span>
+          ${cleanCollections.slice(0, 8).map((c) => `
+            <a href="/archive-collection/${encodeURIComponent(c)}" class="chip-pill" style="font-size:0.78rem" data-nav>${icon('files', 13)} ${escapeHtml(c)}</a>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${uploaderName.length >= 3 ? `
+        <div class="pill-strip" style="margin-top:10px" aria-label="Uploader">
+          <span style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.07em;align-self:center">Uploaded by</span>
+          <a href="/uploader/${encodeURIComponent(uploaderName)}" class="chip-pill" style="font-size:0.78rem" data-nav>${icon('users', 13)} ${escapeHtml(uploaderName)}</a>
+        </div>
+      ` : ''}
+    </section>
+
+    <section class="surface-card" id="detail-files-section">
+      <style>
+        /* Desktop (>1024px): 2 columns. Tablet + mobile: 1 column
+           (user order 2026-12-19 — tablet must not get the big
+           2-column layout either). */
+        .dl-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+        @media (min-width:1025px){.dl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        .dl-card{display:flex;align-items:center;gap:12px;min-height:72px;box-sizing:border-box;padding:12px 14px;border:1px solid var(--card-border);border-radius:16px;background:var(--surface-2,transparent);text-decoration:none;color:inherit;transition:transform .15s,border-color .15s}
+        .dl-card:hover{transform:translateY(-2px);border-color:var(--brand-gold)}
+        .dl-fmt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;min-width:58px;padding:8px 6px;border:1px solid var(--brand-gold);border-radius:12px;color:var(--brand-gold);font-weight:800;font-size:.64rem;letter-spacing:.05em;text-align:center;white-space:nowrap}
+        .dl-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+        .dl-meta small{color:var(--text-muted)}
+        /* Icon-only download button, 44px tap target; the card's
+           aria-label carries "Download <clean name>". */
+        .dl-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--brand-gold);color:var(--brand-gold)}
+        .dl-card:hover .dl-btn{background:var(--brand-gold);color:var(--on-gold,#1a1405)}
+        /* Copy-link icon (injected by app.js) stays beside the card;
+           enlarge its tap target to 44px in this section. */
+        .copy-dl-wrap:has(> .dl-card) > .dl-card{padding-right:64px}
+        .copy-dl-wrap:has(> .dl-card) > .copy-dl-btn{top:50%;right:8px;transform:translateY(-50%);width:44px;height:44px}
+        .copy-dl-wrap:has(> .dl-card) > .copy-dl-btn:hover{transform:translateY(-50%) scale(1.06)}
+        .copy-dl-wrap:has(> .tech-row) > .copy-dl-btn{width:44px;height:44px}
+        .tech-list[hidden]{display:none!important}.tech-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+        .tech-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;box-sizing:border-box;padding:9px 12px;border-radius:10px;background:var(--surface-2,transparent);color:var(--text-secondary);font-size:.82rem;text-decoration:none}
+        .tech-row:hover{color:var(--brand-gold)}
+        .dl-meta strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;overflow-wrap:anywhere}
+        .dl-meta small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .tech-row .mono-tabular{flex-shrink:0;white-space:nowrap}
+        .files-notice{border:1px solid var(--card-border);border-left:4px solid var(--brand-gold);border-radius:16px;background:var(--surface-2,transparent);padding:18px}
+        .files-notice h4{margin:0 0 8px;font-size:1.02rem;line-height:1.45;overflow-wrap:anywhere}
+        .files-notice p{margin:0 0 14px;color:var(--text-secondary);font-size:.9rem;line-height:1.65;overflow-wrap:anywhere}
+        .files-notice-actions{display:flex;gap:10px;flex-wrap:wrap}
+        .files-notice-actions .btn-gold,.files-notice-actions .btn-glass{min-height:44px;display:inline-flex;align-items:center;gap:7px;padding:0 18px;text-decoration:none}
+        .files-toggle-row{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+        .files-toggle{font-size:.8rem;color:var(--text-muted);min-height:38px;padding:6px 14px}
+        .files-toggle:hover{color:var(--brand-gold)}
+        html[data-theme="light"] .dl-card:hover .dl-btn{color:#fff}
+        @media (max-width:430px){
+          .dl-card{gap:10px;padding:10px 12px}
+          .dl-fmt{min-width:50px;padding:7px 4px}
+        }
+      </style>
+      <h3>
+        <span>Files &amp; Direct Downloads</span>
+        <span class="mono-tabular" style="font-size:0.76rem;color:var(--text-muted);white-space:nowrap">${mainFiles.length} ${filesUi.countLabel}${mainFiles.length === 1 ? '' : 's'}</span>
+      </h3>
+      ${mainFiles.length ? `
+        <div class="dl-grid" id="main-files-grid">${mainFiles.slice(0, mainFilesShown).map(fileCard).join('')}</div>
+        ${mainFiles.length > mainFilesShown ? `
+          <div class="files-toggle-row">
+            <button type="button" class="btn-glass files-toggle" id="show-more-main-files">
+              আরো দেখো / Show more files (${mainFiles.length - mainFilesShown} more) ▾
+            </button>
+          </div>
+        ` : ''}
+      ` : `
+        <div class="files-notice" role="status">
+          <h4>${escapeHtml(filesUi.noticeTitle)}</h4>
+          <p>${escapeHtml(filesUi.noticeBody)}</p>
+          <div class="files-notice-actions">
+            <button type="button" class="btn-gold" id="files-notice-similar-btn">${icon('books', 17)} Similar Works / একই ধরনের কাজ</button>
+            <a href="${filesUi.browseHref}" class="btn-glass" data-nav>${escapeHtml(filesUi.browseLabel)}</a>
+            <a href="${getArchiveDetailsUrl(item.identifier)}" class="btn-glass" target="_blank" rel="noopener noreferrer">${icon('external', 16)} View on Archive.org</a>
+          </div>
+        </div>
+      `}
+      ${otherFiles.length ? `
+        <div class="files-toggle-row">
+          <button type="button" class="btn-glass files-toggle" id="toggle-all-files" aria-expanded="false" aria-controls="all-files-list">
+            সব file দেখো / Show all files (${otherFiles.length} more) ▾
+          </button>
+        </div>
+        <div class="tech-list" id="all-files-list" hidden>
+          ${otherFiles.slice(0, otherFilesShown).map(techRow).join('')}
+          ${otherFiles.length > otherFilesShown ? `
+            <button type="button" class="btn-glass files-toggle" id="show-more-other-files" style="align-self:flex-start">
+              আরো দেখো / Show more (${otherFiles.length - otherFilesShown} more) ▾
+            </button>
+          ` : ''}
+        </div>
+      ` : ''}
+    </section>
+
+    ${reviewsSectionHtml(item)}
+
+    ${commentsSectionHtml({ type: 'item', targetId: item.identifier })}
+
   `;
 
   bindImageFallbacks(root);
-  bindReviewsSection(root, item);
+  // Downloads chip: metadata usually omits the count, so fill it from
+  // advancedsearch (identifier lookup). Stays hidden if no data / error.
+  if (!(Number(item.downloads) > 0)) {
+    (async () => {
+      try {
+        const res = await searchArchive({
+          query: `identifier:("${sanitizeSolrClause(item.identifier)}")`,
+          rows: 1,
+          page: 1
+        });
+        const doc = res.docs.find((d) => d.identifier === item.identifier) || res.docs[0];
+        const chip = root.querySelector('#detail-downloads-chip');
+        if (chip && Number(doc?.downloads) > 0) {
+          chip.title = `${Number(doc.downloads).toLocaleString()} downloads on archive.org`;
+          chip.querySelector('#detail-downloads-count').textContent = `${formatCount(doc.downloads)} downloads`;
+          chip.style.display = 'inline-flex';
+        }
+      } catch { /* chip stays hidden */ }
+    })();
+  }
+  // Non-English UI: auto-translate the real description (title stays
+  // original for SEO). Junk/synthesised About text is not translated.
+  const cleanupDescTranslate = descIsJunk ? () => {} : bindDescriptionTranslate(root, {
+    selector: '#detail-about-text',
+    identifier: item.identifier,
+    text: desc
+  });
+  const cleanupReviews = bindReviewsSection(root, item);
   bindItemCollectionActions(root, item);
   bindCommentsSection(root, { type: 'item', targetId: item.identifier, title: item.title, href: `/item/${encId}` });
   bindFollowButtons(root);
@@ -404,7 +606,7 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
   };
 
   root.querySelector('#tile-save-btn')?.addEventListener('click', toggleSave);
-  root.querySelector('#tile-share-btn')?.addEventListener('click', () => shareItem({ title: item.title }));
+  root.querySelector('#tile-share-btn')?.addEventListener('click', () => shareItem({ title: item.title, url: canonicalUrl }));
   root.querySelector('#tile-files-btn')?.addEventListener('click', () => {
     root.querySelector('#detail-files-section')?.scrollIntoView({ behavior: 'smooth' });
   });
@@ -431,48 +633,79 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
       const action = btn.dataset.menu;
       closeMenu();
       if (action === 'save') toggleSave();
-      else if (action === 'share') shareItem({ title: item.title });
+      else if (action === 'share') shareItem({ title: item.title, url: canonicalUrl });
       else if (action === 'copy') {
         try {
-          await navigator.clipboard.writeText(window.location.href);
+          await navigator.clipboard.writeText(canonicalUrl);
           showToast('Page link copied');
         } catch { showToast('Copy unavailable'); }
       } else if (action === 'cite') openCitationModal(item);
     });
   });
 
-  const bindReviewsToggle = () => {
-    root.querySelector('#toggle-reviews-btn')?.addEventListener('click', () => {
-      showAllReviews = !showAllReviews;
-      root.querySelector('#detail-reviews-slot').innerHTML = renderReviewsHtml();
-      bindReviewsToggle();
-  root.querySelector('#toggle-tech-files')?.addEventListener('click', (e) => {
-    const list = root.querySelector('#tech-files-list');
-    const open = list.hidden;
-    list.hidden = !open;
-    e.currentTarget.setAttribute('aria-expanded', String(open));
-    e.currentTarget.textContent = open ? 'Hide technical files ▴' : `More files (${techFiles.length} technical) ▾`;
+  // Files section: show-more for long main lists (chapters/pages),
+  // discreet collapsed "Show all files" for everything the format
+  // filter hid, and the no-usable-format notice's Similar jump.
+  // Cards/rows appended here keep working download + copy-link via
+  // the global delegation/MutationObserver in app.js.
+  root.querySelector('#show-more-main-files')?.addEventListener('click', (e) => {
+    const grid = root.querySelector('#main-files-grid');
+    if (!grid) return;
+    const next = Math.min(mainFilesShown + 24, mainFiles.length);
+    grid.insertAdjacentHTML('beforeend', mainFiles.slice(mainFilesShown, next).map(fileCard).join(''));
+    mainFilesShown = next;
+    if (mainFilesShown >= mainFiles.length) e.currentTarget.closest('.files-toggle-row')?.remove();
+    else e.currentTarget.textContent = `আরো দেখো / Show more files (${mainFiles.length - mainFilesShown} more) ▾`;
   });
-    });
-  };
-  bindReviewsToggle();
-  root.querySelector('#toggle-tech-files')?.addEventListener('click', (e) => {
-    const list = root.querySelector('#tech-files-list');
+  root.querySelector('#toggle-all-files')?.addEventListener('click', (e) => {
+    const list = root.querySelector('#all-files-list');
+    if (!list) return;
     const open = list.hidden;
     list.hidden = !open;
     e.currentTarget.setAttribute('aria-expanded', String(open));
-    e.currentTarget.textContent = open ? 'Hide technical files ▴' : `More files (${techFiles.length} technical) ▾`;
+    e.currentTarget.textContent = open
+      ? 'সব file লুকাও / Hide extra files ▴'
+      : `সব file দেখো / Show all files (${otherFiles.length} more) ▾`;
+  });
+  root.querySelector('#show-more-other-files')?.addEventListener('click', (e) => {
+    const next = Math.min(otherFilesShown + 200, otherFiles.length);
+    e.currentTarget.insertAdjacentHTML('beforebegin', otherFiles.slice(otherFilesShown, next).map(techRow).join(''));
+    otherFilesShown = next;
+    if (otherFilesShown >= otherFiles.length) e.currentTarget.remove();
+    else e.currentTarget.textContent = `আরো দেখো / Show more (${otherFiles.length - otherFilesShown} more) ▾`;
+  });
+  root.querySelector('#files-notice-similar-btn')?.addEventListener('click', () => {
+    root.querySelector('#detail-similar-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
-  // Load Similar Works asynchronously
+  // Load Similar Works asynchronously. Empty result, every card
+  // filtered out (e.g. adult hide mode), or a failed request hides
+  // the whole section — no empty gap, no forever-skeleton, and the
+  // no-usable-format notice's Similar jump button hides with it so
+  // it can never scroll to a hidden dead end (Browse/Archive.org
+  // actions in that notice remain).
+  const hideSimilarSection = () => {
+    // Inline display:none, not just [hidden]: the notice button's
+    // .btn-gold display:inline-flex would override the UA [hidden]
+    // rule and leave a visible dead-end button (caught in harness).
+    const section = root.querySelector('#detail-similar-section');
+    if (section) { section.hidden = true; section.style.display = 'none'; }
+    const jumpBtn = root.querySelector('#files-notice-similar-btn');
+    if (jumpBtn) { jumpBtn.hidden = true; jumpBtn.style.display = 'none'; }
+  };
   getRelatedItems(item, { mediatype: item.mediatype, limit: 10 }).then((related) => {
     const rail = root.querySelector('#detail-similar-rail');
     if (!rail) return;
-    rail.innerHTML = related.map((d) => renderMediaCard(d)).join('') || `<p style="color:var(--text-muted)">No related works found.</p>`;
+    const cardsHtml = (Array.isArray(related) ? related : [])
+      .map((d) => renderMediaCard(d)).join('');
+    if (!cardsHtml.trim()) { hideSimilarSection(); return; }
+    rail.innerHTML = cardsHtml;
     bindImageFallbacks(rail);
-  });
+  }).catch(hideSimilarSection);
 
   return () => {
+    cleanupReviews?.();
+    cleanupDescTranslate();
     document.removeEventListener('click', onDocClick);
   };
 }

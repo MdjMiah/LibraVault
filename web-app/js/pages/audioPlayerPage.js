@@ -9,13 +9,14 @@
  * - Scrubber, -10s, Prev, Play/Pause, Next, +10s, Speed Selector, Sleep Timer Modal
  * - High-Craft Cleaned Chapters & Tracks Drawer
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219l';
-import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261219l';
-import { audioEngine } from '../components/audioEngine.js?v=20261219l';
-import { libraryStore } from '../store/libraryStore.js?v=20261219l';
-import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219l';
-import { updatePageSeo } from '../utils/seo.js?v=20261219l';
-import { openModal, shareItem, showToast } from '../components/ui.js?v=20261219l';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219m';
+import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261219m';
+import { audioEngine } from '../components/audioEngine.js?v=20261219m';
+import { libraryStore } from '../store/libraryStore.js?v=20261219m';
+import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219m';
+import { updatePageSeo } from '../utils/seo.js?v=20261219m';
+import { openModal, shareItem, showToast } from '../components/ui.js?v=20261219m';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219m';
 
 const AUDIO_SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const SLEEP_OPTIONS = [
@@ -68,6 +69,7 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
         </div>
         <h1 style="font-family:var(--font-editorial);font-size:1.35rem;margin:18px 0 6px">${escapeHtml(item.title)}</h1>
         <p style="color:var(--text-muted);margin:0 0 16px">Playing via the Internet Archive player — no directly streamable tracks were found.</p>
+        ${(item.description || '').trim().length >= 20 ? `<p id="aud-fb-desc-text" style="color:var(--text-secondary);font-size:0.9rem;white-space:pre-line;line-height:1.7;margin:0 0 16px">${escapeHtml(item.description)}</p>` : ''}
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <a href="/item/${encodeURIComponent(item.identifier)}" class="btn-gold" data-nav>Open Item Details</a>
           <a href="${getArchiveDetailsUrl(item.identifier)}" target="_blank" rel="noopener noreferrer" class="btn-glass">View on Archive.org</a>
@@ -75,6 +77,12 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
         </div>
       </div>
     `;
+    // Non-English UI: auto-translate description (title stays original).
+    bindDescriptionTranslate(root, {
+      selector: '#aud-fb-desc-text',
+      identifier: item.identifier,
+      text: item.description || ''
+    });
     return;
   }
 
@@ -171,6 +179,13 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
         <div class="chapter-list" id="aud-chapter-list"></div>
       </aside>
     </div>
+    ${(item.description || '').trim().length >= 20 ? `
+    <div style="max-width:var(--content-max);margin:0 auto;padding:0 var(--gutter,24px) 28px">
+      <section class="surface-card" style="margin:0">
+        <h3>About This Work</h3>
+        <p id="aud-desc-text" style="margin:0;color:var(--text-secondary);font-size:0.9rem;white-space:pre-line;line-height:1.7">${escapeHtml(item.description)}</p>
+      </section>
+    </div>` : ''}
   `;
 
   const canvas = root.querySelector('#aud-vis-canvas');
@@ -351,7 +366,15 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
   syncUi(audioEngine.getSnapshot());
   audioEngine.renderMiniPlayer();
 
+  // Non-English UI: auto-translate description (title stays original).
+  const cleanupDescTranslate = bindDescriptionTranslate(root, {
+    selector: '#aud-desc-text',
+    identifier: item.identifier,
+    text: item.description || ''
+  });
+
   return () => {
+    cleanupDescTranslate();
     cancelAnimationFrame(rafId);
     unsub();
     root.classList.remove('full-bleed');

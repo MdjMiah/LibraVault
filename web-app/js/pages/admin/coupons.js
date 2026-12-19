@@ -9,8 +9,8 @@
  * removed with the panel markup when another tab opens.
  */
 import { esc, icon, money, num, idOf, fmtDate } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219l';
-import { listCoupons, saveCoupon, deleteCoupon, couponStatus, listReferrals } from '../../services/dataService.js?v=20261219l';
+import { showToast } from '../../components/ui.js?v=20261219m';
+import { listCoupons, saveCoupon, deleteCoupon, couponStatus, listReferrals } from '../../services/dataService.js?v=20261219m';
 
 const CSS = `<style>
 .lvc>.adm-banner:first-child{margin-top:0}

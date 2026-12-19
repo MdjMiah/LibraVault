@@ -200,7 +200,10 @@ export function updatePageSeo({
   description = 'Explore millions of public domain books, audiobooks, cinema films, and high-resolution historical images directly from the Internet Archive.',
   image = 'https://archive.org/services/img/librivoxaudio',
   type = 'website',
-  jsonLd = null
+  jsonLd = null,
+  // Typed canonical path (e.g. /software/:id) when the page was opened via
+  // a non-canonical alias like /item/:id; defaults to the current pathname.
+  canonicalPath = null
 } = {}) {
   // Admin override for this exact main route wins over the page's own
   // hardcoded title/description (image/type/JSON-LD stay the page's).
@@ -226,7 +229,7 @@ export function updatePageSeo({
 
   const canonical = document.getElementById('canonical-link');
   if (canonical && window.location.protocol.startsWith('http')) {
-    const url = window.location.origin + window.location.pathname;
+    const url = window.location.origin + (canonicalPath || window.location.pathname);
     canonical.setAttribute('href', url);
     setMeta('property', 'og:url', url);
   }

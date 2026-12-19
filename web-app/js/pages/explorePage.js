@@ -3,18 +3,19 @@
  * Hero Spotlight Carousel, Continue Rail (localStorage), 4 Live Curated Shelves,
  * and Subject Collections Grid.
  */
-import { searchArchive, isSafeModeOn } from '../services/archiveApi.js?v=20261219l';
-import { t } from '../i18n.js?v=20261219l';
-import { mountDailyCard } from '../components/dailyCard.js?v=20261219l';
-import { libraryStore } from '../store/libraryStore.js?v=20261219l';
-import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261219l';
-import { updatePageSeo } from '../utils/seo.js?v=20261219l';
+import { searchArchive, isSafeModeOn, getSafeSettings, getItemMetadata } from '../services/archiveApi.js?v=20261219m';
+import { adultCardState } from '../services/adultContent.js?v=20261219m';
+import { t } from '../i18n.js?v=20261219m';
+import { mountDailyCard } from '../components/dailyCard.js?v=20261219m';
+import { libraryStore } from '../store/libraryStore.js?v=20261219m';
+import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261219m';
+import { updatePageSeo } from '../utils/seo.js?v=20261219m';
 import {
   renderMediaCard,
   renderSkeletonCards,
   bindImageFallbacks,
   getItemRoute
-} from '../components/ui.js?v=20261219l';
+} from '../components/ui.js?v=20261219m';
 
 const SUBJECT_COLLECTIONS = [
   { titleKey: 'subjectSciFi', subKey: 'subjectSciFiSub', query: 'subject:"science fiction"', type: 'texts' },
@@ -34,6 +35,12 @@ export async function renderExplorePage({ root, navigate }) {
   });
 
   const history = libraryStore.getState().history || [];
+  // Continue rail: adult items hide in hide mode / Safe Mode and
+  // blur + badge in warning mode, same as grid cards.
+  const continueItems = history
+    .map((item) => ({ item, adult: adultCardState(item, getSafeSettings()) }))
+    .filter(({ adult }) => !adult.hidden)
+    .slice(0, 8);
   let heroTimer = null;
 
   root.innerHTML = `
@@ -56,7 +63,7 @@ export async function renderExplorePage({ root, navigate }) {
 
     <div id="daily-card-slot"></div>
 
-    ${history.length ? `
+    ${continueItems.length ? `
       <section class="fade-in-up">
         <div class="section-head">
           <div>
@@ -66,11 +73,14 @@ export async function renderExplorePage({ root, navigate }) {
           <a href="/library?tab=history" class="section-more" data-nav>${t('history')} ${icon('chevronRight', 16)}</a>
         </div>
         <div class="pill-strip continue-strip" style="gap:12px">
-          ${history.slice(0, 8).map((item) => {
+          ${continueItems.map(({ item, adult }) => {
             const meta = mediaTypeMeta(item.mediatype);
             return `
               <a href="${getItemRoute(item)}" class="continue-card" data-nav>
-                <img class="continue-thumb" src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" loading="lazy" />
+                <span style="position:relative;flex-shrink:0;display:block;width:58px;height:58px;border-radius:10px;overflow:hidden">
+                  <img class="continue-thumb" src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" loading="lazy" style="width:100%;height:100%${adult.blur ? ';filter:blur(10px) saturate(0.7);transform:scale(1.25)' : ''}" />
+                  ${adult.badge ? '<span class="adult-badge" style="bottom:4px;left:4px;padding:1px 5px;font-size:0.62rem" aria-label="Adult content, 18 plus">18+</span>' : ''}
+                </span>
                 <div class="continue-info">
                   <div class="mono-tabular" style="font-size:0.68rem;color:${meta.accent};text-transform:uppercase">${escapeHtml(meta.label)}</div>
                   <div class="text-truncate" style="font-family:var(--font-display);font-weight:700;font-size:0.9rem">${escapeHtml(item.title)}</div>
@@ -153,6 +163,20 @@ export async function renderExplorePage({ root, navigate }) {
     });
   });
 
+  // Admin featured allowlist (settings.filters.featuredIdentifiers,
+  // Developer tab): pinned into the hero below. Fetched in parallel
+  // with the shelves; with an empty list (the default) this is a
+  // no-op and home costs exactly what it cost before. A featured id
+  // that fails to load is skipped silently — never a broken hero.
+  const featuredIds = getSafeSettings().filters.featuredIdentifiers.slice(0, 3);
+  const featuredPromise = featuredIds.length
+    ? Promise.allSettled(featuredIds.map((id) => getItemMetadata(id)))
+      .then((settled) => settled
+        .filter((s) => s.status === 'fulfilled' && s.value?.identifier)
+        .map((s) => s.value))
+      .catch(() => [])
+    : Promise.resolve([]);
+
   // Fetch all 4 live Archive.org shelves in parallel (direct browser -> Archive.org)
   const [booksRes, audioRes, videoRes, imagesRes] = await Promise.allSettled([
     searchArchive({ query: 'collection:americana OR subject:classic', mediatype: 'texts', rows: 12, sort: 'downloads desc' }),
@@ -178,8 +202,22 @@ export async function renderExplorePage({ root, navigate }) {
   const videos = fillShelf('shelf-video', videoRes);
   fillShelf('shelf-images', imagesRes);
 
-  // Build Hero Spotlight Carousel from top live items across Books, Audio, Video
-  const heroItems = [books[0], videos[0], audios[0], books[1]].filter(Boolean);
+  // Build Hero Spotlight Carousel: admin-featured items first, then
+  // top live items across Books, Audio, Video (deduped by identifier).
+  const featuredItems = await featuredPromise;
+  const heroSeen = new Set();
+  const heroItems = [...featuredItems, books[0], videos[0], audios[0], books[1]]
+    .filter((item) => {
+      if (!item?.identifier || heroSeen.has(item.identifier)) return false;
+      // The hero shows a large unblurred cover + description, so an
+      // adult item never spotlights in warning/hide mode (it still
+      // appears blurred in its shelf). Show mode may spotlight it.
+      const adult = adultCardState(item, getSafeSettings());
+      if (adult.hidden || adult.blur) return false;
+      heroSeen.add(item.identifier);
+      return true;
+    })
+    .slice(0, 6);
   let activeSlide = 0;
 
   const renderHero = () => {

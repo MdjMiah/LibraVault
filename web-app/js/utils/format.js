@@ -147,7 +147,7 @@ export function mediaTypeMeta(mediatype) {
     return { label: 'Image', accent: 'var(--accent-images)', cardClass: 'is-image', routePrefix: '/image' };
   }
   if (mt === 'software') {
-    return { label: 'Software', accent: 'var(--accent-software)', cardClass: 'is-software', routePrefix: '/item' };
+    return { label: 'Software', accent: 'var(--accent-software)', cardClass: 'is-software', routePrefix: '/software' };
   }
   return { label: 'Book', accent: 'var(--accent-books)', cardClass: 'is-book', routePrefix: '/item' };
 }

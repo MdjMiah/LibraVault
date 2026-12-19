@@ -10,14 +10,21 @@
  * archive.org metadata BEFORE any download link is rendered. Unlicensed
  * items are blocked; if the metadata check itself fails the download is
  * blocked too (fail closed) with Retry / Back — never a dead end.
+ * ADULT GATE: the same pre-check applies the adult mode — hide mode /
+ * Safe Mode blocks adult-tagged downloads, warning mode shows the 18+
+ * gate first (once per session), show mode downloads directly.
  * PRO PERK: a Pro user skips the countdown (instant download).
  */
-import { escapeHtml, formatBytes, icon, isArchiveDownloadUrl } from '../utils/format.js?v=20261219l';
-import { updatePageSeo } from '../utils/seo.js?v=20261219l';
-import { getItemMetadata, isLicensedMetadata } from '../services/archiveApi.js?v=20261219l';
-import { getSettings, recordDownloadEvent } from '../services/dataService.js?v=20261219l';
-import { authStore } from '../store/authStore.js?v=20261219l';
-import { libraryStore } from '../store/libraryStore.js?v=20261219l';
+import { escapeHtml, formatBytes, icon, isArchiveDownloadUrl } from '../utils/format.js?v=20261219m';
+import { updatePageSeo } from '../utils/seo.js?v=20261219m';
+import { getItemMetadata, isLicensedMetadata } from '../services/archiveApi.js?v=20261219m';
+import { getSettings, recordDownloadEvent } from '../services/dataService.js?v=20261219m';
+import { authStore } from '../store/authStore.js?v=20261219m';
+import { libraryStore } from '../store/libraryStore.js?v=20261219m';
+import {
+  isAdultMetadata, resolveAdultMode, hasAdultConfirmation
+} from '../services/adultContent.js?v=20261219m';
+import { renderAdultGate, renderAdultHidden } from './adultGate.js?v=20261219m';
 
 const WAIT_SECONDS = 10;
 const RING_C = 2 * Math.PI * 54;
@@ -85,6 +92,13 @@ export function renderDownloadPage({ root, query, navigate }) {
   const targetUrl = proxyUrl || rawUrl;
   const pro = valid && isProUser();
   const safe = valid && safeModeOn();
+  let settings = {};
+  try { settings = getSettings() || {}; } catch { settings = {}; }
+  const adultMode = resolveAdultMode(settings);
+  // Pre-download metadata check runs when Safe Mode must verify the
+  // license, or the adult mode could block/gate this download.
+  const needsVerify = valid && (safe || adultMode === 'hide'
+    || (adultMode === 'warning' && !hasAdultConfirmation()));
 
   updatePageSeo({
     title: valid ? `Downloading ${fileName} | LibraVault` : 'Download | LibraVault',
@@ -215,9 +229,9 @@ export function renderDownloadPage({ root, query, navigate }) {
   const renderBlockedRetry = () => {
     renderCard(`
           <div class="dlw-error-icon">${icon('lock', 28)}</div>
-          <div class="dlw-kicker">Safe Mode</div>
+          <div class="dlw-kicker">${safe ? 'Safe Mode' : 'LibraVault'}</div>
           <h1 class="dlw-file">We couldn't verify this download</h1>
-          <p class="dlw-status">Safe Mode checks each work's license before downloading, but
+          <p class="dlw-status">LibraVault checks each work before downloading, but
             archive.org didn't answer the check for “${escapeHtml(fileName)}”.
             To stay safe, nothing was downloaded. Please try again in a moment.</p>
           <div class="dlw-actions">
@@ -232,10 +246,10 @@ export function renderDownloadPage({ root, query, navigate }) {
 
   const renderChecking = () => {
     renderCard(`
-          <div class="dlw-kicker">Safe Mode</div>
+          <div class="dlw-kicker">${safe ? 'Safe Mode' : 'LibraVault'}</div>
           <h1 class="dlw-file">${escapeHtml(fileName)}</h1>
           <p class="dlw-meta">${sizeBytes ? `${formatBytes(sizeBytes)} • ` : ''}Direct from the Internet Archive</p>
-          <p class="dlw-status" role="status" aria-live="polite">Checking this work's license…</p>
+          <p class="dlw-status" role="status" aria-live="polite">${safe ? "Checking this work's license…" : 'Checking this work…'}</p>
           <div class="dlw-actions">
             <button type="button" class="btn-glass dlw-cancel" id="dlw-back">Cancel</button>
           </div>
@@ -334,7 +348,7 @@ export function renderDownloadPage({ root, query, navigate }) {
     });
   };
 
-  /* ---------- Safe Mode license verification (fail closed) ---------- */
+  /* ---------- Safe Mode license + adult verification (fail closed) ---------- */
   async function verifyLicense() {
     renderChecking();
     const identifier = identifierFromDownloadUrl(rawUrl);
@@ -342,8 +356,16 @@ export function renderDownloadPage({ root, query, navigate }) {
     try {
       const meta = await getItemMetadata(identifier);
       if (disposed) return;
-      if (isLicensedMetadata(meta)) renderReady();
-      else renderBlockedUnlicensed();
+      const adult = isAdultMetadata(meta);
+      if (adult && adultMode === 'hide') {
+        renderAdultHidden(root, { item: meta, navigate, safeMode: safe });
+      } else if (safe && !isLicensedMetadata(meta)) {
+        renderBlockedUnlicensed();
+      } else if (adult && adultMode === 'warning' && !hasAdultConfirmation()) {
+        renderAdultGate(root, { item: meta, navigate, onConfirm: renderReady });
+      } else {
+        renderReady();
+      }
     } catch {
       if (!disposed) renderBlockedRetry();
     }
@@ -359,7 +381,7 @@ export function renderDownloadPage({ root, query, navigate }) {
             <a class="btn-glass dlw-cancel" href="/search" data-nav>Search the archive</a>
           </div>
     `);
-  } else if (safe) {
+  } else if (needsVerify) {
     verifyLicense();
   } else {
     renderReady();
