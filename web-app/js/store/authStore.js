@@ -1,36 +1,58 @@
 /**
- * LibraVault LOCAL account store — there is NO backend/server.
+ * LibraVault account store — backed by js/services/dataService.js.
  *
- * Honesty model (also stated in the UI):
- * - Accounts exist only in THIS browser's localStorage. Nothing is sent
- *   anywhere; there is no server account, no email verification, no
- *   password recovery, and no cross-device sync.
- * - Passwords are never stored in plain text: each account gets a random
- *   salt and we store SHA-256(salt + password) via crypto.subtle.
- *   This only keeps casual eyes off the password — anyone with access to
- *   this browser profile can still read/modify local data, so users must
- *   NOT reuse an important password here.
- * - Admin: the FIRST account created on this browser becomes admin.
- *   An admin can promote/demote/delete other local accounts from /admin.
- *   This is a local convenience flag, not server-enforced security.
+ * Modes:
+ *  - DEMO MODE (no Firebase config): accounts live in this browser's
+ *    localStorage demo DB (libravault_db_v1), seeded with demo logins
+ *    shown on /login:
+ *      admin@libravault.demo / admin123   (role admin)
+ *      pro@libravault.demo   / pro123     (role pro)
+ *      user@libravault.demo  / user123    (role user)
+ *    Passwords are never stored in plain text: salted SHA-256 via
+ *    crypto.subtle (FNV fallback on non-secure contexts / seed data).
+ *    Demo accounts are public by design — do not reuse a real password.
+ *  - FIREBASE MODE (config in js/config/firebase.js): signup/login go
+ *    through Firebase Auth; the profile (role, proUntil, …) lives in
+ *    the Firestore `users` collection via dataService. If the SDK fails
+ *    to load, dataService falls back to demo mode automatically.
+ *
+ * Roles: 'admin' | 'pro' | 'user'. Pro access (isPro) = role 'pro' with
+ * no expiry, or proUntil in the future. An expired proUntil means NOT
+ * pro, and a 'pro' role whose proUntil has passed reverts to 'user' on
+ * read/login (persisted via dataService).
+ *
+ * Public API is backward compatible with v1.8.7: subscribe, listUsers
+ * (sync), hasAnyUser, currentUser (sync), isAdmin, signup, login,
+ * logout, setRole, deleteUser — plus isPro, setPro, refresh, isDemoMode.
+ * Sync reads use an in-memory cache refreshed from dataService; the
+ * session (with a public-user snapshot) persists in localStorage so
+ * currentUser() works immediately on page load, before any fetch.
  */
+import {
+  isDemoMode as dataIsDemoMode,
+  getSettings,
+  getCachedUsers,
+  listUsers as dataListUsers,
+  createUser,
+  updateUser,
+  deleteUser as dataDeleteUser,
+  getUserAuthByEmail,
+  saveSubscription,
+  demoPasswordHash,
+  firebaseAuthSignup,
+  firebaseAuthLogin,
+  firebaseAuthLogout
+} from '../services/dataService.js?v=20261219e';
 
-const USERS_KEY = 'libravault_auth_users_v1';
 const SESSION_KEY = 'libravault_auth_session_v1';
 const SESSION_DAYS = 30;
+const ROLES = ['admin', 'pro', 'user'];
 
 const listeners = new Set();
+let usersCache = getCachedUsers();
+const reverting = new Set(); // userIds with an expiry-revert write in flight
 
-function loadUsers() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-    return Array.isArray(parsed) ? parsed : [];
-  } catch { return []; }
-}
-
-function saveUsers(users) {
-  try { localStorage.setItem(USERS_KEY, JSON.stringify(users)); } catch {}
-}
+/* ───────────────────────── session ───────────────────────── */
 
 function loadSession() {
   try {
@@ -47,132 +69,327 @@ function saveSession(session) {
   } catch {}
 }
 
-function emit() {
-  const user = authStore.currentUser();
-  listeners.forEach((fn) => { try { fn(user); } catch {} });
-  try { window.dispatchEvent(new CustomEvent('libravault-auth', { detail: { user } })); } catch {}
+function startSession(user) {
+  saveSession({
+    userId: user.id,
+    token: randomHex(24),
+    expiresAt: Date.now() + SESSION_DAYS * 86400000,
+    user: publicUser(user)
+  });
 }
 
+/* ───────────────────────── helpers ───────────────────────── */
+
 function randomHex(bytes = 16) {
-  const arr = new Uint8Array(bytes);
-  crypto.getRandomValues(arr);
-  return [...arr].map((b) => b.toString(16).padStart(2, '0')).join('');
+  try {
+    const arr = new Uint8Array(bytes);
+    crypto.getRandomValues(arr);
+    return [...arr].map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch {
+    return Array.from({ length: bytes * 2 }, () =>
+      Math.floor(Math.random() * 16).toString(16)).join('');
+  }
 }
 
 async function hashPassword(salt, password) {
-  const data = new TextEncoder().encode(`${salt}:${password}`);
-  if (crypto?.subtle?.digest) {
-    const digest = await crypto.subtle.digest('SHA-256', data);
+  const str = `${salt}:${password}`;
+  if (globalThis.crypto?.subtle?.digest) {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
     return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
   }
-  // Non-secure-context fallback (crypto.subtle needs HTTPS/localhost):
-  // FNV-1a stretched — obfuscation only, still never plain text.
-  let h1 = 0x811c9dc5; let h2 = 0x01000193;
-  const str = `${salt}:${password}`;
-  for (let round = 0; round < 1000; round++) {
-    for (let i = 0; i < str.length; i++) {
-      h1 = Math.imul(h1 ^ str.charCodeAt(i), 0x01000193) >>> 0;
-      h2 = Math.imul(h2 + str.charCodeAt(i) + round, 0x85ebca6b) >>> 0;
-    }
-  }
-  return `fnv:${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`;
+  return demoPasswordHash(salt, password);
 }
 
-const publicUser = (u) => u ? {
-  id: u.id, name: u.name, email: u.email, role: u.role,
-  createdAt: u.createdAt, lastLoginAt: u.lastLoginAt || null
-} : null;
+async function verifyPassword(user, password) {
+  if (!user?.passwordHash) return false;
+  if (String(user.passwordHash).startsWith('fnv:')) {
+    return demoPasswordHash(user.salt || '', password) === user.passwordHash;
+  }
+  return (await hashPassword(user.salt || '', password)) === user.passwordHash;
+}
+
+const publicUser = (u) => (u ? {
+  id: u.id,
+  name: u.name,
+  email: u.email,
+  role: u.role,
+  proUntil: u.proUntil || null,
+  createdAt: u.createdAt,
+  lastLoginAt: u.lastLoginAt || null
+} : null);
+
+/** Expired Pro: proUntil set and in the past. */
+const proExpired = (u) => Boolean(u?.proUntil && u.proUntil <= Date.now());
+
+/**
+ * Normalise a user for reading: an expired 'pro' role reverts to 'user'
+ * (in cache/session immediately, persisted async once per user).
+ */
+function normaliseUser(u) {
+  if (!u) return null;
+  const user = publicUser(u);
+  if (user.role === 'pro' && proExpired(user)) {
+    user.role = 'user';
+    if (!reverting.has(user.id)) {
+      reverting.add(user.id);
+      updateUser(user.id, { role: 'user' })
+        .catch(() => {})
+        .finally(() => reverting.delete(user.id));
+    }
+    patchCache(user);
+  }
+  return user;
+}
+
+function patchCache(user) {
+  const pub = publicUser(user);
+  const idx = usersCache.findIndex((u) => u.id === pub.id);
+  if (idx >= 0) usersCache[idx] = { ...usersCache[idx], ...pub };
+  else usersCache.push(pub);
+  const session = loadSession();
+  if (session?.userId === pub.id) {
+    saveSession({ ...session, user: { ...(session.user || {}), ...pub } });
+  }
+  return pub;
+}
+
+function emit() {
+  const user = authStore.currentUser();
+  listeners.forEach((fn) => { try { fn(user); } catch {} });
+  try {
+    window.dispatchEvent(new CustomEvent('libravault-auth', { detail: { user } }));
+  } catch {}
+}
+
+function validateCredentials({ name, email, password }, { requireName = false } = {}) {
+  const clean = {
+    name: String(name || '').trim(),
+    email: String(email || '').trim().toLowerCase(),
+    password: String(password || '')
+  };
+  if (requireName && clean.name.length < 2) {
+    throw new Error('Please enter your name (at least 2 characters).');
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean.email)) {
+    throw new Error('Please enter a valid email address.');
+  }
+  if (clean.password.length < 6) {
+    throw new Error(dataIsDemoMode()
+      ? 'Password must be at least 6 characters. Do not reuse an important password — this is a demo account.'
+      : 'Password must be at least 6 characters.');
+  }
+  return clean;
+}
+
+/* ───────────────────────── store ───────────────────────── */
 
 export const authStore = {
   subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 
-  /** All local accounts (public fields only — never hashes/salts). */
-  listUsers() { return loadUsers().map(publicUser); },
+  /** True when running on the local demo DB (no Firebase backend). */
+  isDemoMode() { return dataIsDemoMode(); },
 
-  hasAnyUser() { return loadUsers().length > 0; },
+  /** All known accounts (public fields only, sync from cache). */
+  listUsers() { return usersCache.map((u) => normaliseUser(u)); },
+
+  hasAnyUser() { return usersCache.length > 0; },
 
   currentUser() {
     const session = loadSession();
     if (!session) return null;
-    return publicUser(loadUsers().find((u) => u.id === session.userId) || null);
+    const fromCache = usersCache.find((u) => u.id === session.userId);
+    return normaliseUser(fromCache || session.user || null);
   },
 
   isAdmin() { return this.currentUser()?.role === 'admin'; },
 
-  async signup({ name, email, password }) {
-    name = String(name || '').trim();
-    email = String(email || '').trim().toLowerCase();
-    password = String(password || '');
-    if (name.length < 2) throw new Error('Please enter your name (at least 2 characters).');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Please enter a valid email address.');
-    if (password.length < 6) throw new Error('Password must be at least 6 characters. Do not reuse an important password — this is a local-only account.');
-
-    const users = loadUsers();
-    if (users.some((u) => u.email === email)) {
-      throw new Error('An account with this email already exists in this browser. Try logging in.');
-    }
-    const salt = randomHex(16);
-    const user = {
-      id: `u_${randomHex(8)}`,
-      name, email, salt,
-      passwordHash: await hashPassword(salt, password),
-      role: users.length === 0 ? 'admin' : 'user', // first local account = admin
-      createdAt: Date.now(),
-      lastLoginAt: Date.now()
-    };
-    users.push(user);
-    saveUsers(users);
-    saveSession({ userId: user.id, token: randomHex(24), expiresAt: Date.now() + SESSION_DAYS * 86400000 });
-    emit();
-    return publicUser(user);
+  /**
+   * Pro check for the current user (or a given user object):
+   * role 'pro' (with no expiry or a future proUntil), or any role with
+   * proUntil in the future. Expired proUntil ⇒ not pro.
+   */
+  isPro(user) {
+    const u = user ? normaliseUser(user) : this.currentUser();
+    if (!u) return false;
+    if (u.proUntil) return u.proUntil > Date.now();
+    return u.role === 'pro';
   },
 
-  async login({ email, password }) {
-    email = String(email || '').trim().toLowerCase();
-    const users = loadUsers();
-    const user = users.find((u) => u.email === email);
-    if (!user) throw new Error('No account with this email in this browser. Create one first — accounts do not sync between devices.');
-    const hash = await hashPassword(user.salt, String(password || ''));
-    if (hash !== user.passwordHash) throw new Error('Wrong password for this local account.');
-    user.lastLoginAt = Date.now();
-    saveUsers(users);
-    saveSession({ userId: user.id, token: randomHex(24), expiresAt: Date.now() + SESSION_DAYS * 86400000 });
+  /** Re-read users from dataService and sync cache/session. */
+  async refresh() {
+    const before = JSON.stringify(this.currentUser());
+    const users = await dataListUsers();
+    usersCache = users;
+    const session = loadSession();
+    if (session) {
+      const me = users.find((u) => u.id === session.userId);
+      if (me) patchCache(normaliseUser(me));
+      else if (!dataIsDemoMode() || users.length) {
+        // Account deleted elsewhere — end the local session.
+        saveSession(null);
+      }
+    }
+    if (JSON.stringify(this.currentUser()) !== before) emit();
+    return this.currentUser();
+  },
+
+  async signup({ name, email, password } = {}) {
+    const clean = validateCredentials({ name, email, password }, { requireName: true });
+
+    // Firebase mode (returns null in demo mode / SDK-load fallback).
+    const fbUser = await firebaseAuthSignup(clean);
+    if (fbUser) {
+      const user = patchCache(normaliseUser(fbUser));
+      startSession(user);
+      emit();
+      return user;
+    }
+
+    const existing = await getUserAuthByEmail(clean.email);
+    if (existing) {
+      throw new Error('An account with this email already exists. Try logging in.');
+    }
+    const all = await dataListUsers();
+    usersCache = all;
+    const salt = randomHex(16);
+    const trialDays = Number(getSettings().trialDays) || 0;
+    const user = await createUser({
+      id: `u_${randomHex(8)}`,
+      name: clean.name,
+      email: clean.email,
+      salt,
+      passwordHash: await hashPassword(salt, clean.password),
+      // First account on an empty DB becomes admin; demo DB is seeded
+      // with an admin, so normal signups are 'user' (trial via proUntil).
+      role: all.length === 0 ? 'admin' : 'user',
+      proUntil: trialDays > 0 ? Date.now() + trialDays * 86400000 : null,
+      createdAt: Date.now(),
+      lastLoginAt: Date.now()
+    });
+    if (trialDays > 0 && user.role !== 'admin') {
+      saveSubscription({
+        userId: user.id, email: user.email, planId: 'trial', planName: 'Free trial',
+        amount: 0, currency: getSettings().currency || 'INR', status: 'trial',
+        mode: 'demo', startedAt: Date.now(), expiresAt: user.proUntil
+      }).catch(() => {});
+    }
+    patchCache(user);
+    startSession(user);
     emit();
-    return publicUser(user);
+    return normaliseUser(user);
+  },
+
+  async login({ email, password } = {}) {
+    const clean = validateCredentials({ email, password });
+
+    const fbUser = await firebaseAuthLogin(clean);
+    if (fbUser) {
+      const user = patchCache(normaliseUser(fbUser)); // expiry revert on login
+      startSession(user);
+      emit();
+      return user;
+    }
+
+    const record = await getUserAuthByEmail(clean.email);
+    if (!record) {
+      throw new Error(dataIsDemoMode()
+        ? 'No account with this email. Create one first, or use a demo account below.'
+        : 'No account with this email. Create one first.');
+    }
+    if (!(await verifyPassword(record, clean.password))) {
+      throw new Error('Wrong password. Please try again.');
+    }
+    let user = normaliseUser(record); // expired pro reverts on login
+    user = await updateUser(record.id, { lastLoginAt: Date.now(), role: user.role })
+      .catch(() => user);
+    patchCache(user);
+    startSession(user);
+    emit();
+    return normaliseUser(user);
   },
 
   logout() {
     saveSession(null);
+    firebaseAuthLogout().catch(() => {});
     emit();
   },
 
-  /** Admin-only local user management. Returns updated public list. */
+  /**
+   * Grant/extend/revoke Pro. `until` = epoch ms (future = pro until
+   * then; null/past = revoke). Admins keep their admin role and gain
+   * proUntil. Optionally records a subscription:
+   * setPro(id, until, { planId, planName, amount, paymentId, mode, status })
+   * Returns the updated public user.
+   */
+  async setPro(userId, until, opts = {}) {
+    if (!userId) throw new Error('setPro: userId is required');
+    let target = usersCache.find((u) => u.id === userId);
+    if (!target) {
+      usersCache = await dataListUsers();
+      target = usersCache.find((u) => u.id === userId);
+    }
+    if (!target) throw new Error('User not found.');
+    const proUntil = until ? Number(until) : null;
+    const active = Boolean(proUntil && proUntil > Date.now());
+    const role = target.role === 'admin'
+      ? 'admin'
+      : (active ? 'pro' : (target.role === 'pro' ? 'user' : target.role));
+    const optimistic = patchCache({ ...target, role, proUntil });
+    emit();
+    const saved = await updateUser(userId, { role, proUntil });
+    patchCache(saved);
+    if (opts && (opts.planId || opts.planName || opts.paymentId || opts.recordSubscription)) {
+      await saveSubscription({
+        userId,
+        email: saved.email,
+        planId: opts.planId || '',
+        planName: opts.planName || '',
+        amount: Number(opts.amount) || 0,
+        currency: opts.currency || getSettings().currency || 'INR',
+        status: opts.status || (active ? 'active' : 'expired'),
+        mode: opts.mode || (dataIsDemoMode() ? 'demo' : 'live'),
+        paymentId: opts.paymentId || '',
+        startedAt: opts.startedAt || Date.now(),
+        expiresAt: proUntil
+      }).catch(() => {});
+    }
+    emit();
+    return normaliseUser(saved) || optimistic;
+  },
+
+  /** Admin-only role change (admin/pro/user). Sync; returns user list. */
   setRole(userId, role) {
-    if (!this.isAdmin()) throw new Error('Only a local admin can change roles.');
-    const users = loadUsers();
-    const target = users.find((u) => u.id === userId);
+    if (!this.isAdmin()) throw new Error('Only an admin can change roles.');
+    if (!ROLES.includes(role)) throw new Error(`Unknown role: ${role}`);
+    const target = usersCache.find((u) => u.id === userId);
     if (!target) throw new Error('User not found.');
     if (role !== 'admin' && target.role === 'admin' &&
-        users.filter((u) => u.role === 'admin').length <= 1) {
+        usersCache.filter((u) => u.role === 'admin').length <= 1) {
       throw new Error('Cannot demote the only admin. Promote someone else first.');
     }
-    target.role = role === 'admin' ? 'admin' : 'user';
-    saveUsers(users);
+    patchCache({ ...target, role });
+    updateUser(userId, { role }).catch(() => this.refresh().catch(() => {}));
     emit();
     return this.listUsers();
   },
 
+  /** Admin-only account deletion. Sync; returns user list. */
   deleteUser(userId) {
-    if (!this.isAdmin()) throw new Error('Only a local admin can delete accounts.');
+    if (!this.isAdmin()) throw new Error('Only an admin can delete accounts.');
     const me = this.currentUser();
     if (me?.id === userId) throw new Error('You cannot delete your own account while logged in.');
-    const users = loadUsers();
-    const target = users.find((u) => u.id === userId);
-    if (target?.role === 'admin' && users.filter((u) => u.role === 'admin').length <= 1) {
+    const target = usersCache.find((u) => u.id === userId);
+    if (target?.role === 'admin' &&
+        usersCache.filter((u) => u.role === 'admin').length <= 1) {
       throw new Error('Cannot delete the only admin account.');
     }
-    saveUsers(users.filter((u) => u.id !== userId));
+    usersCache = usersCache.filter((u) => u.id !== userId);
+    dataDeleteUser(userId).catch(() => this.refresh().catch(() => {}));
     emit();
     return this.listUsers();
   }
 };
+
+// Warm the cache from the backend (demo: instant; Firebase: async).
+// Only re-renders subscribers if the current user actually changed.
+authStore.refresh().catch(() => {});

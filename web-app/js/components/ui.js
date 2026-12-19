@@ -11,8 +11,8 @@ import {
   buildCitations,
   licenseLabel,
   icon
-} from '../utils/format.js?v=20261219d';
-import { APP_VERSION } from '../data/updates.js?v=20261219d';
+} from '../utils/format.js?v=20261219e';
+import { APP_VERSION } from '../data/updates.js?v=20261219e';
 
 export function showToast(message) {
   const root = document.getElementById('toast-root');
@@ -328,11 +328,17 @@ export function renderGlobalFooter() {
         <nav class="footer-col" aria-label="App">
           <h4>App</h4>
           <ul class="footer-links">
+            <li><a href="/blog" data-nav>Blog</a></li>
+            <li><a href="/products" data-nav>Products</a></li>
+            <li><a href="/pro" data-nav>Go Pro</a></li>
+            <li><a href="/donate" data-nav>Donate</a></li>
             <li><a href="/features" data-nav>Features</a></li>
             <li><a href="/updates" data-nav>Version &amp; Updates</a></li>
             <li><a href="/dashboard" data-nav>My Dashboard</a></li>
             <li><a href="/login" data-nav>Log In / Sign Up</a></li>
-            <li><button type="button" data-footer-modal="about">About LibraVault</button></li>
+            <li><a href="/about" data-nav>About LibraVault</a></li>
+            <li><a href="/contact" data-nav>Contact</a></li>
+            <li><a href="/faq" data-nav>FAQ</a></li>
           </ul>
         </nav>
       </div>
@@ -341,11 +347,11 @@ export function renderGlobalFooter() {
         <span class="footer-copyright">© ${year} LibraVault — Open Knowledge Atelier.</span>
         <span class="footer-credit">Powered by <a href="https://archive.org" target="_blank" rel="noopener noreferrer">Internet Archive ${icon('external', 12)}</a></span>
         <span class="footer-legal">
-          <button type="button" data-footer-modal="privacy">Privacy</button>
+          <a href="/privacy" data-nav>Privacy</a>
           <span class="footer-legal-sep" aria-hidden="true">·</span>
-          <button type="button" data-footer-modal="terms">Terms of Use</button>
+          <a href="/terms" data-nav>Terms of Use</a>
           <span class="footer-legal-sep" aria-hidden="true">·</span>
-          <button type="button" data-footer-modal="public-domain">Public Domain</button>
+          <a href="/dmca" data-nav>DMCA / Copyright</a>
         </span>
       </div>
     </div>

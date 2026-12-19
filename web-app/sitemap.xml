@@ -10,4 +10,15 @@
   <url><loc>https://ebookmela.co.in/library</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://ebookmela.co.in/tools</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://ebookmela.co.in/updates</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://ebookmela.co.in/features</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ebookmela.co.in/blog</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ebookmela.co.in/products</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ebookmela.co.in/pro</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ebookmela.co.in/donate</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://ebookmela.co.in/about</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://ebookmela.co.in/faq</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ebookmela.co.in/contact</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://ebookmela.co.in/dmca</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://ebookmela.co.in/privacy</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://ebookmela.co.in/terms</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
 </urlset>

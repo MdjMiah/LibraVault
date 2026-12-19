@@ -11,9 +11,22 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.8.7';
+export const APP_VERSION = '1.9.0';
 
 export const UPDATES = [
+  {
+    version: '1.9.0',
+    date: '2026-12-19',
+    time: 'Evening IST',
+    title: 'Admin, Pro, Donate, Shop, Blog + Safe Mode',
+    summary: 'Complete platform: admin dashboard with Safe/Full site mode, Pro membership, Razorpay-ready payments, products, blog and important pages. Demo data now, Firebase-ready.',
+    items: [
+      { tag: 'New', text: 'Admin dashboard: users, products, blog, donations, payments, subscriptions, settings.' },
+      { tag: 'New', text: 'Safe Mode switch — copyright-safe Public Domain/CC only, controlled from admin.' },
+      { tag: 'New', text: 'Pro membership, donation, product shop and blog with Razorpay-ready checkout.' },
+      { tag: 'New', text: 'About, Contact, Privacy, Terms, DMCA and FAQ pages.' }
+    ]
+  },
   {
     version: '1.8.7',
     date: '2026-12-19',

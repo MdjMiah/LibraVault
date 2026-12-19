@@ -3,38 +3,50 @@
  * Wires together Theme, Responsive Shell (Desktop Sidebar, Sticky Topbar, Mobile 5-Tab Nav,
  * Luxury Footer), Persistent Audio Engine, and Clean History API Routes.
  */
-import { Router } from './router.js?v=20261219d';
-import { libraryStore } from './store/libraryStore.js?v=20261219d';
-import { authStore } from './store/authStore.js?v=20261219d';
-import { audioEngine } from './components/audioEngine.js?v=20261219d';
-import { renderGlobalFooter, showToast } from './components/ui.js?v=20261219d';
-import { icon, getInitials, escapeHtml, downloadWaitHref, isArchiveDownloadUrl } from './utils/format.js?v=20261219d';
-import { APP_VERSION } from './data/updates.js?v=20261219d';
-import { initDevicePreview, mountDevicePreview } from './components/devicePreview.js?v=20261219d';
-import { mountUserMenu } from './components/userMenu.js?v=20261219d';
-import { initMobileDrawer } from './components/mobileDrawer.js?v=20261219d';
+import { Router } from './router.js?v=20261219e';
+import { libraryStore } from './store/libraryStore.js?v=20261219e';
+import { authStore } from './store/authStore.js?v=20261219e';
+import { audioEngine } from './components/audioEngine.js?v=20261219e';
+import { renderGlobalFooter, showToast } from './components/ui.js?v=20261219e';
+import { icon, getInitials, escapeHtml, downloadWaitHref, isArchiveDownloadUrl } from './utils/format.js?v=20261219e';
+import { APP_VERSION } from './data/updates.js?v=20261219e';
+import { initDevicePreview, mountDevicePreview } from './components/devicePreview.js?v=20261219e';
+import { mountUserMenu } from './components/userMenu.js?v=20261219e';
+import { initMobileDrawer } from './components/mobileDrawer.js?v=20261219e';
 
-import { renderExplorePage } from './pages/explorePage.js?v=20261219d';
+import { renderExplorePage } from './pages/explorePage.js?v=20261219e';
 // Non-home pages load on demand (dynamic import) so first paint ships
 // ~110KB less JS; the router awaits handlers and keeps their cleanup.
 const lazyPage = (path, name) => async (ctx) => (await import(path))[name](ctx);
-const renderHubPage = lazyPage('./pages/hubPage.js?v=20261219d', 'renderHubPage');
-const renderSearchPage = lazyPage('./pages/searchPage.js?v=20261219d', 'renderSearchPage');
-const renderItemDetailsPage = lazyPage('./pages/itemDetailsPage.js?v=20261219d', 'renderItemDetailsPage');
-const renderBookReaderPage = lazyPage('./pages/bookReaderPage.js?v=20261219d', 'renderBookReaderPage');
-const renderImageLightboxPage = lazyPage('./pages/imageLightboxPage.js?v=20261219d', 'renderImageLightboxPage');
-const renderVideoWatchPage = lazyPage('./pages/videoWatchPage.js?v=20261219d', 'renderVideoWatchPage');
-const renderAudioPlayerPage = lazyPage('./pages/audioPlayerPage.js?v=20261219d', 'renderAudioPlayerPage');
-const renderCreatorPage = lazyPage('./pages/creatorPage.js?v=20261219d', 'renderCreatorPage');
-const renderUpdatesPage = lazyPage('./pages/updatesPage.js?v=20261219d', 'renderUpdatesPage');
-const renderFeaturesPage = lazyPage('./pages/featuresPage.js?v=20261219d', 'renderFeaturesPage');
-const renderLoginPage = lazyPage('./pages/authPages.js?v=20261219d', 'renderLoginPage');
-const renderSignupPage = lazyPage('./pages/authPages.js?v=20261219d', 'renderSignupPage');
-const renderDashboardPage = lazyPage('./pages/dashboardPage.js?v=20261219d', 'renderDashboardPage');
-const renderAdminPage = lazyPage('./pages/dashboardPage.js?v=20261219d', 'renderAdminPage');
-const renderDownloadPage = lazyPage('./pages/downloadPage.js?v=20261219d', 'renderDownloadPage');
-const renderLibraryPage = lazyPage('./pages/libraryToolsPage.js?v=20261219d', 'renderLibraryPage');
-const renderToolsSettingsPage = lazyPage('./pages/libraryToolsPage.js?v=20261219d', 'renderToolsSettingsPage');
+const renderHubPage = lazyPage('./pages/hubPage.js?v=20261219e', 'renderHubPage');
+const renderSearchPage = lazyPage('./pages/searchPage.js?v=20261219e', 'renderSearchPage');
+const renderItemDetailsPage = lazyPage('./pages/itemDetailsPage.js?v=20261219e', 'renderItemDetailsPage');
+const renderBookReaderPage = lazyPage('./pages/bookReaderPage.js?v=20261219e', 'renderBookReaderPage');
+const renderImageLightboxPage = lazyPage('./pages/imageLightboxPage.js?v=20261219e', 'renderImageLightboxPage');
+const renderVideoWatchPage = lazyPage('./pages/videoWatchPage.js?v=20261219e', 'renderVideoWatchPage');
+const renderAudioPlayerPage = lazyPage('./pages/audioPlayerPage.js?v=20261219e', 'renderAudioPlayerPage');
+const renderCreatorPage = lazyPage('./pages/creatorPage.js?v=20261219e', 'renderCreatorPage');
+const renderUpdatesPage = lazyPage('./pages/updatesPage.js?v=20261219e', 'renderUpdatesPage');
+const renderFeaturesPage = lazyPage('./pages/featuresPage.js?v=20261219e', 'renderFeaturesPage');
+const renderLoginPage = lazyPage('./pages/authPages.js?v=20261219e', 'renderLoginPage');
+const renderSignupPage = lazyPage('./pages/authPages.js?v=20261219e', 'renderSignupPage');
+const renderDashboardPage = lazyPage('./pages/dashboardPage.js?v=20261219e', 'renderDashboardPage');
+const renderAdminPage = lazyPage('./pages/adminPage.js?v=20261219e', 'renderAdminPage');
+const renderProPage = lazyPage('./pages/proPage.js?v=20261219e', 'renderProPage');
+const renderDonatePage = lazyPage('./pages/donatePage.js?v=20261219e', 'renderDonatePage');
+const renderProductsPage = lazyPage('./pages/productsPage.js?v=20261219e', 'renderProductsPage');
+const renderProductDetailPage = lazyPage('./pages/productsPage.js?v=20261219e', 'renderProductDetailPage');
+const renderBlogPage = lazyPage('./pages/blogPage.js?v=20261219e', 'renderBlogPage');
+const renderBlogPostPage = lazyPage('./pages/blogPage.js?v=20261219e', 'renderBlogPostPage');
+const renderAboutPage = lazyPage('./pages/staticPages.js?v=20261219e', 'renderAboutPage');
+const renderContactPage = lazyPage('./pages/staticPages.js?v=20261219e', 'renderContactPage');
+const renderPrivacyPage = lazyPage('./pages/staticPages.js?v=20261219e', 'renderPrivacyPage');
+const renderTermsPage = lazyPage('./pages/staticPages.js?v=20261219e', 'renderTermsPage');
+const renderDmcaPage = lazyPage('./pages/staticPages.js?v=20261219e', 'renderDmcaPage');
+const renderFaqPage = lazyPage('./pages/staticPages.js?v=20261219e', 'renderFaqPage');
+const renderDownloadPage = lazyPage('./pages/downloadPage.js?v=20261219e', 'renderDownloadPage');
+const renderLibraryPage = lazyPage('./pages/libraryToolsPage.js?v=20261219e', 'renderLibraryPage');
+const renderToolsSettingsPage = lazyPage('./pages/libraryToolsPage.js?v=20261219e', 'renderToolsSettingsPage');
 
 const PRIMARY_NAV = [
   { href: '/', label: 'Explore', icon: 'explore', match: (p) => p === '/' },
@@ -61,6 +73,10 @@ const appNav = () => {
     ...(user?.role === 'admin'
       ? [{ href: '/admin', label: 'Admin Dashboard', icon: 'lock', match: (p) => p.startsWith('/admin') }]
       : []),
+    { href: '/blog', label: 'Blog', icon: 'books', match: (p) => p.startsWith('/blog') },
+    { href: '/products', label: 'Products', icon: 'bookmark', match: (p) => p.startsWith('/products') || p.startsWith('/product/') },
+    { href: '/pro', label: 'Go Pro', icon: 'check', match: (p) => p === '/pro' },
+    { href: '/donate', label: 'Donate', icon: 'share', match: (p) => p.startsWith('/donate') },
     { href: '/updates', label: 'Version & Updates', icon: 'clock', match: (p) => p.startsWith('/updates') },
     { href: '/features', label: 'Features', icon: 'check', match: (p) => p.startsWith('/features') }
   ];
@@ -279,6 +295,18 @@ router.add('/signup', (ctx) => renderSignupPage(ctx));
 router.add('/dashboard', (ctx) => renderDashboardPage(ctx));
 router.add('/admin', (ctx) => renderAdminPage(ctx));
 router.add('/download', (ctx) => renderDownloadPage(ctx));
+router.add('/pro', (ctx) => renderProPage(ctx));
+router.add('/donate', (ctx) => renderDonatePage(ctx));
+router.add('/products', (ctx) => renderProductsPage(ctx));
+router.add('/product/:id', (ctx) => renderProductDetailPage(ctx));
+router.add('/blog', (ctx) => renderBlogPage(ctx));
+router.add('/blog/:slug', (ctx) => renderBlogPostPage(ctx));
+router.add('/about', (ctx) => renderAboutPage(ctx));
+router.add('/contact', (ctx) => renderContactPage(ctx));
+router.add('/privacy', (ctx) => renderPrivacyPage(ctx));
+router.add('/terms', (ctx) => renderTermsPage(ctx));
+router.add('/dmca', (ctx) => renderDmcaPage(ctx));
+router.add('/faq', (ctx) => renderFaqPage(ctx));
 
 // Download buttons: plain click goes via the waiting page; the href stays
 // the direct archive.org file so right-click / ctrl-click still work direct.
@@ -357,6 +385,13 @@ router.setNotFound(({ root, pathname }) => {
     <p><a href="/" data-nav class="btn-gold" style="padding:10px 22px;border-radius:999px;text-decoration:none">Back to Explore</a>
     <a href="/search" data-nav style="margin-left:14px">Search the archive</a></p></section>`;
 });
+
+// Announcement bar from admin settings (demo/Firebase data layer)
+import('./services/dataService.js?v=20261219e').then(({ getSettings }) => {
+  const bar = document.getElementById('announcement-bar');
+  const text = (getSettings()?.announcement || '').trim();
+  if (bar && text) { bar.textContent = text; bar.hidden = false; }
+}).catch(() => {});
 
 // Initialize application
 libraryStore.applyTheme();

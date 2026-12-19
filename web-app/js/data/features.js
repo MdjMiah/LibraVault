@@ -51,6 +51,21 @@ export const AVAILABLE_FEATURES = [
   { icon: 'clock', title: 'Version & Updates Page', tag: 'Public changelog',
     desc: 'See exactly what changed in every version, in a public timeline anyone can check.',
     href: '/updates' },
+  { icon: 'check', title: 'LibraVault Pro', tag: 'Membership',
+    desc: 'No download countdown, ad-free waiting page and a gold Pro badge — monthly and yearly plans.',
+    href: '/pro' },
+  { icon: 'share', title: 'Donate & Support', tag: 'Donor wall',
+    desc: 'Support the open archive with a donation and see your name on the donor wall.',
+    href: '/donate' },
+  { icon: 'bookmark', title: 'Products Shop', tag: 'Courses & notes',
+    desc: 'Exam courses, ebooks and handwritten notes from the LibraVault team.',
+    href: '/products' },
+  { icon: 'books', title: 'Blog', tag: 'Guides & stories',
+    desc: 'Reading guides, classic cinema picks and LibraVault news.',
+    href: '/blog' },
+  { icon: 'lock', title: 'Safe Mode', tag: 'Admin controlled',
+    desc: 'Site-wide copyright-safe mode: only Public Domain and Creative Commons works are shown.',
+    href: '/faq' },
 ];
 
 export const UPCOMING_FEATURES = [

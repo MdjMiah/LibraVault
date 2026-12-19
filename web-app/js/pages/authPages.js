@@ -4,11 +4,12 @@
  * Studio split layout: brand/visual panel + form panel.
  * Social buttons are UI only (coming-soon toast) — never fake auth.
  */
-import { authStore } from '../store/authStore.js?v=20261219d';
-import { icon } from '../utils/format.js?v=20261219d';
-import { updatePageSeo } from '../utils/seo.js?v=20261219d';
-import { showToast } from '../components/ui.js?v=20261219d';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261219d';
+import { authStore } from '../store/authStore.js?v=20261219e';
+import { isDemoMode } from '../services/dataService.js?v=20261219e';
+import { icon } from '../utils/format.js?v=20261219e';
+import { updatePageSeo } from '../utils/seo.js?v=20261219e';
+import { showToast } from '../components/ui.js?v=20261219e';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261219e';
 
 const REMEMBER_KEY = 'libravault_remember_email_v1';
 
@@ -157,7 +158,33 @@ function renderAuthPage({ root, navigate, query }, mode) {
           <span class="auth-submit-arrow">${GLYPH.arrow}</span>
         </button>
 
-        <p class="auth-local-note">Local account — stored only in this browser.${firstAccount ? ' First account becomes the local admin (<b>/admin</b>).' : ''}</p>
+        <p class="auth-local-note">${isDemoMode() ? 'Demo mode — accounts are stored only in this browser.' : 'Your account syncs securely across devices.'}${firstAccount ? ' First account becomes the admin (<b>/admin</b>).' : ''}</p>
+
+        ${!isSignup && isDemoMode() ? `
+        <div class="auth-demo" style="--d:.58s;margin-top:16px;padding:14px 16px;border-radius:14px;
+          border:1px dashed var(--brand-gold-border,rgba(201,162,39,.45));
+          background:var(--brand-gold-soft,rgba(201,162,39,.08))">
+          <p style="margin:0 0 4px;font-size:.78rem;font-weight:800;letter-spacing:.1em;
+            text-transform:uppercase;color:var(--brand-gold,#9a7b1c)">Demo accounts — tap to fill</p>
+          <p style="margin:0 0 10px;font-size:.82rem;line-height:1.5;color:var(--text-secondary,#6b5d43)">
+            Explore LibraVault instantly. Admin sees the full dashboard, Pro unlocks member benefits.</p>
+          ${[
+            ['Admin', 'admin@libravault.demo', 'admin123'],
+            ['Pro', 'pro@libravault.demo', 'pro123'],
+            ['User', 'user@libravault.demo', 'user123']
+          ].map(([label, email, pass]) => `
+          <button type="button" data-demo-email="${email}" data-demo-pass="${pass}"
+            style="display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;
+              padding:9px 12px;margin-top:7px;border-radius:10px;cursor:pointer;font:inherit;text-align:left;
+              color:var(--text-primary,#221a0d);background:var(--bg-surface,rgba(255,255,255,.6));
+              border:1px solid var(--card-border,rgba(127,127,127,.25))">
+            <span style="flex:0 0 auto;font-size:.68rem;font-weight:800;letter-spacing:.08em;
+              padding:3px 8px;border-radius:999px;color:var(--brand-gold,#9a7b1c);
+              border:1px solid var(--brand-gold-border,rgba(201,162,39,.45))">${label.toUpperCase()}</span>
+            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86rem">${email}</span>
+            <span style="margin-left:auto;flex:0 0 auto;font-size:.82rem;color:var(--text-muted,#8a7a5c)">${pass}</span>
+          </button>`).join('')}
+        </div>` : ''}
 
         <p class="auth-switch">
           ${isSignup
@@ -177,6 +204,16 @@ function renderAuthPage({ root, navigate, query }, mode) {
   const rememberBox = root.querySelector('#auth-remember');
 
   if (remembered && !isSignup) emailInput.value = remembered;
+
+  root.querySelectorAll('[data-demo-email]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      emailInput.value = btn.dataset.demoEmail;
+      passwordInput.value = btn.dataset.demoPass;
+      errorBox.classList.remove('show');
+      submit.focus({ preventScroll: true });
+      showToast('Demo credentials filled — tap Log in');
+    });
+  });
 
   root.querySelectorAll('[data-social]').forEach((btn) => {
     btn.addEventListener('click', () => {

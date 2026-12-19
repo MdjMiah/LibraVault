@@ -5,11 +5,12 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219d';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219d';
-import { libraryStore } from '../store/libraryStore.js?v=20261219d';
-import { licenseLabel, escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219d';
-import { updatePageSeo } from '../utils/seo.js?v=20261219d';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata } from '../services/archiveApi.js?v=20261219e';
+import { getSettings } from '../services/dataService.js?v=20261219e';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219e';
+import { libraryStore } from '../store/libraryStore.js?v=20261219e';
+import { licenseLabel, escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219e';
+import { updatePageSeo } from '../utils/seo.js?v=20261219e';
 import {
   renderMediaCard,
   renderSkeletonCards,
@@ -17,7 +18,12 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261219d';
+} from '../components/ui.js?v=20261219e';
+
+/** Safe Mode from settings, guarded — any failure means Full mode. */
+function safeModeOn() {
+  try { return getSettings()?.safeMode === true; } catch { return false; }
+}
 
 export async function renderItemDetailsPage({ root, params, navigate }) {
   const id = params.id;
@@ -45,6 +51,44 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
       </div>
     `;
     return;
+  }
+
+  // Safe Mode: an item without a Creative Commons / public-domain
+  // license URL is removed from LibraVault — no read/watch/listen/
+  // download/stream controls are rendered at all. Licensed items and
+  // Full mode fall through to the unchanged page below.
+  if (safeModeOn() && !isLicensedMetadata(item)) {
+    updatePageSeo({
+      title: 'Removed in Safe Mode | LibraVault',
+      description: 'This work is not available in LibraVault Safe Mode because it has no Creative Commons or public-domain license.'
+    });
+    root.innerHTML = `
+      <section class="surface-card fade-in-up" style="max-width:680px;margin:32px auto;text-align:center;padding:36px 24px">
+        <div style="width:64px;height:64px;margin:0 auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--pill-bg);color:var(--brand-gold)">
+          ${icon('lock', 28)}
+        </div>
+        <p style="margin:0 0 6px;font-size:0.7rem;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:var(--brand-gold)">Safe Mode</p>
+        <h1 style="margin:0 0 10px;font-size:clamp(1.3rem,3vw,1.7rem);overflow-wrap:anywhere">This work is removed in Safe Mode</h1>
+        <p style="margin:0 auto 8px;color:var(--text-secondary);line-height:1.65;max-width:540px">
+          <strong style="color:var(--text-primary,inherit)">${escapeHtml(item.title)}</strong>${item.creator && item.creator !== 'Internet Archive' ? ` by ${escapeHtml(item.creator)}` : ''}
+          has no Creative Commons or public-domain license in its Internet Archive
+          metadata, so LibraVault cannot offer it for reading, watching, listening
+          or download while Safe Mode is on. This protects creators' copyright —
+          Safe Mode only shows works that are clearly licensed for open sharing.
+        </p>
+        <p style="margin:0 auto 22px;color:var(--text-muted);font-size:0.88rem;line-height:1.6;max-width:540px">
+          Think this is a mistake, or are you the rights holder?
+          See our copyright / DMCA page. You can also switch Safe Mode off
+          in Settings to browse the full archive.
+        </p>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+          <a href="/" class="btn-gold" data-nav style="min-height:50px;display:inline-flex;align-items:center;padding:0 26px;text-decoration:none">Explore licensed works</a>
+          <a href="/search?license=cc" class="btn-glass" data-nav style="min-height:50px;display:inline-flex;align-items:center;padding:0 22px;text-decoration:none">Search Creative Commons</a>
+          <a href="/dmca" class="btn-glass" data-nav style="min-height:50px;display:inline-flex;align-items:center;padding:0 22px;text-decoration:none">Copyright / DMCA</a>
+        </div>
+      </section>
+    `;
+    return undefined;
   }
 
   libraryStore.recordHistory(item);

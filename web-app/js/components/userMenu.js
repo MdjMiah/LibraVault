@@ -9,10 +9,10 @@
  * authStore.currentUser()). Links carry data-nav for the router's global
  * interception; Log Out uses authStore and the navigate callback passed in.
  */
-import { authStore } from '../store/authStore.js?v=20261219d';
-import { libraryStore } from '../store/libraryStore.js?v=20261219d';
-import { icon, escapeHtml } from '../utils/format.js?v=20261219d';
-import { APP_VERSION } from '../data/updates.js?v=20261219d';
+import { authStore } from '../store/authStore.js?v=20261219e';
+import { libraryStore } from '../store/libraryStore.js?v=20261219e';
+import { icon, escapeHtml } from '../utils/format.js?v=20261219e';
+import { APP_VERSION } from '../data/updates.js?v=20261219e';
 
 // Logout glyph in the same stroke style as utils/format.js icon()
 // (no logout glyph exists there, and that file is outside this ownership).
@@ -108,6 +108,7 @@ export function mountUserMenu(slot, { navigate } = {}) {
           <div class="user-menu-name">${escapeHtml(user.name)}</div>
           <div class="user-menu-sub">${escapeHtml(user.email)}</div>
           ${user.role === 'admin' ? '<span class="user-menu-badge">Admin</span>' : ''}
+          ${(user.role === 'pro' || (user.proUntil && user.proUntil > Date.now())) ? '<span class="user-menu-badge">PRO</span>' : ''}
         </div>
         ${item('/dashboard', 'users', 'Dashboard')}
         ${user.role === 'admin' ? item('/admin', 'lock', 'Admin Dashboard') : ''}
@@ -123,6 +124,10 @@ export function mountUserMenu(slot, { navigate } = {}) {
       ${item('/tools', 'tools', 'Studio Tools')}
       ${item('/settings', 'settings', 'Settings')}
       ${item('/updates', 'clock', 'Version & Updates', `v${APP_VERSION}`)}
+      ${item('/pro', 'check', 'Go Pro')}
+      ${item('/donate', 'share', 'Donate')}
+      ${item('/blog', 'books', 'Blog')}
+      ${item('/products', 'bookmark', 'Products')}
       ${item('/features', 'check', 'Features')}
       <div class="user-menu-sep" role="separator"></div>
       <div class="user-menu-theme">

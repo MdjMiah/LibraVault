@@ -3,8 +3,9 @@
  * Includes in-memory + sessionStorage 10-minute TTL caching,
  * Solr clause sanitization, and 4-tier related video discovery.
  */
-import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261219d';
-import { groupArchiveFiles, isBrowserPlayableVideo } from '../utils/fileGrouper.js?v=20261219d';
+import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261219e';
+import { groupArchiveFiles, isBrowserPlayableVideo } from '../utils/fileGrouper.js?v=20261219e';
+import { getSettings } from './dataService.js?v=20261219e';
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const memCache = new Map();
@@ -15,6 +16,84 @@ const SEARCH_FIELDS = [
   'date', 'year', 'downloads', 'avg_rating', 'num_reviews',
   'subject', 'collection', 'language', 'runtime', 'licenseurl'
 ];
+
+/* ------------------------------------------------------------------ */
+/* Safe Mode / adult filter (settings live in dataService.js)          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Current settings, guarded: if dataService throws or returns junk,
+ * fall back to Full mode (safeMode/adultFilter OFF) so the archive
+ * keeps working exactly as before Safe Mode existed.
+ */
+export function getSafeSettings() {
+  try {
+    const s = getSettings() || {};
+    return { ...s, safeMode: s.safeMode === true, adultFilter: s.adultFilter === true };
+  } catch {
+    return { safeMode: false, adultFilter: false };
+  }
+}
+
+export function isSafeModeOn() {
+  return getSafeSettings().safeMode;
+}
+
+export function isAdultFilterOn() {
+  return getSafeSettings().adultFilter;
+}
+
+/**
+ * Licensed = the item carries an explicit Creative Commons or
+ * public-domain license URL. Accepts a raw license URL string, a
+ * search doc (licenseurl), or normalized metadata (licenseUrl).
+ * Anything else — missing, empty, or a non-CC rights statement —
+ * counts as UNLICENSED in Safe Mode (fail closed).
+ */
+export function isLicensedMetadata(meta) {
+  const raw = typeof meta === 'string'
+    ? meta
+    : (meta?.licenseUrl ?? meta?.licenseurl ?? meta?.license_url ?? '');
+  const urls = (Array.isArray(raw) ? raw : [raw])
+    .map((u) => String(u || '').toLowerCase());
+  return urls.some((u) => u.includes('creativecommons') || u.includes('publicdomain'));
+}
+
+/**
+ * Adult-content terms for the adult filter. Single alphanumeric tokens
+ * only (hard-coded, never user input), so they are safe to embed in a
+ * Solr clause without escaping. Deliberately NOT included: ambiguous
+ * words like "sex" (sex education / biology) or "nude" in art-history
+ * contexts is kept because subject/title tagging of it is overwhelmingly
+ * adult uploads on archive.org.
+ */
+export const ADULT_TERMS = [
+  'porn', 'pornography', 'pornographic', 'erotica', 'erotic',
+  'hentai', 'xxx', 'nudity', 'nude', 'adult', 'explicit',
+  'fetish', 'bdsm', 'playboy', 'penthouse'
+];
+
+const ADULT_RE = new RegExp(`\\b(${ADULT_TERMS.join('|')})\\b`, 'i');
+
+/** True when title/subjects look adult-tagged (client-side mirror of the Solr exclusion). */
+export function isAdultMetadata(meta) {
+  if (!meta || typeof meta !== 'object') return false;
+  const haystack = [
+    meta.title || '',
+    ...(Array.isArray(meta.subjects) ? meta.subjects : []),
+    ...(Array.isArray(meta.subject) ? meta.subject : [meta.subject || ''])
+  ].join(' ');
+  return ADULT_RE.test(haystack);
+}
+
+/** Solr clause excluding adult-tagged items by subject or title. */
+function adultExclusionClause() {
+  const terms = ADULT_TERMS.map(sanitizeSolrClause).filter(Boolean).join(' OR ');
+  return `NOT (subject:(${terms}) OR title:(${terms}))`;
+}
+
+/** Solr clause restricting to CC / public-domain licensed items. */
+const SAFE_LICENSE_CLAUSE = '(licenseurl:(*creativecommons*) OR licenseurl:(*publicdomain*))';
 
 export function sanitizeSolrClause(input) {
   return String(input || '')
@@ -116,18 +195,34 @@ export async function searchArchive({
   if (language) {
     clauses.push(`language:("${sanitizeSolrClause(language)}")`);
   }
+  const settings = getSafeSettings();
   if (license === 'cc') {
+    // Explicit CC filter is already narrower than Safe Mode — keep as-is.
     clauses.push('licenseurl:(*creativecommons*)');
   } else if (license === 'pd') {
+    // Explicit public-domain filter is already narrower — keep as-is.
     clauses.push('licenseurl:(*publicdomain*)');
+  } else if (settings.safeMode) {
+    // Safe Mode: only items with a CC or public-domain license URL.
+    clauses.push(SAFE_LICENSE_CLAUSE);
+  }
+  if (settings.adultFilter) {
+    clauses.push(adultExclusionClause());
   }
   if (yearFrom || yearTo) {
     const from = yearFrom || '1500';
     const to = yearTo || String(new Date().getFullYear());
     clauses.push(`year:[${from} TO ${to}]`);
   }
-  if (!clauses.length) {
-    clauses.push('mediatype:(texts OR audio OR movies OR image OR software)');
+  // Empty browse (no user clause) keeps the default media types in every
+  // mode; this also guarantees a positive clause, so an adult-filter-only
+  // search is never a pure-negative Lucene query (which Solr rejects).
+  const hasUserClause = Boolean(
+    (query && query.trim()) || (mediatype && mediatype !== 'all') ||
+    language || license || yearFrom || yearTo
+  );
+  if (!hasUserClause) {
+    clauses.unshift('mediatype:(texts OR audio OR movies OR image OR software)');
   }
 
   const finalQ = clauses.join(' AND ');
@@ -140,7 +235,10 @@ export async function searchArchive({
   params.set('output', 'json');
 
   const url = `https://archive.org/advancedsearch.php?${params.toString()}`;
-  const cacheKey = `search_${params.toString()}`;
+  // Mode is part of the cache key: a Full-mode result page must never be
+  // served after Safe Mode / adult filter is switched on (or vice versa),
+  // even when the Solr query text happens to be identical (license=cc).
+  const cacheKey = `search_safe${settings.safeMode ? 1 : 0}_adult${settings.adultFilter ? 1 : 0}_${params.toString()}`;
   const cached = readCache(cacheKey);
   if (cached) return cached;
   if (inflight.has(cacheKey)) return inflight.get(cacheKey);
@@ -148,7 +246,12 @@ export async function searchArchive({
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Archive search failed (${res.status})`);
   const json = await res.json();
-  const docs = (json?.response?.docs || []).map(normalizeDoc);
+  let docs = (json?.response?.docs || []).map(normalizeDoc);
+  // Defence in depth: re-check every returned doc client-side so a
+  // Solr wildcard quirk can never leak an unlicensed / adult-tagged
+  // item into Safe Mode results. (numFound stays the server count.)
+  if (settings.safeMode) docs = docs.filter((d) => isLicensedMetadata(d));
+  if (settings.adultFilter) docs = docs.filter((d) => !isAdultMetadata(d));
   const result = {
     docs,
     numFound: Number(json?.response?.numFound || docs.length),
