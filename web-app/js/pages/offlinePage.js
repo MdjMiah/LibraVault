@@ -5,13 +5,13 @@
  * Every state has a next step — empty, missing and deleted all link
  * back to My Library / Books instead of dead-ending.
  */
-import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261219n';
-import { updatePageSeo } from '../utils/seo.js?v=20261219n';
-import { showToast } from '../components/ui.js?v=20261219n';
-import { libraryStore } from '../store/libraryStore.js?v=20261219n';
+import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261219o';
+import { updatePageSeo } from '../utils/seo.js?v=20261219o';
+import { showToast } from '../components/ui.js?v=20261219o';
+import { libraryStore } from '../store/libraryStore.js?v=20261219o';
 import {
   listOfflineBooks, getOfflineBook, deleteOfflineBook, offlineStorageBytes
-} from '../services/offlineService.js?v=20261219n';
+} from '../services/offlineService.js?v=20261219o';
 
 const fmtDate = (ts) => {
   const d = new Date(Number(ts) || 0);
@@ -22,7 +22,7 @@ const fmtDate = (ts) => {
 
 const offlineCard = (b) => `
   <div class="surface-card" style="margin:0;display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:16px">
-    ${b.thumbnail ? `<img src="${escapeHtml(b.thumbnail)}" alt="" loading="lazy" decoding="async"
+    ${b.thumbnail ? `<img src="${escapeHtml(b.thumbnail)}" alt="" width="52" height="72" loading="lazy" decoding="async"
       onerror="this.style.display='none'" style="width:52px;height:72px;object-fit:cover;border-radius:9px;flex-shrink:0;background:var(--pill-bg)" />` : ''}
     <div style="min-width:0;flex:1 1 220px">
       <div style="font-weight:700;overflow-wrap:anywhere">${escapeHtml(b.title)}</div>

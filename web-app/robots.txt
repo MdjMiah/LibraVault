@@ -1,5 +1,6 @@
 # LibraVault — free open books, audiobooks, cinema, images & software.
 # LLM/agent guide: https://ebookmela.co.in/llms.txt
+Agentmap: https://ebookmela.co.in/.well-known/ard.json
 User-agent: *
 Allow: /
 

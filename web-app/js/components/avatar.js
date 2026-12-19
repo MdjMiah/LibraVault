@@ -1,7 +1,7 @@
 /** Profile photo avatar: image if present, initials fallback. */
-import { escapeHtml, getInitials } from '../utils/format.js?v=20261219n';
-import { authStore } from '../store/authStore.js?v=20261219n';
-import { showToast } from './ui.js?v=20261219n';
+import { escapeHtml, getInitials } from '../utils/format.js?v=20261219o';
+import { authStore } from '../store/authStore.js?v=20261219o';
+import { showToast } from './ui.js?v=20261219o';
 
 export function avatarUrl(user) {
   return user?.avatarUrl || user?.photoURL || '';
@@ -9,7 +9,7 @@ export function avatarUrl(user) {
 export function avatarHtml(user, cls = '') {
   const url = avatarUrl(user);
   const initial = escapeHtml(getInitials(user?.name || user?.email || '?') || '?');
-  if (url) return `<span class="${cls} lv-avatar-img" aria-hidden="true"><img src="${escapeHtml(url)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.textContent='${initial}'"></span>`;
+  if (url) return `<span class="${cls} lv-avatar-img" aria-hidden="true"><img src="${escapeHtml(url)}" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.textContent='${initial}'"></span>`;
   return `<span class="${cls}" aria-hidden="true">${initial}</span>`;
 }
 export function avatarCss() {
@@ -19,7 +19,7 @@ export function avatarCss() {
 }
 export function photoUploadHtml(user, btnClass = 'dash-btn gold') {
   return `<style>${avatarCss()}</style><div class="lv-photo-row">
-    <div class="lv-photo-preview" data-photo-preview>${avatarUrl(user) ? `<img src="${escapeHtml(avatarUrl(user))}" alt="Profile photo">` : escapeHtml(getInitials(user?.name || '?'))}</div>
+    <div class="lv-photo-preview" data-photo-preview>${avatarUrl(user) ? `<img src="${escapeHtml(avatarUrl(user))}" alt="Profile photo" width="84" height="84" loading="lazy" decoding="async">` : escapeHtml(getInitials(user?.name || '?'))}</div>
     <div><label class="${btnClass}" style="cursor:pointer">Upload photo<input type="file" accept="image/*" data-photo-input hidden></label>
     ${avatarUrl(user) ? '<button type="button" class="dash-btn" data-photo-remove>Remove</button>' : ''}
     <p class="sub" style="margin-top:8px">Square photo works best. It is resized automatically.</p></div></div>`;

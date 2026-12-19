@@ -34,10 +34,10 @@
  * Names arrive router-decoded (decodeURIComponent, as /creator/:name)
  * and every link here is built with encodeURIComponent.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219n';
-import { escapeHtml, getInitials, stripHtml, icon, formatCount } from '../utils/format.js?v=20261219n';
-import { updatePageSeo } from '../utils/seo.js?v=20261219n';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219n';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219o';
+import { escapeHtml, getInitials, stripHtml, icon, formatCount } from '../utils/format.js?v=20261219o';
+import { updatePageSeo } from '../utils/seo.js?v=20261219o';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219o';
 
 const TYPE_OPTS = [
   { id: 'texts', label: 'Books', icon: 'books' },
@@ -256,7 +256,7 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
         ${kind === 'uploader' ? `
         <div class="taxonomy-avatar">
           <div class="avatar-circle" aria-hidden="true">${escapeHtml(getInitials(uploaderUsername || name))}</div>
-          ${uploaderAvatarUrl ? `<img id="taxonomy-avatar-img" src="${escapeHtml(uploaderAvatarUrl)}" alt="Profile picture of ${escapeHtml(uploaderUsername)}" decoding="async" />` : ''}
+          ${uploaderAvatarUrl ? `<img id="taxonomy-avatar-img" src="${escapeHtml(uploaderAvatarUrl)}" alt="Profile picture of ${escapeHtml(uploaderUsername)}" width="96" height="96" loading="lazy" decoding="async" />` : ''}
         </div>` : `<div class="avatar-circle xl" aria-hidden="true">${escapeHtml(kind === 'tag' ? '#' : getInitials(name))}</div>`}
         <div style="min-width:0">
           <div class="section-eyebrow">${cfg.eyebrow}</div>

@@ -9,7 +9,7 @@
  * Breakpoints are viewport-based; the panel is ~260px narrower than the
  * viewport above 860px (sidebar) and full-width below it.
  */
-import { esc, icon, money, num, isProUser, activeRazorpayKey } from './shared.js?v=20261219n';
+import { esc, icon, money, num, isProUser, activeRazorpayKey } from './shared.js?v=20261219o';
 
 const STYLE = `<style>
 .adm-ov>*:first-child{margin-top:0}

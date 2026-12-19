@@ -3,15 +3,15 @@
  * Demo catalogue from the data service; checkout via the payment service.
  * In demo mode no real money moves and delivery is simulated.
  */
-import { escapeHtml, icon, getCoverPalette, getInitials } from '../utils/format.js?v=20261219n';
-import { updatePageSeo } from '../utils/seo.js?v=20261219n';
-import { showToast } from '../components/ui.js?v=20261219n';
-import { authStore } from '../store/authStore.js?v=20261219n';
-import { getSettings, listProducts, getProduct, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219n';
-import { pay } from '../services/paymentService.js?v=20261219n';
-import { mountCouponField } from '../components/couponField.js?v=20261219n';
+import { escapeHtml, icon, getCoverPalette, getInitials } from '../utils/format.js?v=20261219o';
+import { updatePageSeo } from '../utils/seo.js?v=20261219o';
+import { showToast } from '../components/ui.js?v=20261219o';
+import { authStore } from '../store/authStore.js?v=20261219o';
+import { getSettings, listProducts, getProduct, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219o';
+import { pay } from '../services/paymentService.js?v=20261219o';
+import { mountCouponField } from '../components/couponField.js?v=20261219o';
 import { COMMERCE_CSS, heartButtonHtml, bindWishlistHearts, mountPriceAlert }
-  from '../components/commerceWidgets.js?v=20261219n';
+  from '../components/commerceWidgets.js?v=20261219o';
 
 const inr = (n) => {
   const v = Number(n) || 0;
@@ -81,7 +81,7 @@ const priceHtml = (p, big = false) => `
 
 const coverHtml = (p, cls = '') => `
   <div class="shop-cover ${cls}" style="background:${escapeHtml(coverBg(p))}">
-    ${p.image ? `<img src="${escapeHtml(p.image)}" alt="" loading="lazy" decoding="async" onerror="this.remove()" />` : ''}
+    ${p.image ? `<img src="${escapeHtml(p.image)}" alt="" width="320" height="200" loading="lazy" decoding="async" onerror="this.remove()" />` : ''}
     <span class="shop-cover-mark" aria-hidden="true">${escapeHtml(p.emoji || getInitials(p.name))}</span>
     ${p.badge ? `<span class="shop-badge">${escapeHtml(p.badge)}</span>` : ''}
     ${discountPct(p) ? `<span class="shop-cover-off">-${discountPct(p)}%</span>` : ''}

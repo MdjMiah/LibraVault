@@ -5,13 +5,13 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219n';
-import { getSettings } from '../services/dataService.js?v=20261219n';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219n';
-import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261219n';
-import { libraryStore } from '../store/libraryStore.js?v=20261219n';
-import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219n';
-import { updatePageSeo } from '../utils/seo.js?v=20261219n';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219o';
+import { getSettings } from '../services/dataService.js?v=20261219o';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219o';
+import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261219o';
+import { libraryStore } from '../store/libraryStore.js?v=20261219o';
+import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219o';
+import { updatePageSeo } from '../utils/seo.js?v=20261219o';
 import {
   getItemRoute,
   renderMediaCard,
@@ -20,15 +20,122 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261219n';
-import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261219n';
-import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261219n';
-import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219n';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219n';
+} from '../components/ui.js?v=20261219o';
+import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261219o';
+import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261219o';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219o';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219o';
 
 /** Safe Mode from settings, guarded — any failure means Full mode. */
 function safeModeOn() {
   try { return getSettings()?.safeMode === true; } catch { return false; }
+}
+
+/**
+ * MAIN COVER lazy load (user order 2026-12-19: images lazy load, the
+ * main item cover also shows after lazy load).
+ *
+ * The hero paints instantly with a gradient + initials placeholder
+ * inside the reserved .detail-cover-box (aspect-ratio, so zero CLS);
+ * the real archive.org cover <img> is rendered WITHOUT src and its
+ * fetch starts right after first paint / first idle moment — NOT on
+ * scroll — then fades in. The blurred hero backdrop shares the cover
+ * URL, so its background-image is deferred to the same moment or it
+ * would fetch the cover eagerly and defeat the lazy intent.
+ *
+ * Honest LCP trade-off: this cover IS the LCP element on item pages
+ * (PageSpeed mobile LCP 4.8s, CLS 0). Deferring its fetch can make
+ * the measured LCP later, not earlier — the placeholder is paintable
+ * content immediately, but Chrome's LCP usually still credits the
+ * large cover image when it lands. Mitigations, in order: the server
+ * no longer preloads the cover for this route (functions/[[path]].js
+ * keeps only the archive.org preconnects, so the connection is warm);
+ * the fetch starts at first paint/idle (double-rAF -> rIC with a
+ * 350ms timeout, IntersectionObserver as an accelerator, plain
+ * timeout fallback), never waiting for scroll; and the deferred img
+ * keeps fetchpriority="high". Net effect to expect: same-or-slightly-
+ * later LCP timestamp, but the user sees a finished-looking hero
+ * (placeholder + title + CTAs) at first paint instead of an empty
+ * cover box, and cover bytes no longer compete with first paint.
+ *
+ * Error: bindImageFallbacks (ui.js) retries once, then swaps in the
+ * procedural cover; until/unless that lands the placeholder stays.
+ * Adult items never reach here unconfirmed (adultGate wraps the
+ * route), and the placeholder itself carries no image, so no adult
+ * cover can show unblurred through this path.
+ * Returns a cancel function for route cleanup.
+ */
+function bindLazyMainCover(root) {
+  const box = root.querySelector('.detail-cover-box.cover-lazy-box');
+  const img = box?.querySelector('img.cover-lazy-img');
+  if (!box || !img) return () => {};
+  const backdrop = root.querySelector('.hero-backdrop.cover-lazy-backdrop');
+  let started = false;
+  let cancelled = false;
+  let idleId = null;
+  let timerId = null;
+  let observer = null;
+
+  const cleanupSchedule = () => {
+    if (idleId !== null && 'cancelIdleCallback' in window) cancelIdleCallback(idleId);
+    if (timerId !== null) clearTimeout(timerId);
+    observer?.disconnect();
+    idleId = timerId = observer = null;
+  };
+
+  img.addEventListener('load', () => {
+    box.classList.remove('is-error');
+    box.classList.add('is-loaded');
+    backdrop?.classList.add('is-loaded');
+  });
+  img.addEventListener('error', () => {
+    // Placeholder stays visible; a successful retry (bindImageFallbacks)
+    // fires 'load' and clears this. Final failure swaps in the
+    // procedural cover over the placeholder.
+    if (!box.classList.contains('is-loaded')) box.classList.add('is-error');
+  });
+
+  const start = () => {
+    if (started || cancelled || !img.isConnected) return;
+    started = true;
+    cleanupSchedule();
+    const src = img.dataset.lazyCoverSrc;
+    if (!src) { box.classList.add('is-error'); return; }
+    if (backdrop?.dataset.lazyBackdropSrc) {
+      backdrop.style.backgroundImage = `url("${backdrop.dataset.lazyBackdropSrc}")`;
+    }
+    // Markup carries loading="lazy"; once we deliberately start the
+    // fetch, flip to eager so the browser cannot re-defer it for
+    // being (momentarily) outside its lazy threshold.
+    img.loading = 'eager';
+    img.src = src;
+    if (img.complete && img.naturalWidth > 0) {
+      box.classList.add('is-loaded');
+      backdrop?.classList.add('is-loaded');
+    }
+  };
+
+  // Accelerator: cover already in/near the viewport (the normal
+  // above-the-fold case) starts as soon as the browser reports it.
+  if ('IntersectionObserver' in window) {
+    observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) start();
+    }, { rootMargin: '200px' });
+    observer.observe(box);
+  }
+  // Guarantee: after first paint (double rAF), at first idle with a
+  // hard 350ms cap — fetch never waits for scroll, even if the page
+  // was restored mid-scroll with the cover off-screen.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (started || cancelled) return;
+    if ('requestIdleCallback' in window) {
+      idleId = requestIdleCallback(start, { timeout: 350 });
+    } else {
+      timerId = setTimeout(start, 120);
+    }
+  }));
+
+  return () => { cancelled = true; cleanupSchedule(); };
 }
 
 /**
@@ -351,14 +458,24 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
 
   root.innerHTML = `
     <section class="detail-hero fade-in-up">
-      <div class="hero-backdrop" style="background-image:url('${escapeHtml(item.thumbnail)}')"></div>
+      <!-- Backdrop + main cover share the archive.org cover URL; both
+           are deferred (no background-image / no img src yet) and
+           started together after first paint by bindLazyMainCover.
+           The gradient + initials placeholder paints instantly in
+           the reserved aspect-ratio box — no CLS, no empty cover. -->
+      <div class="hero-backdrop cover-lazy-backdrop" data-lazy-backdrop-src="${escapeHtml(item.thumbnail)}"></div>
       <div class="hero-scrim"></div>
 
-      <div class="detail-cover-box">
+      <div class="detail-cover-box cover-lazy-box">
+        <div class="cover-placeholder" aria-hidden="true">
+          <span class="cover-placeholder-initials">${escapeHtml(getInitials(item.creator && item.creator !== 'Internet Archive' ? item.creator : item.title))}</span>
+          <span class="cover-placeholder-title">${escapeHtml(item.title)}</span>
+        </div>
         <img
-          src="${escapeHtml(item.thumbnail)}"
+          class="cover-lazy-img"
+          data-lazy-cover-src="${escapeHtml(item.thumbnail)}"
           alt="${escapeHtml(item.title)}"
-          style="width:100%;height:100%;object-fit:cover" loading="eager" decoding="async" fetchpriority="high"
+          loading="lazy" decoding="async" fetchpriority="high"
           data-fallback-id="${escapeHtml(item.identifier)}"
           data-fallback-title="${escapeHtml(item.title)}"
           data-fallback-creator="${escapeHtml(item.creator)}"
@@ -562,6 +679,7 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
 
   `;
 
+  const cancelLazyCover = bindLazyMainCover(root);
   bindImageFallbacks(root);
   // Downloads chip: metadata usually omits the count, so fill it from
   // advancedsearch (identifier lookup). Stays hidden if no data / error.
@@ -707,6 +825,7 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
   }).catch(hideSimilarSection);
 
   return () => {
+    cancelLazyCover();
     cleanupReviews?.();
     cleanupDescTranslate();
     document.removeEventListener('click', onDocClick);

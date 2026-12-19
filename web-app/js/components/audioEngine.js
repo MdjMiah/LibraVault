@@ -4,9 +4,9 @@
  * manages the Floating Mini Audio Player, Web Audio AnalyserNode (with graceful
  * synthetic fallback), Sleep Timer, Resume Position, and Media Session API.
  */
-import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219n';
-import { libraryStore } from '../store/libraryStore.js?v=20261219n';
-import { showToast } from './ui.js?v=20261219n';
+import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219o';
+import { libraryStore } from '../store/libraryStore.js?v=20261219o';
+import { showToast } from './ui.js?v=20261219o';
 
 class GlobalAudioEngine {
   constructor() {
@@ -428,7 +428,7 @@ class GlobalAudioEngine {
       <div class="mini-progress-track"><div class="mini-progress-fill" id="mini-progress-fill"></div></div>
       <div class="mini-audio-content">
         <button type="button" class="mini-audio-open" id="mini-open-btn">
-          <img class="mini-thumb" src="${escapeHtml(snap.item.thumbnail)}" alt="${escapeHtml(snap.item.title)}" decoding="async" />
+          <img class="mini-thumb" src="${escapeHtml(snap.item.thumbnail)}" alt="${escapeHtml(snap.item.title)}" width="44" height="44" loading="lazy" decoding="async" />
           <div class="mini-meta">
             <div class="mini-title text-truncate">${escapeHtml(title)}</div>
             <div class="mini-sub mono-tabular" id="mini-time-label">${formatTimecode(snap.currentTime)} / ${formatTimecode(snap.duration)} • ${escapeHtml(snap.item.title)}</div>

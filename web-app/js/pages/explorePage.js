@@ -3,19 +3,19 @@
  * Hero Spotlight Carousel, Continue Rail (localStorage), 4 Live Curated Shelves,
  * and Subject Collections Grid.
  */
-import { searchArchive, isSafeModeOn, getSafeSettings, getItemMetadata } from '../services/archiveApi.js?v=20261219n';
-import { adultCardState } from '../services/adultContent.js?v=20261219n';
-import { t } from '../i18n.js?v=20261219n';
-import { mountDailyCard } from '../components/dailyCard.js?v=20261219n';
-import { libraryStore } from '../store/libraryStore.js?v=20261219n';
-import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261219n';
-import { updatePageSeo } from '../utils/seo.js?v=20261219n';
+import { searchArchive, isSafeModeOn, getSafeSettings, getItemMetadata } from '../services/archiveApi.js?v=20261219o';
+import { adultCardState } from '../services/adultContent.js?v=20261219o';
+import { t } from '../i18n.js?v=20261219o';
+import { mountDailyCard } from '../components/dailyCard.js?v=20261219o';
+import { libraryStore } from '../store/libraryStore.js?v=20261219o';
+import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261219o';
+import { updatePageSeo } from '../utils/seo.js?v=20261219o';
 import {
   renderMediaCard,
   renderSkeletonCards,
   bindImageFallbacks,
   getItemRoute
-} from '../components/ui.js?v=20261219n';
+} from '../components/ui.js?v=20261219o';
 
 const SUBJECT_COLLECTIONS = [
   { titleKey: 'subjectSciFi', subKey: 'subjectSciFiSub', query: 'subject:"science fiction"', type: 'texts' },
@@ -78,7 +78,7 @@ export async function renderExplorePage({ root, navigate }) {
             return `
               <a href="${getItemRoute(item)}" class="continue-card" data-nav>
                 <span style="position:relative;flex-shrink:0;display:block;width:58px;height:58px;border-radius:10px;overflow:hidden">
-                  <img class="continue-thumb" src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" style="width:100%;height:100%${adult.blur ? ';filter:blur(10px) saturate(0.7);transform:scale(1.25)' : ''}" />
+                  <img class="continue-thumb" src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" width="58" height="58" loading="lazy" decoding="async" style="width:100%;height:100%${adult.blur ? ';filter:blur(10px) saturate(0.7);transform:scale(1.25)' : ''}" />
                   ${adult.badge ? '<span class="adult-badge" style="bottom:4px;left:4px;padding:1px 5px;font-size:0.62rem" aria-label="Adult content, 18 plus">18+</span>' : ''}
                 </span>
                 <div class="continue-info">
@@ -263,7 +263,9 @@ export async function renderExplorePage({ root, navigate }) {
         </div>
         <div class="hero-visual">
           <a href="${getItemRoute(item)}" class="hero-cover-frame" data-nav>
-            <img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" style="width:100%;height:100%;object-fit:cover" loading="eager" decoding="async" fetchpriority="high" />
+            ${activeSlide === 0
+              ? `<img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" width="300" height="400" style="width:100%;height:100%;object-fit:cover" loading="eager" decoding="async" fetchpriority="high" />`
+              : `<img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" width="300" height="400" style="width:100%;height:100%;object-fit:cover" loading="lazy" decoding="async" />`}
           </a>
         </div>
         <div class="hero-dots" aria-label="Spotlight slides">

@@ -7,15 +7,15 @@
  * - Conditional Multi-Episode Playlist (NEVER shown for same-video quality variants!)
  * - 4-Tier Up Next Discovery + 5-Second Auto-Play Next Countdown
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219n';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219o';
 import {
   getVideoQualityLabel,
   getShortQualityTag,
   getCleanFormatLabel,
   isBrowserPlayableVideo
-} from '../utils/fileGrouper.js?v=20261219n';
-import { libraryStore } from '../store/libraryStore.js?v=20261219n';
-import { audioEngine } from '../components/audioEngine.js?v=20261219n';
+} from '../utils/fileGrouper.js?v=20261219o';
+import { libraryStore } from '../store/libraryStore.js?v=20261219o';
+import { audioEngine } from '../components/audioEngine.js?v=20261219o';
 import {
   escapeHtml,
   formatTimecode,
@@ -24,10 +24,10 @@ import {
   limitCreatorName,
   deterministicFollowerCount,
   icon
-} from '../utils/format.js?v=20261219n';
-import { updatePageSeo } from '../utils/seo.js?v=20261219n';
-import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261219n';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219n';
+} from '../utils/format.js?v=20261219o';
+import { updatePageSeo } from '../utils/seo.js?v=20261219o';
+import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261219o';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219o';
 
 const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const ASPECTS = [
@@ -99,7 +99,7 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
       if (!listEl) return;
       listEl.innerHTML = upNextList.map((v) => `
         <a href="/watch/${encodeURIComponent(v.identifier)}" class="upnext-row" data-nav>
-          <img class="upnext-thumb" src="${escapeHtml(v.thumbnail)}" alt="${escapeHtml(v.title)}" loading="lazy" decoding="async" />
+          <img class="upnext-thumb" src="${escapeHtml(v.thumbnail)}" alt="${escapeHtml(v.title)}" width="320" height="180" loading="lazy" decoding="async" />
           <div style="min-width:0">
             <div class="line-clamp-2" style="font-family:var(--font-display);font-weight:700;font-size:0.86rem;line-height:1.3">${escapeHtml(v.title)}</div>
             <div class="text-truncate" style="font-size:0.76rem;color:var(--text-secondary);margin-top:4px">${escapeHtml(v.creator)}</div>

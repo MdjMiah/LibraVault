@@ -4,22 +4,22 @@
  *  /quiz     — daily Bengali+English quiz (timer, score, leaderboard points)
  *  /redeem   — Gift Pro checkout + redeem a gift code (also /gift)
  */
-import { escapeHtml, icon, getCoverPalette, getInitials } from '../utils/format.js?v=20261219n';
-import { updatePageSeo } from '../utils/seo.js?v=20261219n';
-import { showToast } from '../components/ui.js?v=20261219n';
-import { authStore } from '../store/authStore.js?v=20261219n';
-import { listProducts } from '../services/dataService.js?v=20261219n';
-import { recordReaderActivity } from '../services/activityService.js?v=20261219n';
+import { escapeHtml, icon, getCoverPalette, getInitials } from '../utils/format.js?v=20261219o';
+import { updatePageSeo } from '../utils/seo.js?v=20261219o';
+import { showToast } from '../components/ui.js?v=20261219o';
+import { authStore } from '../store/authStore.js?v=20261219o';
+import { listProducts } from '../services/dataService.js?v=20261219o';
+import { recordReaderActivity } from '../services/activityService.js?v=20261219o';
 import {
   COMMERCE_CSS, heartButtonHtml, bindWishlistHearts,
   mountGiftPro, mountRedeemGift, mountNewsletter
-} from '../components/commerceWidgets.js?v=20261219n';
+} from '../components/commerceWidgets.js?v=20261219o';
 import {
   listWishlist, removeFromWishlist, refreshWishlistPrices,
   listPriceAlerts, removePriceAlert, simulatePriceDrop, clearDemoPrice, demoPriceFor,
   dailyQuizQuestions, scoreQuiz, recordQuizResult, bestQuizToday,
   QUIZ_SECONDS_PER_QUESTION
-} from '../services/commerceService.js?v=20261219n';
+} from '../services/commerceService.js?v=20261219o';
 
 const esc = escapeHtml;
 const inr = (n) => '₹' + (Number(n) || 0).toLocaleString('en-IN',
@@ -115,7 +115,7 @@ export function renderWishlistPage({ root }) {
         ${heartButtonHtml(w, user)}
         <a class="lvx-prod-cover" href="/product/${encodeURIComponent(w.id)}" data-nav
            style="background:linear-gradient(150deg,${c1},${c2})" aria-label="${esc(w.name)}">
-          ${w.image ? `<img src="${esc(w.image)}" alt="" loading="lazy" decoding="async" onerror="this.remove()" />` : ''}
+          ${w.image ? `<img src="${esc(w.image)}" alt="" width="320" height="200" loading="lazy" decoding="async" onerror="this.remove()" />` : ''}
           <span class="lvx-prod-mark" aria-hidden="true">${esc(w.emoji || getInitials(w.name))}</span>
         </a>
         <div class="lvx-prod-body">

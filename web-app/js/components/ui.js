@@ -11,12 +11,12 @@ import {
   buildCitations,
   licenseLabel,
   icon
-} from '../utils/format.js?v=20261219n';
-import { APP_VERSION } from '../data/updates.js?v=20261219n';
-import { t } from '../i18n.js?v=20261219n';
-import { authStore } from '../store/authStore.js?v=20261219n';
-import { adultCardState } from '../services/adultContent.js?v=20261219n';
-import { getSettings } from '../services/dataService.js?v=20261219n';
+} from '../utils/format.js?v=20261219o';
+import { APP_VERSION } from '../data/updates.js?v=20261219o';
+import { t } from '../i18n.js?v=20261219o';
+import { authStore } from '../store/authStore.js?v=20261219o';
+import { adultCardState } from '../services/adultContent.js?v=20261219o';
+import { getSettings } from '../services/dataService.js?v=20261219o';
 
 /** Settings for card rendering, guarded — failure means defaults. */
 function cardSettings() {
@@ -113,6 +113,13 @@ export function renderMediaCard(item, { forceDetails = false } = {}) {
   const lic = licenseLabel(item.licenseUrl);
   const href = forceDetails ? `/item/${encodeURIComponent(item.identifier)}` : getItemRoute(item);
   const thumb = item.thumbnail || `https://archive.org/services/img/${encodeURIComponent(item.identifier)}`;
+  // Intrinsic size hint matching .media-thumb-wrap aspect-ratio per
+  // type (video 16/9, audio/image 1/1, book/software 3/4) so the
+  // lazy cover reserves its box before load — zero CLS, incl. the
+  // Similar Works rail on item pages (renders via this card).
+  const [thumbW, thumbH] = meta.cardClass === 'is-video' ? [640, 360]
+    : (meta.cardClass === 'is-audio' || meta.cardClass === 'is-image') ? [400, 400]
+    : [300, 400];
   if (lic) bindLicenseTips();
   const licDesc = lic
     ? (lic.kind === 'pd' ? 'Free to use — public domain.' : 'Shared under a Creative Commons license.')
@@ -125,6 +132,8 @@ export function renderMediaCard(item, { forceDetails = false } = {}) {
           class="media-thumb-img"
           src="${escapeHtml(thumb)}"
           alt="${escapeHtml(item.title)}"
+          width="${thumbW}"
+          height="${thumbH}"
           loading="lazy"
           decoding="async"
           data-fallback-title="${escapeHtml(item.title)}"
@@ -400,7 +409,7 @@ export function renderGlobalFooter() {
 
   // Newsletter signup (dynamic import: commerceWidgets imports showToast
   // from this module, so a static import would be circular).
-  import('./commerceWidgets.js?v=20261219n')
+  import('./commerceWidgets.js?v=20261219o')
     .then(({ mountNewsletter }) => {
       const slot = footer.querySelector('[data-footer-newsletter]');
       if (slot) mountNewsletter(slot, { source: 'footer', variant: 'footer' });

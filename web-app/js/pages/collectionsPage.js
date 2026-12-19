@@ -6,18 +6,18 @@
  * a PUBLIC shelf's share link encodes the whole shelf in `?d=`, so
  * it opens on any device. Private shelves have no share link.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261219n';
-import { updatePageSeo } from '../utils/seo.js?v=20261219n';
-import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219n';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219o';
+import { updatePageSeo } from '../utils/seo.js?v=20261219o';
+import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219o';
 import {
   listCollections, getCollection, createCollection, updateCollection,
   deleteCollection, removeItemFromCollection, decodeCollectionShare,
   collectionShareUrl, importSharedCollection
-} from '../services/collectionService.js?v=20261219n';
-import { isFinished, toggleFinished } from '../services/goalService.js?v=20261219n';
+} from '../services/collectionService.js?v=20261219o';
+import { isFinished, toggleFinished } from '../services/goalService.js?v=20261219o';
 import {
   injectCollectionWidgetCss, enhanceCardCollectionButtons
-} from '../components/collectionWidgets.js?v=20261219n';
+} from '../components/collectionWidgets.js?v=20261219o';
 
 const PAGE_CSS = `
 .lvc-hero{padding:26px 4px 6px}
@@ -81,7 +81,7 @@ async function copyText(text, okMsg) {
 const collageHtml = (col) => {
   const thumbs = col.items.slice(0, 4);
   const cells = thumbs.map((it) =>
-    `<img src="${escapeHtml(it.thumbnail)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" />`);
+    `<img src="${escapeHtml(it.thumbnail)}" alt="" width="80" height="140" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" />`);
   while (cells.length < 4) cells.push('<span class="ph" aria-hidden="true">♪</span>');
   return `<div class="lvc-collage" aria-hidden="true">${cells.join('')}</div>`;
 };

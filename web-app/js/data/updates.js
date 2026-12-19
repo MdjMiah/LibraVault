@@ -11,9 +11,20 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.10.1';
+export const APP_VERSION = '1.10.2';
 
 export const UPDATES = [
+  {
+    version: '1.10.2',
+    date: '2026-12-19',
+    time: 'Late night IST',
+    title: 'Lazy images on every page + AI agent manifest',
+    items: [
+      { tag: 'Improved', text: 'Every image on every page lazy-loads: main cover shows an instant placeholder then fades in, similar items and all grids load as you scroll. No layout shift.' },
+      { tag: 'New', text: 'ARD agent manifest (/.well-known/ard.json) so AI agents can discover the library, sitemap and search.' },
+      { tag: 'Improved', text: 'Developer guidebook: bot crawl-control to-do for later, with PageSpeed scores recorded.' },
+    ],
+  },
   {
     version: '1.10.1',
     date: '2026-12-19',

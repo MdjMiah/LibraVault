@@ -27,9 +27,9 @@
  * unknown keys; other tabs' saves merge over the settings cache).
  * Legacy saved {pages} values are still read as partitions.
  */
-import { esc, icon } from './shared.js?v=20261219n';
-import { showToast } from '../../components/ui.js?v=20261219n';
-import { getSettings } from '../../services/dataService.js?v=20261219n';
+import { esc, icon } from './shared.js?v=20261219o';
+import { showToast } from '../../components/ui.js?v=20261219o';
+import { getSettings } from '../../services/dataService.js?v=20261219o';
 
 const SITE = 'https://ebookmela.co.in';
 const INDEX_URL = `${SITE}/sitemap-index.xml`;
@@ -481,6 +481,23 @@ const HELP = [
         <li>অনুবাদ <b>না এলে</b> original দেখাচ্ছে কিনা দেখো — সেটাই স্বাভাবিক fallback; কিছুক্ষণ পর (১০ মিনিট) আবার চেষ্টা হবে।</li>
         <li>অনুবাদ <b>ভুল/অদ্ভুত</b> হলে Original toggle দেখো — machine translation, সাহিত্যিক মান আশা কোরো না।</li>
         <li>UI ভাষা English থাকলে অনুবাদ হবে না — এটা ইচ্ছে করেই।</li>
+      </ul>` },
+    { icon: 'lock', title: 'Bot crawl control — পরে করবে, এখন নয় (traffic বাড়লে)',
+      kw: 'bot crawl control robots crawl-delay disallow junk bots cloudflare bot fight waf search console crawl rate functions limit 100k pagespeed',
+      body: `<p><b>এখন অবস্থা (2026-12-19):</b> Indexing-ই এখন মূল লক্ষ্য — প্রায় ৪.৮৮ লাখ URL-এর sitemap Google-কে দেওয়া হয়েছে, তাই <b>এখন crawl আটকানো যাবে না</b>। Bot control হলো <b>পরে করার to-do</b>: traffic/crawl অনেক বেড়ে গেলে, junk bot-এ server চাপ পড়লে, বা Cloudflare Functions-এর free limit (দিনে <b>1,00,000 request</b>) ছুঁয়ে গেলে তখন।</p>
+      <p><b>ARD manifest (AI agent discovery):</b> <code>/.well-known/ard.json</code> (+ legacy mirror <code>ai-catalog.json</code>) — Lighthouse Agentic Browsing এটা check করে; SPA HTML fallback গেলে “doctype is not valid JSON” red আসে। Entries-এ sitemap index, llms.txt আর library search আছে (identifier <code>urn:air:ebookmela.co.in:…</code>, representativeQueries সহ)। File বদলালে JSON valid কিনা আর <code>entries</code> array ঠিক আছে কিনা check করবে; <code>index.html</code>-এ <code>rel=ard</code> link আর robots.txt-তে <code>Agentmap:</code> line আছে।</p>
+      <p><b>PageSpeed মাপা score (v1.10.1, 2026-12-19, book page):</b> Desktop Performance <b>91</b>, Mobile <b>78</b>, CLS দুটোতেই <b>0</b>, SEO <b>100</b>, Agentic Browsing <b>3/4</b>। Mobile LCP archive.org cover ছবির গতির উপর নির্ভর করে — ওটা আমাদের হাতে পুরোপুরি নেই।</p>
+      <ol class="dev-steps">
+        <li><b>Monitor আগে:</b> Cloudflare dashboard-এ Pages Functions request সংখ্যা মাঝে মাঝে দেখো — দিনে 1,00,000-এর কাছে গেলেই ব্যবস্থা নেওয়ার সময়।</li>
+        <li><b>robots.txt:</b> junk/অপ্রয়োজনীয় bot-এর জন্য <code>Disallow</code> আর দরকার হলে <code>Crawl-delay</code> যোগ করো — কিন্তু <b>Googlebot/Bingbot কখনো আটকাবে না</b>, indexing বন্ধ হয়ে যাবে।</li>
+        <li><b>Cloudflare Bot Fight Mode / WAF rules:</b> dashboard → Security থেকে চালু করা যায়; চালুর পর নিজে site খুলে + Googlebot view check করে নিশ্চিত হও আসল visitor/search bot আটকাচ্ছে না।</li>
+        <li><b>Search Console crawl rate:</b> Google-এর crawl বেশি চাপ দিলে Search Console settings থেকে crawl rate কমানো যায় — শুধু সত্যিই দরকার হলে, নইলে indexing ধীর হয়ে যাবে।</li>
+      </ol>
+      ${warn('<b>এখন এগুলো চালু কোরো না।</b> Indexing চলার সময় crawl আটকালে ৪.৮৮ লাখ page index হওয়াই ধীর/বন্ধ হয়ে যেতে পারে। আগে index হোক, traffic বাড়ুক, তারপর monitor করে সিদ্ধান্ত।')}`,
+      fix: `<ul>
+        <li>Functions limit ছুঁয়ে গেলে প্রথমে দেখো <b>কোন bot/route</b> বেশি request খাচ্ছে (Cloudflare analytics) — অন্ধভাবে সব bot আটকাবে না।</li>
+        <li>Bot Fight চালুর পর <b>নিজের site নিজেই খুলছে কিনা</b> আর sitemap fetch হচ্ছে কিনা check করো।</li>
+        <li>Index সংখ্যা হঠাৎ কমে গেলে robots.txt / WAF rule-এ <b>Googlebot আটকে গেছে কিনা</b> সবার আগে দেখো।</li>
       </ul>` }
   ] },
   { cat: '🛡️ Safe Mode ও নিরাপত্তা', guides: [

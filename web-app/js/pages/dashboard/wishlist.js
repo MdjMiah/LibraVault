@@ -1,7 +1,7 @@
 /** Dashboard section: Wishlist, quiz & gifts. */
-import { icon, escapeHtml } from '../../utils/format.js?v=20261219n';
+import { icon, escapeHtml } from '../../utils/format.js?v=20261219o';
 import { listWishlist, listPriceAlerts, bestQuizToday }
-  from '../../services/commerceService.js?v=20261219n';
+  from '../../services/commerceService.js?v=20261219o';
 
 /* Scoped polish: 44px targets at every width (the shared .dash-btn only
    gets min-height under 560px), shortcut buttons share the row evenly
@@ -14,6 +14,7 @@ const WISHLIST_CSS = `
 #dash-wishlist .wish-emoji{flex:0 0 52px;width:52px;height:72px;border-radius:9px;
   display:flex;align-items:center;justify-content:center;font-size:1.7rem;
   background:var(--bg-surface-high)}
+#dash-wishlist .wish-thumb{flex:0 0 52px;width:52px;height:72px;border-radius:9px;object-fit:cover;background:var(--bg-surface-high)}
 #dash-wishlist .wish-price{color:var(--brand-gold);font-weight:800}
 #dash-wishlist .wish-mrp{color:var(--text-muted);text-decoration:line-through;font-weight:600}
 #dash-wishlist .wish-off{color:var(--brand-emerald,var(--brand-gold));font-weight:800}
@@ -29,7 +30,7 @@ function wishCard(w) {
   const mrp = Number(w.mrp) || 0;
   const off = mrp > price && price > 0 ? Math.round((1 - price / mrp) * 100) : 0;
   const thumb = w.image
-    ? `<img src="${escapeHtml(w.image)}" alt="" loading="lazy" decoding="async" />`
+    ? `<img class="wish-thumb" src="${escapeHtml(w.image)}" alt="" width="52" height="72" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" />`
     : `<span class="wish-emoji" aria-hidden="true">${escapeHtml(w.emoji || '🎁')}</span>`;
   return `
     <a class="dash-item" href="/product/${encodeURIComponent(w.id)}" data-nav>

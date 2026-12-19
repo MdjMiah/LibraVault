@@ -8,17 +8,17 @@
  * &from=&to=&tag=) so filtered views are shareable, while the canonical
  * always points at the plain /creator/<name> page.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219n';
-import { libraryStore } from '../store/libraryStore.js?v=20261219n';
-import { escapeHtml, getInitials, deterministicFollowerCount, icon } from '../utils/format.js?v=20261219n';
-import { updatePageSeo } from '../utils/seo.js?v=20261219n';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219n';
-import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219n';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219o';
+import { libraryStore } from '../store/libraryStore.js?v=20261219o';
+import { escapeHtml, getInitials, deterministicFollowerCount, icon } from '../utils/format.js?v=20261219o';
+import { updatePageSeo } from '../utils/seo.js?v=20261219o';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219o';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219o';
 import {
   aggregateFacetValues, facetCheckboxListHtml, bindFacetExpand, readFacetSelection,
   facetClause, parseMultiParam, withCustomValue, renderCollectionStats
-} from '../components/facetFilter.js?v=20261219n';
-import { languageName } from './languagePage.js?v=20261219n';
+} from '../components/facetFilter.js?v=20261219o';
+import { languageName } from './languagePage.js?v=20261219o';
 
 const CREATOR_TABS = [
   { id: 'all', label: 'All Works', icon: 'explore' },

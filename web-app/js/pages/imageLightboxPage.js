@@ -3,12 +3,12 @@
  * Wheel/button/double-click zoom, drag pan, multi-image navigation + arrow keys,
  * EXIF/metadata panel, and direct high-resolution download.
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219n';
-import { libraryStore } from '../store/libraryStore.js?v=20261219n';
-import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261219n';
-import { updatePageSeo } from '../utils/seo.js?v=20261219n';
-import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261219n';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219n';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219o';
+import { libraryStore } from '../store/libraryStore.js?v=20261219o';
+import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261219o';
+import { updatePageSeo } from '../utils/seo.js?v=20261219o';
+import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261219o';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219o';
 
 export async function renderImageLightboxPage({ root, params }) {
   const id = params.id;
@@ -68,7 +68,7 @@ export async function renderImageLightboxPage({ root, params }) {
           <div class="lightbox-thumbs" id="lb-thumbs">
             ${gallery.slice(0, 30).map((img, i) => `
               <button type="button" class="lightbox-thumb-btn ${i === 0 ? 'active' : ''}" data-idx="${i}" aria-label="View image ${i + 1}">
-                <img src="${escapeHtml(img.url)}" alt="" loading="lazy" decoding="async" />
+                <img src="${escapeHtml(img.url)}" alt="" width="64" height="64" loading="lazy" decoding="async" />
               </button>
             `).join('')}
           </div>

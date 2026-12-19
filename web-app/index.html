@@ -22,6 +22,7 @@
 
   <!-- PWA Manifest & SVG Favicon -->
   <link rel="manifest" href="/manifest.json" />
+  <link rel="ard" href="/.well-known/ard.json" type="application/json" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -247,15 +248,15 @@
   </style>
 
   <!-- Stylesheets -->
-  <link rel="stylesheet" href="/css/tokens.css?v=20261219n" />
-  <link rel="stylesheet" href="/css/layout.css?v=20261219n" />
-  <link rel="stylesheet" href="/css/components.css?v=20261219n" />
+  <link rel="stylesheet" href="/css/tokens.css?v=20261219o" />
+  <link rel="stylesheet" href="/css/layout.css?v=20261219o" />
+  <link rel="stylesheet" href="/css/components.css?v=20261219o" />
   <!-- players.css = watch/audio/reader/lightbox only; still render-
        blocking (no FOUC/CLS risk) but deprioritised vs shell CSS -->
-  <link rel="stylesheet" href="/css/players.css?v=20261219n" fetchpriority="low" />
+  <link rel="stylesheet" href="/css/players.css?v=20261219o" fetchpriority="low" />
   <!-- Start the app module download in parallel with CSS instead of
        waiting for the body-end <script> to be parsed -->
-  <link rel="modulepreload" href="/js/app.js?v=20261219n" />
+  <link rel="modulepreload" href="/js/app.js?v=20261219o" />
 
   <!-- Dynamic JSON-LD Container -->
   <script type="application/ld+json" id="ld-json-root">
@@ -321,6 +322,6 @@
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
   <!-- App Bootstrap (ES Modules — Zero Build Required) -->
-  <script type="module" src="/js/app.js?v=20261219n"></script>
+  <script type="module" src="/js/app.js?v=20261219o"></script>
 </body>
 </html>

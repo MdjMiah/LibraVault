@@ -158,9 +158,32 @@ async function shellHtml(env, url) {
 }
 
 /**
- * Human item page: static shell + LCP cover preload, zero metadata
- * fetch. The href must match the client's cover URL byte-for-byte or
- * the preload is wasted: web-app/js/services/archiveApi.js
+ * Human item page: static shell + cover resource hints, zero
+ * metadata fetch.
+ *
+ * MAIN COVER lazy load (user order 2026-12-19): on /book/ /audio/
+ * /software/ /item/ the main cover now lazy-loads client-side —
+ * instant gradient/initials placeholder in the reserved box, real
+ * cover fetch started right after first paint/idle
+ * (itemDetailsPage.js / audioPlayerPage.js bindLazyMainCover). A
+ * server <link rel="preload"> for that cover would fetch it at
+ * HTML-parse time and defeat the lazy intent, so for those routes
+ * this response carries ONLY the archive.org preconnects (warm
+ * connection for the deferred fetch + metadata API). If the shell
+ * already has both preconnects there is nothing to inject and the
+ * plain shell is served via next().
+ *
+ * Honest LCP trade-off: the cover is the LCP element on these pages
+ * (PageSpeed mobile LCP 4.8s, CLS 0), so dropping the preload +
+ * deferring the fetch can make measured LCP later, not earlier.
+ * The placeholder is paintable at first paint and the deferred img
+ * keeps fetchpriority="high" and starts at first paint/idle (never
+ * on scroll), which bounds the delay to roughly one frame + idle
+ * instead of a scroll wait. /watch/ keeps its poster preload: the
+ * watch poster is not part of the main-cover lazy change, and
+ * removing its preload would regress watch LCP for no lazy gain.
+ * Its href must match the client's cover URL byte-for-byte or the
+ * preload is wasted: web-app/js/services/archiveApi.js
  * getThumbnailUrl(cleanId) = services/img/<encodeURIComponent(id)>,
  * where cleanId is the router-decoded param, trimmed
  * (getItemMetadata). Mirror that exactly, including the router's
@@ -193,10 +216,18 @@ async function humanItemPreloadResponse({ url, env, next }, rawId) {
     if (!/rel="preconnect" href="https:\/\/archive\.org" crossorigin/i.test(html)) {
       hints.push('<link rel="preconnect" href="https://archive.org" crossorigin />');
     }
-    hints.push(`<link rel="preload" as="image" fetchpriority="high" href="${escAttr(cover)}" />`);
+    // Cover preload ONLY for /watch/ (poster; see doc comment
+    // above). Lazy main-cover routes get preconnects only.
+    const isWatchPoster = /^\/watch\//i.test(url.pathname);
+    if (isWatchPoster) {
+      hints.push(`<link rel="preload" as="image" fetchpriority="high" href="${escAttr(cover)}" />`);
+    }
+    // Nothing to inject (lazy-cover route + shell already carries
+    // both preconnects): plain SPA shell, no cover bytes fetched.
+    if (!hints.length) return next();
     const injection = `\n  ${hints.join('\n  ')}`;
     // As early in <head> as possible (right after viewport, before
-    // fonts/CSS) so the preload scanner starts the cover first.
+    // fonts/CSS) so the preload scanner starts the poster first.
     if (/<meta name="viewport"[^>]*>/i.test(html)) {
       html = html.replace(/<meta name="viewport"[^>]*>/i,
         (m) => m + injection);

@@ -9,14 +9,14 @@
  * - Scrubber, -10s, Prev, Play/Pause, Next, +10s, Speed Selector, Sleep Timer Modal
  * - High-Craft Cleaned Chapters & Tracks Drawer
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219n';
-import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261219n';
-import { audioEngine } from '../components/audioEngine.js?v=20261219n';
-import { libraryStore } from '../store/libraryStore.js?v=20261219n';
-import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219n';
-import { updatePageSeo } from '../utils/seo.js?v=20261219n';
-import { openModal, shareItem, showToast } from '../components/ui.js?v=20261219n';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219n';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219o';
+import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261219o';
+import { audioEngine } from '../components/audioEngine.js?v=20261219o';
+import { libraryStore } from '../store/libraryStore.js?v=20261219o';
+import { escapeHtml, formatTimecode, getInitials, icon } from '../utils/format.js?v=20261219o';
+import { updatePageSeo } from '../utils/seo.js?v=20261219o';
+import { openModal, shareItem, showToast } from '../components/ui.js?v=20261219o';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219o';
 
 const AUDIO_SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const SLEEP_OPTIONS = [
@@ -25,6 +25,103 @@ const SLEEP_OPTIONS = [
   { v: '60', l: '60 Minutes' }, { v: 'track', l: 'End of Chapter' },
   { v: 'off', l: 'Turn Off Timer' }
 ];
+/**
+ * MAIN COVER lazy load (user order 2026-12-19: images lazy load, the
+ * main cover also shows after lazy load) — same pattern as
+ * itemDetailsPage.js bindLazyMainCover, for the vinyl disc.
+ *
+ * The disc is fixed-size, so the gradient + initials placeholder
+ * paints instantly with zero CLS; the real cover <img> renders
+ * WITHOUT src and its fetch starts right after first paint / first
+ * idle (double-rAF -> rIC capped at 350ms, IntersectionObserver as
+ * accelerator, timeout fallback) — never waiting for scroll — then
+ * fades in. The blurred stage backdrop shares the cover URL, so its
+ * background-image is deferred to the same moment or it would fetch
+ * the cover eagerly and defeat the lazy intent.
+ *
+ * Honest LCP trade-off: the cover can be this page's LCP element, so
+ * deferring its fetch can make measured LCP later, not earlier; the
+ * placeholder is paintable content at first paint, the server keeps
+ * only the archive.org preconnects for this route (no cover preload,
+ * functions/[[path]].js), and the deferred img keeps
+ * fetchpriority="high". Error: one retry, then the placeholder
+ * (initials) stays as the disc art — never a broken-image icon.
+ * Adult items never reach here unconfirmed (adultGate wraps the
+ * route) and the placeholder carries no image, so no adult cover
+ * can show unblurred through this path.
+ * Returns a cancel function for route cleanup.
+ */
+function bindLazyMainCover(root, identifier) {
+  const box = root.querySelector('.vinyl-disc.cover-lazy-box');
+  const img = box?.querySelector('img.cover-lazy-img');
+  if (!box || !img) return () => {};
+  const backdrop = root.querySelector('.hero-backdrop.cover-lazy-backdrop');
+  let started = false;
+  let cancelled = false;
+  let idleId = null;
+  let timerId = null;
+  let observer = null;
+
+  const cleanupSchedule = () => {
+    if (idleId !== null && 'cancelIdleCallback' in window) cancelIdleCallback(idleId);
+    if (timerId !== null) clearTimeout(timerId);
+    observer?.disconnect();
+    idleId = timerId = observer = null;
+  };
+
+  img.addEventListener('load', () => {
+    box.classList.remove('is-error');
+    box.classList.add('is-loaded');
+    backdrop?.classList.add('is-loaded');
+  });
+  img.addEventListener('error', () => {
+    // Retry the real cover once (transient network error must not
+    // hide a cover that exists); after that the placeholder stays.
+    if (!img.dataset.retriedCover && identifier) {
+      img.dataset.retriedCover = '1';
+      img.src = `https://archive.org/services/img/${encodeURIComponent(identifier)}?retry=1`;
+    } else if (!box.classList.contains('is-loaded')) {
+      box.classList.add('is-error');
+    }
+  });
+
+  const start = () => {
+    if (started || cancelled || !img.isConnected) return;
+    started = true;
+    cleanupSchedule();
+    const src = img.dataset.lazyCoverSrc;
+    if (!src) { box.classList.add('is-error'); return; }
+    if (backdrop?.dataset.lazyBackdropSrc) {
+      backdrop.style.backgroundImage = `url("${backdrop.dataset.lazyBackdropSrc}")`;
+    }
+    // Markup carries loading="lazy"; once we deliberately start the
+    // fetch, flip to eager so the browser cannot re-defer it.
+    img.loading = 'eager';
+    img.src = src;
+    if (img.complete && img.naturalWidth > 0) {
+      box.classList.add('is-loaded');
+      backdrop?.classList.add('is-loaded');
+    }
+  };
+
+  if ('IntersectionObserver' in window) {
+    observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) start();
+    }, { rootMargin: '200px' });
+    observer.observe(box);
+  }
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (started || cancelled) return;
+    if ('requestIdleCallback' in window) {
+      idleId = requestIdleCallback(start, { timeout: 350 });
+    } else {
+      timerId = setTimeout(start, 120);
+    }
+  }));
+
+  return () => { cancelled = true; cleanupSchedule(); };
+}
+
 const fmtCountdown = (sec) => {
   const t = Math.max(0, Math.round(Number(sec) || 0));
   const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), ss = t % 60;
@@ -109,7 +206,10 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
     <div class="studio-audio-page fade-in-up">
       <!-- Left: Rotating Vinyl & Voice-Reactive Studio Stage -->
       <section class="studio-audio-stage">
-        <div class="hero-backdrop" style="background-image:url('${escapeHtml(item.thumbnail)}')"></div>
+        <!-- Backdrop + vinyl cover share the cover URL; both deferred
+             (no background-image / no img src yet), started together
+             after first paint by bindLazyMainCover. -->
+        <div class="hero-backdrop cover-lazy-backdrop" data-lazy-backdrop-src="${escapeHtml(item.thumbnail)}"></div>
 
         <div class="studio-top-strip">
           <button type="button" class="icon-btn" id="aud-minimize" title="Minimize to Mini Player" aria-label="Minimize player">${icon('back', 20)}</button>
@@ -123,8 +223,12 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
 
         <div class="vinyl-visualizer-stage">
           <canvas id="aud-vis-canvas" class="visualizer-canvas" width="280" height="280"></canvas>
-          <div class="vinyl-disc" id="aud-vinyl-disc">
-            <img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" loading="eager" decoding="async" fetchpriority="high" />
+          <div class="vinyl-disc cover-lazy-box" id="aud-vinyl-disc">
+            <div class="cover-placeholder" aria-hidden="true">
+              <span class="cover-placeholder-initials">${escapeHtml(getInitials(item.creator && item.creator !== 'Internet Archive' ? item.creator : item.title))}</span>
+              <span class="cover-placeholder-title">${escapeHtml(item.title)}</span>
+            </div>
+            <img class="cover-lazy-img" data-lazy-cover-src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" fetchpriority="high" />
           </div>
         </div>
 
@@ -188,6 +292,7 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
     </div>` : ''}
   `;
 
+  const cancelLazyCover = bindLazyMainCover(root, item.identifier);
   const canvas = root.querySelector('#aud-vis-canvas');
   const ctx = canvas.getContext('2d');
   const vinyl = root.querySelector('#aud-vinyl-disc');
@@ -374,6 +479,7 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
   });
 
   return () => {
+    cancelLazyCover();
     cleanupDescTranslate();
     cancelAnimationFrame(rafId);
     unsub();

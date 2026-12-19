@@ -28,13 +28,13 @@
  *   (reviews are not needed for SEO); functions/ bot rendering
  *   never calls Firebase or this code at all.
  */
-import { escapeHtml, getInitials } from '../utils/format.js?v=20261219n';
-import { authStore } from '../store/authStore.js?v=20261219n';
-import { showToast } from './ui.js?v=20261219n';
+import { escapeHtml, getInitials } from '../utils/format.js?v=20261219o';
+import { authStore } from '../store/authStore.js?v=20261219o';
+import { showToast } from './ui.js?v=20261219o';
 import {
   listReviews, addReview, deleteLocalReview,
   REVIEW_MAX_BODY, REVIEW_MAX_TITLE, REVIEW_MAX_NAME
-} from '../services/reviewService.js?v=20261219n';
+} from '../services/reviewService.js?v=20261219o';
 
 export const REVIEW_FIRST_PAGE = 10;
 export const REVIEW_PAGE_SIZE = 10;
@@ -230,7 +230,7 @@ export function reviewCardHtml(r, { highlight = false } = {}) {
   <article class="lv-cr-card${highlight ? ' is-new' : ''}" data-review-id="${escapeHtml(r.id)}">
     <div class="lv-cr-avatar" aria-hidden="true">
       <span class="avatar-circle">${initials}</span>
-      ${r.avatarUrl ? `<img data-lv-avatar src="${escapeHtml(r.avatarUrl)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />` : ''}
+      ${r.avatarUrl ? `<img data-lv-avatar src="${escapeHtml(r.avatarUrl)}" alt="" width="46" height="46" loading="lazy" decoding="async" referrerpolicy="no-referrer" />` : ''}
     </div>
     <div class="lv-cr-main">
       <div class="lv-cr-top">

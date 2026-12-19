@@ -1311,3 +1311,127 @@ html[data-theme="dark"] .copy-dl-btn.copied{color:#3fd9ae}
    down. Reserve the block; reviewSection.js clears this when there
    are no reviews so no permanent blank gap remains. */
 #lv-reviews #lv-rev-summary { min-height: 150px; }
+
+/* ==========================================================================
+   MAIN COVER lazy placeholder (specialist 1/4, user order 2026-12-19:
+   images lazy load, main item cover also shows after lazy load).
+   The reserved box (.detail-cover-box aspect-ratio / .vinyl-disc fixed
+   size) paints an instant gradient + initials placeholder; the real
+   archive.org cover has NO src until itemDetailsPage.js /
+   audioPlayerPage.js start it right after first paint/idle, then it
+   fades in over the placeholder. Placeholder + img are absolutely
+   positioned inside the already-sized box, so load/error/fade can
+   never shift layout (CLS stays 0). Error keeps the placeholder
+   (item page may swap in the procedural cover instead — pinned to
+   the same box below). Adult gate runs before these pages render,
+   so the placeholder never shows an unblurred adult cover: it is
+   gradient + initials only, no image bytes at all.
+   ========================================================================== */
+.cover-lazy-box { position: relative; }
+.cover-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px;
+  box-sizing: border-box;
+  text-align: center;
+  overflow: hidden;
+  /* Blurred-gradient look without any image fetch: soft gold/teal
+     radial glows over the card gradient, like the hero backdrop
+     once the real cover lands. */
+  background:
+    radial-gradient(circle at 28% 22%, var(--brand-gold-soft), transparent 62%),
+    radial-gradient(circle at 78% 84%, rgba(79, 209, 165, 0.16), transparent 58%),
+    linear-gradient(155deg, var(--card-top), var(--card-bottom, var(--card-top)));
+  transition: opacity 0.45s ease;
+}
+.cover-placeholder::after {
+  /* Slow shimmer sweep while the cover is in flight. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, 0.10) 50%, transparent 68%);
+  background-size: 220% 100%;
+  animation: lvCoverShimmer 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes lvCoverShimmer {
+  from { background-position: 130% 0; }
+  to { background-position: -90% 0; }
+}
+.cover-placeholder-initials {
+  font-family: var(--font-editorial, serif);
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--brand-gold);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+.cover-placeholder-title {
+  font-family: var(--font-editorial, serif);
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+/* Vinyl disc is round + smaller: initials only, no title line.
+   Initials sit above centre so the disc's centre label/hole
+   (players.css .vinyl-disc::after, z-index 3) never covers them;
+   grooves (::before, z-index 2) stay over placeholder + cover
+   exactly as they did over the eager img. */
+.vinyl-disc .cover-placeholder { padding: 12px; gap: 0; }
+.vinyl-disc .cover-placeholder-title { display: none; }
+.vinyl-disc .cover-placeholder-initials {
+  font-size: 1.55rem;
+  transform: translateY(-1.35em);
+}
+.cover-lazy-box .cover-lazy-img {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.cover-lazy-box.is-loaded .cover-lazy-img { opacity: 1; }
+.cover-lazy-box.is-loaded .cover-placeholder { opacity: 0; }
+.cover-lazy-box.is-loaded .cover-placeholder::after { animation: none; }
+/* Error: placeholder (initials/title) stays as the cover; the broken
+   img stays invisible. Shimmer stops so it does not look stuck. */
+.cover-lazy-box.is-error .cover-placeholder::after { animation: none; opacity: 0; }
+/* Item-page procedural fallback (bindImageFallbacks replaces the img
+   after a failed retry) fills the same reserved box, above the
+   placeholder, so the swap is shift-free. */
+.cover-lazy-box .procedural-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  box-sizing: border-box;
+}
+/* Hero backdrop uses the same cover URL: it must not fetch eagerly
+   either (that would defeat the lazy cover). JS sets its
+   background-image only when the deferred cover fetch starts and
+   adds .is-loaded with the img, so it fades in blurred as before. */
+.hero-backdrop.cover-lazy-backdrop {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.hero-backdrop.cover-lazy-backdrop.is-loaded { opacity: 0.24; }
+[data-theme="light"] .hero-backdrop.cover-lazy-backdrop.is-loaded { opacity: 0.15; }
+@media (prefers-reduced-motion: reduce) {
+  .cover-placeholder, .cover-lazy-box .cover-lazy-img,
+  .hero-backdrop.cover-lazy-backdrop { transition: none; }
+  .cover-placeholder::after { animation: none; }
+}

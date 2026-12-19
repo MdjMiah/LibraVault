@@ -1,0 +1,40 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:ebookmela.co.in:catalog:sitemap-index",
+      "displayName": "LibraVault Sitemap Index",
+      "type": "application/xml",
+      "url": "https://ebookmela.co.in/sitemap-index.xml",
+      "description": "Index of about 488,075 typed LibraVault URLs: books, Bengali collection, audiobooks, films, images, software, creators, tags, collections, languages, years and publishers, streamed from the Internet Archive.",
+      "representativeQueries": [
+        "Find a free public domain book to read online",
+        "Browse Bengali books and audiobooks",
+        "Find classic films and audiobooks in the open archive"
+      ]
+    },
+    {
+      "identifier": "urn:air:ebookmela.co.in:catalog:llms-txt",
+      "displayName": "LibraVault llms.txt",
+      "type": "application/json",
+      "url": "https://ebookmela.co.in/llms.txt",
+      "description": "Plain-text guide for AI agents describing LibraVault, its key routes (books, watch, audio, image, software, search, language and creator pages) and how to cite item pages.",
+      "representativeQueries": [
+        "How do I search LibraVault for a book?",
+        "What routes does LibraVault have for audiobooks and films?",
+        "How should an AI agent cite a LibraVault item page?"
+      ]
+    },
+    {
+      "identifier": "urn:air:ebookmela.co.in:search:library-search",
+      "displayName": "LibraVault Library Search",
+      "type": "application/json",
+      "url": "https://ebookmela.co.in/search",
+      "description": "Search the free open library of books, audiobooks, films, images and software from the Internet Archive, with filters for media type, language, year and license.",
+      "representativeQueries": [
+        "Search for Alice in Wonderland to read free",
+        "Find Bengali audiobooks to listen to",
+        "Search classic movies and old software"
+      ]
+    }
+  ]
+}

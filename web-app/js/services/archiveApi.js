@@ -3,15 +3,15 @@
  * Includes in-memory + sessionStorage 10-minute TTL caching,
  * Solr clause sanitization, and 4-tier related video discovery.
  */
-import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261219n';
-import { groupArchiveFiles, isBrowserPlayableVideo } from '../utils/fileGrouper.js?v=20261219n';
-import { getSettings } from './dataService.js?v=20261219n';
+import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261219o';
+import { groupArchiveFiles, isBrowserPlayableVideo } from '../utils/fileGrouper.js?v=20261219o';
+import { getSettings } from './dataService.js?v=20261219o';
 import {
   sanitizeItemFilters, applyItemFilters, itemFiltersFingerprint
-} from './itemFilters.js?v=20261219n';
+} from './itemFilters.js?v=20261219o';
 import {
   ADULT_TERMS, isAdultMetadata, resolveAdultMode
-} from './adultContent.js?v=20261219n';
+} from './adultContent.js?v=20261219o';
 
 // Re-exported for existing importers; the definitions live in
 // adultContent.js (detection + mode rules in one place).

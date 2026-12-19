@@ -30,10 +30,10 @@
  * Publisher uses publisher:("<name>") with the creator pattern's
  * sanitizeSolrClause + encodeURIComponent round-trip.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219n';
-import { escapeHtml, getInitials, icon, formatCount } from '../utils/format.js?v=20261219n';
-import { updatePageSeo } from '../utils/seo.js?v=20261219n';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219n';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219o';
+import { escapeHtml, getInitials, icon, formatCount } from '../utils/format.js?v=20261219o';
+import { updatePageSeo } from '../utils/seo.js?v=20261219o';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219o';
 
 const TYPE_TABS = [
   { id: 'all', label: 'All Works', icon: 'explore' },

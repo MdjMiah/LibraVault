@@ -4,16 +4,16 @@
  * - Studio Tools: Daily Reading Goal Ring & Streak, Quick Citation Builder,
  *   API Cache Manager, Zero-Cloud JSON Backup Export/Import, Theme & Auto-Play Settings.
  */
-import { libraryStore } from '../store/libraryStore.js?v=20261219n';
-import { clearApiCache } from '../services/archiveApi.js?v=20261219n';
-import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon, formatBytes, downloadWaitHref, isArchiveDownloadUrl } from '../utils/format.js?v=20261219n';
-import { updatePageSeo } from '../utils/seo.js?v=20261219n';
-import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219n';
-import { notificationCardHtml, bindNotificationCard } from '../components/notificationCard.js?v=20261219n';
-import { getCachedStreak } from '../services/activityService.js?v=20261219n';
-import { listOfflineBooks, deleteOfflineBook, offlineStorageBytes } from '../services/offlineService.js?v=20261219n';
-import { authStore } from '../store/authStore.js?v=20261219n';
-import { listWishlist, demoPriceFor } from '../services/commerceService.js?v=20261219n';
+import { libraryStore } from '../store/libraryStore.js?v=20261219o';
+import { clearApiCache } from '../services/archiveApi.js?v=20261219o';
+import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon, formatBytes, downloadWaitHref, isArchiveDownloadUrl } from '../utils/format.js?v=20261219o';
+import { updatePageSeo } from '../utils/seo.js?v=20261219o';
+import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219o';
+import { notificationCardHtml, bindNotificationCard } from '../components/notificationCard.js?v=20261219o';
+import { getCachedStreak } from '../services/activityService.js?v=20261219o';
+import { listOfflineBooks, deleteOfflineBook, offlineStorageBytes } from '../services/offlineService.js?v=20261219o';
+import { authStore } from '../store/authStore.js?v=20261219o';
+import { listWishlist, demoPriceFor } from '../services/commerceService.js?v=20261219o';
 
 export function renderLibraryPage({ root, query }) {
   let activeTab = query.get('tab') || 'bookmarks';
@@ -61,7 +61,7 @@ export function renderLibraryPage({ root, query }) {
               : p.mode === 'pdf' ? 'Direct PDF' : 'BookReader';
             return `
             <div class="surface-card" style="margin:0;display:flex;gap:12px;align-items:center;padding:14px">
-              <img src="${escapeHtml(p.thumbnail || `https://archive.org/services/img/${encodeURIComponent(p.identifier)}`)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'" style="width:46px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;background:var(--pill-bg)" />
+              <img src="${escapeHtml(p.thumbnail || `https://archive.org/services/img/${encodeURIComponent(p.identifier)}`)}" alt="" width="46" height="64" loading="lazy" decoding="async" onerror="this.style.display='none'" style="width:46px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;background:var(--pill-bg)" />
               <div style="min-width:0;flex:1">
                 <div class="text-truncate" style="font-weight:700">${escapeHtml(p.title || p.identifier)}</div>
                 <div style="font-size:0.8rem;color:var(--text-muted)">${escapeHtml(note)}${p.updatedAt ? ` • ${escapeHtml(fmtDate(p.updatedAt))}` : ''}</div>
@@ -145,7 +145,7 @@ export function renderLibraryPage({ root, query }) {
           <div style="display:flex;flex-direction:column;gap:10px">
             ${offlineBooks.map((b) => `
               <div class="surface-card" style="margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px">
-                ${b.thumbnail ? `<img src="${escapeHtml(b.thumbnail)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'" style="width:46px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;background:var(--pill-bg)" />` : ''}
+                ${b.thumbnail ? `<img src="${escapeHtml(b.thumbnail)}" alt="" width="46" height="64" loading="lazy" decoding="async" onerror="this.style.display='none'" style="width:46px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;background:var(--pill-bg)" />` : ''}
                 <div style="min-width:0;flex:1 1 220px">
                   <div style="font-weight:700;overflow-wrap:anywhere">${escapeHtml(b.title)}</div>
                   <div style="font-size:0.8rem;color:var(--text-muted)">

@@ -26,9 +26,9 @@
  */
 import {
   getItemMetadata, isLicensedMetadata, isSafeModeOn
-} from '../services/archiveApi.js?v=20261219n';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219n';
-import { updatePageSeo } from '../utils/seo.js?v=20261219n';
+} from '../services/archiveApi.js?v=20261219o';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219o';
+import { updatePageSeo } from '../utils/seo.js?v=20261219o';
 
 const KIND_LABEL = {
   watch: 'video',

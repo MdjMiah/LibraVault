@@ -21,13 +21,13 @@
  * getItemMetadata is cached/inflight-deduped, so the page's own
  * metadata call is then a cache hit.
  */
-import { getItemMetadata, getSafeSettings } from '../services/archiveApi.js?v=20261219n';
+import { getItemMetadata, getSafeSettings } from '../services/archiveApi.js?v=20261219o';
 import {
   isAdultMetadata, resolveAdultMode,
   hasAdultConfirmation, confirmAdultSession
-} from '../services/adultContent.js?v=20261219n';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219n';
-import { updatePageSeo } from '../utils/seo.js?v=20261219n';
+} from '../services/adultContent.js?v=20261219o';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219o';
+import { updatePageSeo } from '../utils/seo.js?v=20261219o';
 
 const KIND_LABEL = {
   watch: 'video',
@@ -109,7 +109,7 @@ export function renderAdultGate(root, { item, navigate, onConfirm } = {}) {
   root.innerHTML = gateCard(`
       ${thumb ? `
       <div style="position:relative;width:min(180px,56vw);aspect-ratio:3/4;margin:0 auto 18px;border-radius:16px;overflow:hidden;background:var(--pill-bg)">
-        <img src="${escapeHtml(thumb)}" alt="" aria-hidden="true" decoding="async"
+        <img src="${escapeHtml(thumb)}" alt="" aria-hidden="true" width="180" height="240" loading="lazy" decoding="async"
           style="width:100%;height:100%;object-fit:cover;filter:blur(24px) saturate(0.7);transform:scale(1.25)" />
         <span aria-hidden="true" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
           <span style="background:#B4232E;color:#fff;font-weight:800;font-size:1.05rem;padding:6px 14px;border-radius:999px;letter-spacing:0.04em">18+</span>

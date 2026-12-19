@@ -2183,3 +2183,20 @@ html { scrollbar-gutter: stable; }
   .page-root { min-height: calc(100dvh - 44px); }
   .page-root.full-bleed { min-height: 0; }
 }
+
+/* ==========================================================================
+   LAZY-PLACEHOLDER (specialist 2/4, 2026-12-19): non-hero + Similar
+   Items covers are loading=lazy; reserve their box + placeholder
+   background so nothing shifts while covers stream in. Aspect ratios
+   mirror components.css/players.css (card wrap 3/4, video 16/9,
+   audio/image 1/1; up-next 16/9; continue/avatar 1/1). Adult blur
+   (.is-adult-blur) untouched.
+   ========================================================================== */
+.media-thumb-wrap { background: var(--bg-surface-low); }
+img.media-thumb-img[loading="lazy"],
+img.continue-thumb[loading="lazy"],
+img.upnext-thumb[loading="lazy"],
+#taxonomy-avatar-img[loading="lazy"] { background: var(--bg-surface-low); }
+img.continue-thumb { aspect-ratio: 1 / 1; }
+img.upnext-thumb { aspect-ratio: 16 / 9; }
+#taxonomy-avatar-img { aspect-ratio: 1 / 1; }

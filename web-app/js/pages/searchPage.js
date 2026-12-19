@@ -5,11 +5,11 @@
  * removable active-filter chips, and a right-side filter drawer
  * (license / sort / language / year) so everything is at hand.
  */
-import { searchArchive } from '../services/archiveApi.js?v=20261219n';
-import { libraryStore } from '../store/libraryStore.js?v=20261219n';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219n';
-import { updatePageSeo } from '../utils/seo.js?v=20261219n';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219n';
+import { searchArchive } from '../services/archiveApi.js?v=20261219o';
+import { libraryStore } from '../store/libraryStore.js?v=20261219o';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219o';
+import { updatePageSeo } from '../utils/seo.js?v=20261219o';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219o';
 
 const MEDIA_TABS = [
   { id: 'all', label: 'All', icon: 'explore' },
@@ -81,7 +81,12 @@ export async function renderSearchPage({ root, query, navigate }) {
       .active-filter-chip{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 8px 0 12px;border-radius:999px;border:1px solid var(--brand-gold-border);background:var(--brand-gold-soft);color:var(--text-primary);font-size:.82rem;cursor:pointer}
       .active-filter-chip .af-x{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--pill-bg)}
       .active-filter-chip:hover .af-x{background:var(--pill-bg-hover)}
-      #search-status{overflow-wrap:anywhere}
+      /* Reserve the results-count line from first render (CLS): empty, its
+         margins collapsed through and the grid sat 33.84px too high
+         (19.84px line at inherited 1.55 + 14px margin-bottom), then jumped
+         down when the count landed. min-height:1.55em = exactly one final
+         line at this element's 0.8rem, so skeleton and loaded grid align. */
+      #search-status{overflow-wrap:anywhere;min-height:1.55em}
       /* Filter drawer (right sidebar) */
       .filter-drawer-backdrop{position:fixed;inset:0;background:var(--scrim-dark);backdrop-filter:blur(3px);z-index:1200;opacity:0;pointer-events:none;transition:opacity .25s ease}
       .filter-drawer-backdrop.open{opacity:1;pointer-events:auto}

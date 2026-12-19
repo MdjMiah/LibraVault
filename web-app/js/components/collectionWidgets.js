@@ -11,17 +11,17 @@
  * (local/demo, this browser only). Styles are scoped `.lvcol-*` /
  * `.lvgoal-*` and injected once, so no shared CSS file is touched.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261219n';
-import { openModal, closeModal, showToast, getItemRoute } from './ui.js?v=20261219n';
-import { libraryStore } from '../store/libraryStore.js?v=20261219n';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219o';
+import { openModal, closeModal, showToast, getItemRoute } from './ui.js?v=20261219o';
+import { libraryStore } from '../store/libraryStore.js?v=20261219o';
 import {
   listCollections, createCollection, addItemToCollection,
   removeItemFromCollection, collectionsForItem
-} from '../services/collectionService.js?v=20261219n';
+} from '../services/collectionService.js?v=20261219o';
 import {
   goalProgress, setYearlyGoal, isFinished, toggleFinished,
   markFinished, unmarkFinished, GOAL_PRESETS
-} from '../services/goalService.js?v=20261219n';
+} from '../services/goalService.js?v=20261219o';
 
 export const COLLECTION_WIDGET_CSS = `
 .lvcol-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;
@@ -285,7 +285,7 @@ function goalWidgetInnerHtml() {
   const bookRow = (b, actionHtml, sub) => `
     <div class="lvgoal-book">
       <img src="${escapeHtml(b.thumbnail || `https://archive.org/services/img/${encodeURIComponent(b.identifier)}`)}"
-        alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" />
+        alt="" width="38" height="52" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" />
       <span class="grow">
         <span class="t"><a href="${getItemRoute(b)}" data-nav>${escapeHtml(b.title || b.identifier)}</a></span>
         <span class="m" style="display:block">${escapeHtml(sub)}</span>

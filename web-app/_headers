@@ -54,3 +54,16 @@
 /manifest.json
   ! Cache-Control
   Cache-Control: public, max-age=86400
+
+# ARD manifest (AI agent discovery): JSON + CORS for registries.
+/.well-known/ard.json
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Content-Type: application/json; charset=utf-8
+  Access-Control-Allow-Origin: *
+
+/.well-known/ai-catalog.json
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Content-Type: application/json; charset=utf-8
+  Access-Control-Allow-Origin: *

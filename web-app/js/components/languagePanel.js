@@ -19,8 +19,8 @@
  * /language/:code route queries with. All 23 UI languages have a
  * matching entry in languagePage.js LANGUAGE_NAMES.
  */
-import { LANGS, getLang, setLang, t } from '../i18n.js?v=20261219n';
-import { icon, escapeHtml } from '../utils/format.js?v=20261219n';
+import { LANGS, getLang, setLang, t } from '../i18n.js?v=20261219o';
+import { icon, escapeHtml } from '../utils/format.js?v=20261219o';
 
 /** UI code (i18n.js) → archive.org language code (/language/:code). */
 export const ARCHIVE_CODE = {
