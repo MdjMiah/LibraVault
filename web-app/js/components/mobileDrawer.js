@@ -15,12 +15,13 @@
  * personalNav() / appNav() in js/app.js because those are not
  * exported. Keep the two in sync when routes change.
  */
-import { authStore } from '../store/authStore.js?v=20261219m';
-import { libraryStore } from '../store/libraryStore.js?v=20261219m';
-import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261219m';
-import { APP_VERSION } from '../data/updates.js?v=20261219m';
-import { t, onLangChange, languageSwitcherHtml, bindLanguageSwitcher } from '../i18n.js?v=20261219m';
-import { avatarHtml } from './avatar.js?v=20261219m';
+import { authStore } from '../store/authStore.js?v=20261219n';
+import { libraryStore } from '../store/libraryStore.js?v=20261219n';
+import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261219n';
+import { APP_VERSION } from '../data/updates.js?v=20261219n';
+import { t, onLangChange } from '../i18n.js?v=20261219n';
+import { languageDrawerButtonHtml, languageCategoryItems } from './languagePanel.js?v=20261219n';
+import { avatarHtml } from './avatar.js?v=20261219n';
 
 const ARCHIVE_NAV = [
   { href: '/', labelKey: 'explore', icon: 'explore', match: (p) => p === '/' },
@@ -28,8 +29,7 @@ const ARCHIVE_NAV = [
   { href: '/audio', labelKey: 'audio', icon: 'audio', match: (p) => p === '/audio' || p.startsWith('/audio/') },
   { href: '/video', labelKey: 'video', icon: 'video', match: (p) => p.startsWith('/video') || p.startsWith('/watch/') },
   { href: '/images', labelKey: 'images', icon: 'images', match: (p) => p.startsWith('/images') || p.startsWith('/image/') },
-  { href: '/software', labelKey: 'software', icon: 'software', match: (p) => p.startsWith('/software') },
-  { href: '/bengali', label: 'বাংলা · Bengali', icon: 'books', match: (p) => p.startsWith('/bengali') }
+  { href: '/software', labelKey: 'software', icon: 'software', match: (p) => p.startsWith('/software') }
 ];
 
 const PERSONAL_NAV = [
@@ -90,6 +90,7 @@ function ensureStyles() {
     .lv-drawer-close{margin-left:auto;width:var(--tap);height:var(--tap);border-radius:12px;display:grid;place-items:center;color:var(--text-secondary);background:var(--pill-bg);border:1px solid var(--card-border);flex-shrink:0;transition:background var(--transition-fast),color var(--transition-fast),border-color var(--transition-fast)}
     .lv-drawer-close:hover,.lv-drawer-close:focus-visible{background:var(--brand-gold-soft);border-color:var(--brand-gold-border);color:var(--brand-gold);outline:none}
     .lv-drawer-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 12px 14px;-webkit-overflow-scrolling:touch}
+    .lv-drawer-langstrip{flex-shrink:0;padding:10px 12px 2px}
     .lv-drawer-section{padding-top:10px}
     .lv-drawer-section-label{font-family:var(--font-mono);font-size:.68rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted);padding:0 12px 8px}
     .lv-drawer-nav{display:flex;flex-direction:column;gap:4px}
@@ -128,6 +129,24 @@ function navSection(label, items, activePath, bookmarks) {
     </div>`;
 }
 
+function categoriesSection(activePath) {
+  const links = languageCategoryItems().map((item) => `
+    <a href="${item.href}" class="lv-drawer-link ${item.match(activePath) ? 'active' : ''}" ${item.match(activePath) ? 'aria-current="page"' : ''} title="${item.label}" data-nav>
+      <span class="lv-lang-cat-code" aria-hidden="true">${item.archive.toUpperCase()}</span>
+      <span>${item.label}</span>
+    </a>`).join('');
+  return `
+    <div class="lv-drawer-section">
+      <div class="lv-drawer-section-label">${t('languageCategories')}</div>
+      <nav class="lv-drawer-nav" aria-label="${t('languageCategories')}">${links}
+        <button type="button" class="lv-drawer-link lv-lang-allbtn" data-lang-open aria-haspopup="dialog" aria-expanded="false" title="${t('allLanguages')}">
+          ${icon('globe', 20)}
+          <span>${t('allLanguages')}</span>
+        </button>
+      </nav>
+    </div>`;
+}
+
 function renderContent() {
   const activePath = window.location.pathname || '/';
   const user = authStore.currentUser();
@@ -147,14 +166,13 @@ function renderContent() {
       </button>
     </div>
 
+    <div class="lv-drawer-langstrip">${languageDrawerButtonHtml()}</div>
+
     <div class="lv-drawer-scroll">
       ${navSection(t('openArchives'), ARCHIVE_NAV, activePath, bookmarks)}
+      ${categoriesSection(activePath)}
       ${navSection(t('personalVault'), PERSONAL_NAV, activePath, bookmarks)}
       ${navSection(t('app'), appNav(), activePath, bookmarks)}
-      <div class="lv-drawer-section">
-        <div class="lv-drawer-section-label">${t('language')}</div>
-        <div style="padding:0 12px">${languageSwitcherHtml()}</div>
-      </div>
     </div>
 
     <div class="lv-drawer-user">
@@ -177,7 +195,6 @@ function renderContent() {
              </a>`}
       </div>
     </div>`;
-  bindLanguageSwitcher(panelEl);
 }
 
 function syncTriggers() {

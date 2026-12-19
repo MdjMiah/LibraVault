@@ -15,7 +15,7 @@ const KNOWN = new Set(['', 'about', 'admin', 'audio', 'bengali', 'blog', 'book',
   'updates', 'video', 'watch', 'wishlist', 'dl', 'creator', 'tag',
   'archive-collection', 'uploader', 'language', 'year', 'publisher', 'software',
   'sitemap-index.xml', 'sitemap.xml', 'sitemap-items.xml',
-  'robots.txt', 'manifest.json', 'sw.js', 'favicon.ico']);
+  'robots.txt', 'llms.txt', 'manifest.json', 'sw.js', 'favicon.ico']);
 const ASSET = /\.(js|css|png|jpe?g|gif|svg|webp|ico|json|xml|txt|woff2?|map|mp3|mp4|pdf|epub)$/i;
 // Legacy prefixes that carried an archive identifier as the next segment.
 const ID_PREFIX = /^\/(?:details?|items?|item-details|ebooks?|books|audiobooks?|movies?|videos?|films?|archive|view|post|p|read-online|listen|play)\/([^/?#]+)/i;

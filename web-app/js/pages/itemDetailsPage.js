@@ -5,13 +5,13 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219m';
-import { getSettings } from '../services/dataService.js?v=20261219m';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219m';
-import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261219m';
-import { libraryStore } from '../store/libraryStore.js?v=20261219m';
-import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219m';
-import { updatePageSeo } from '../utils/seo.js?v=20261219m';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219n';
+import { getSettings } from '../services/dataService.js?v=20261219n';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219n';
+import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261219n';
+import { libraryStore } from '../store/libraryStore.js?v=20261219n';
+import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219n';
+import { updatePageSeo } from '../utils/seo.js?v=20261219n';
 import {
   getItemRoute,
   renderMediaCard,
@@ -20,12 +20,11 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261219m';
-import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261219m';
-import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261219m';
-import { commentsSectionHtml, bindCommentsSection } from '../components/commentSection.js?v=20261219m';
-import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219m';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219m';
+} from '../components/ui.js?v=20261219n';
+import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261219n';
+import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261219n';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219n';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219n';
 
 /** Safe Mode from settings, guarded — any failure means Full mode. */
 function safeModeOn() {
@@ -54,14 +53,21 @@ function amazonBuyUrl(item) {
 
 export async function renderItemDetailsPage({ root, params, navigate }) {
   const id = params.id;
+  // Skeleton mirrors the final hero's children/heights (see
+  // .detail-skeleton-info in css/components.css) so the hero does
+  // not grow and shove Similar/About down when metadata lands.
   root.innerHTML = `
-    <div class="detail-hero">
+    <div class="detail-hero" aria-hidden="true">
       <div class="detail-cover-box skeleton"></div>
-      <div class="detail-info">
-        <div class="skeleton" style="width:120px;height:28px;border-radius:999px"></div>
-        <div class="skeleton" style="width:80%;height:40px"></div>
-        <div class="skeleton" style="width:200px;max-width:100%;height:38px;border-radius:999px"></div>
-        <div class="skeleton" style="width:260px;max-width:100%;height:48px;border-radius:999px;margin-top:8px"></div>
+      <div class="detail-info detail-skeleton-info">
+        <div class="skeleton sk-top" style="width:150px;border-radius:999px"></div>
+        <div class="skeleton sk-title" style="width:82%"></div>
+        <div class="skeleton sk-creator" style="width:220px;max-width:100%;border-radius:999px"></div>
+        <div class="skeleton sk-follow" style="width:110px;border-radius:999px"></div>
+        <div class="skeleton sk-chips" style="width:min(420px,100%);border-radius:999px"></div>
+        <div class="skeleton sk-primary" style="width:min(380px,100%);border-radius:999px"></div>
+        <div class="skeleton sk-tiles" style="width:min(520px,100%)"></div>
+        <div class="skeleton sk-collection" style="width:min(440px,100%);border-radius:999px"></div>
       </div>
     </div>
   `;
@@ -352,7 +358,7 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
         <img
           src="${escapeHtml(item.thumbnail)}"
           alt="${escapeHtml(item.title)}"
-          style="width:100%;height:100%;object-fit:cover" decoding="async" fetchpriority="high"
+          style="width:100%;height:100%;object-fit:cover" loading="eager" decoding="async" fetchpriority="high"
           data-fallback-id="${escapeHtml(item.identifier)}"
           data-fallback-title="${escapeHtml(item.title)}"
           data-fallback-creator="${escapeHtml(item.creator)}"
@@ -389,7 +395,7 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
         <div class="pill-strip" style="padding:0">
           ${licenseLabel(item.licenseUrl) ? `<a href="${escapeHtml(item.licenseUrl)}" target="_blank" rel="noopener noreferrer" class="license-badge is-${licenseLabel(item.licenseUrl).kind}" style="margin-top:0;min-height:32px;font-size:0.76rem" title="View license">✓ ${escapeHtml(licenseLabel(item.licenseUrl).text)}</a>` : ''}
           ${item.language ? (() => { const langCode = String(item.language).trim().toLowerCase().split(/[^a-z]+/)[0]; return /^[a-z]{2,3}$/.test(langCode) ? `<a href="/language/${langCode}" class="chip-pill" data-nav style="min-height:32px;font-size:0.76rem;text-decoration:none" title="Browse more works in this language">Lang: ${escapeHtml(item.language)}</a>` : `<span class="chip-pill" style="min-height:32px;font-size:0.76rem">Lang: ${escapeHtml(item.language)}</span>`; })() : ''}
-          <span class="chip-pill mono-tabular" id="detail-downloads-chip" style="min-height:32px;font-size:0.76rem;display:${Number(item.downloads) > 0 ? 'inline-flex' : 'none'};align-items:center;gap:5px" title="${Number(item.downloads) > 0 ? `${Number(item.downloads).toLocaleString()} downloads on archive.org` : ''}">${icon('download', 13)}<span id="detail-downloads-count">${Number(item.downloads) > 0 ? `${formatCount(item.downloads)} downloads` : ''}</span></span>
+          <span class="chip-pill mono-tabular" id="detail-downloads-chip" style="min-height:32px;font-size:0.76rem;display:inline-flex;visibility:${Number(item.downloads) > 0 ? 'visible' : 'hidden'};align-items:center;gap:5px" title="${Number(item.downloads) > 0 ? `${Number(item.downloads).toLocaleString()} downloads on archive.org` : ''}">${icon('download', 13)}<span id="detail-downloads-count">${Number(item.downloads) > 0 ? `${formatCount(item.downloads)} downloads` : '000K downloads'}</span></span>
           ${/^\d{3,4}$/.test(String(item.year || '').trim()) ? `<a href="/year/${String(item.year).trim()}" class="chip-pill mono-tabular" data-nav style="min-height:32px;font-size:0.76rem;text-decoration:none" title="Browse more works from ${escapeHtml(String(item.year).trim())}">Year: ${escapeHtml(String(item.year).trim())}</a>` : ''}
           ${item.publisher && String(item.publisher).trim().length >= 2 && String(item.publisher).trim().length <= 100 ? `<a href="/publisher/${encodeURIComponent(String(item.publisher).trim())}" class="chip-pill" data-nav style="min-height:32px;font-size:0.76rem;text-decoration:none;max-width:min(320px,80vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Browse more from this publisher">Publisher: ${escapeHtml(String(item.publisher).trim())}</a>` : ''}
           ${item.runtime ? `<span class="chip-pill mono-tabular" style="min-height:32px;font-size:0.76rem">${escapeHtml(item.runtime)}</span>` : ''}
@@ -440,7 +446,7 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
           <h2 class="section-title">Similar Works</h2>
         </div>
       </div>
-      <div id="detail-similar-rail" class="shelf-rail">${renderSkeletonCards(6)}</div>
+      <div id="detail-similar-rail" class="shelf-rail">${renderSkeletonCards(6, item.mediatype)}</div>
     </section>
 
     <section class="surface-card">
@@ -554,8 +560,6 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
 
     ${reviewsSectionHtml(item)}
 
-    ${commentsSectionHtml({ type: 'item', targetId: item.identifier })}
-
   `;
 
   bindImageFallbacks(root);
@@ -574,7 +578,7 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
         if (chip && Number(doc?.downloads) > 0) {
           chip.title = `${Number(doc.downloads).toLocaleString()} downloads on archive.org`;
           chip.querySelector('#detail-downloads-count').textContent = `${formatCount(doc.downloads)} downloads`;
-          chip.style.display = 'inline-flex';
+          chip.style.visibility = 'visible';
         }
       } catch { /* chip stays hidden */ }
     })();
@@ -588,7 +592,6 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
   });
   const cleanupReviews = bindReviewsSection(root, item);
   bindItemCollectionActions(root, item);
-  bindCommentsSection(root, { type: 'item', targetId: item.identifier, title: item.title, href: `/item/${encId}` });
   bindFollowButtons(root);
   root.querySelector('#detail-rating-chip')?.addEventListener('click', () => {
     root.querySelector('#lv-reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' });

@@ -112,6 +112,12 @@ export const STRINGS = {
     themeSystem: 'System',
     language: 'Language',
     languageChanged: 'Language changed',
+    languageCategories: 'Categories',
+    allLanguages: 'All languages',
+    browseCollection: 'Browse collection',
+    useInterfaceLanguage: 'Use as interface',
+    interfaceLanguage: 'Interface language',
+    languagePanelHint: 'Open a language collection, or switch the interface language.',
     searchPlaceholder: 'Search books, audio, films…',
     globalSearch: 'Global archive search',
     searchArchive: 'Search the archive',
@@ -261,6 +267,12 @@ export const STRINGS = {
     themeSystem: 'সিস্টেম',
     language: 'ভাষা',
     languageChanged: 'ভাষা বদলানো হয়েছে',
+    languageCategories: 'ভাষা অনুযায়ী',
+    allLanguages: 'সব ভাষা',
+    browseCollection: 'কালেকশন দেখুন',
+    useInterfaceLanguage: 'ইন্টারফেসে নিন',
+    interfaceLanguage: 'ইন্টারফেসের ভাষা',
+    languagePanelHint: 'ভাষার কালেকশন খুলুন, অথবা ইন্টারফেসের ভাষা বদলান।',
     searchPlaceholder: 'বই, অডিও, সিনেমা খুঁজুন…',
     globalSearch: 'পুরো আর্কাইভে খুঁজুন',
     searchArchive: 'আর্কাইভে খুঁজুন',
@@ -410,6 +422,12 @@ export const STRINGS = {
     themeSystem: 'सिस्टम',
     language: 'भाषा',
     languageChanged: 'भाषा बदल दी गई है',
+    languageCategories: 'भाषा के अनुसार',
+    allLanguages: 'सभी भाषाएँ',
+    browseCollection: 'संग्रह देखें',
+    useInterfaceLanguage: 'इंटरफ़ेस में लें',
+    interfaceLanguage: 'इंटरफ़ेस भाषा',
+    languagePanelHint: 'भाषा संग्रह खोलें, या इंटरफ़ेस की भाषा बदलें।',
     searchPlaceholder: 'किताबें, ऑडियो, फ़िल्में खोजें…',
     globalSearch: 'पूरे अभिलेखागार में खोजें',
     searchArchive: 'अभिलेखागार में खोजें',
@@ -570,7 +588,7 @@ export function loadLangStrings(code) {
   if (STRINGS[code]) return Promise.resolve(true);
   if (!isLang(code)) return Promise.resolve(false);
   if (!dictLoads.has(code)) {
-    dictLoads.set(code, import(`./i18n-strings/${code}.js?v=20261219m`)
+    dictLoads.set(code, import(`./i18n-strings/${code}.js?v=20261219n`)
       .then((mod) => {
         if (!mod?.default || typeof mod.default !== 'object') return false;
         STRINGS[code] = mod.default;

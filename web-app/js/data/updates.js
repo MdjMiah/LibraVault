@@ -11,9 +11,24 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.10.0';
+export const APP_VERSION = '1.10.1';
 
 export const UPDATES = [
+  {
+    version: '1.10.1',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'Speed fix, language mega menu + categories section',
+    summary: 'Page no longer jumps while loading (layout shift measured 0), first paint is never blank, cover images preload, and a globe icon opens all 23 languages as browse categories or interface language.',
+    items: [
+      { tag: 'Fixed', text: 'Layout shift removed: pages keep their shape while content loads (measured CLS 0 on book, hub and home, mobile and desktop).' },
+      { tag: 'Fixed', text: 'App opens instantly with logo and skeleton — no blank screen.' },
+      { tag: 'Improved', text: 'Faster loading: cover image preload, long cache for versioned files, llms.txt for AI agents, hardened app manifest.' },
+      { tag: 'New', text: 'Language mega menu: globe icon opens all 23 languages — tap a card to browse that language, or set it as interface language.' },
+      { tag: 'New', text: 'Sidebar Categories section (by language) separate from media types.' },
+      { tag: 'Improved', text: 'Single item page keeps one clean Reviews section; duplicate reader comments removed.' }
+    ]
+  },
   {
     version: '1.10.0',
     date: '2026-12-19',

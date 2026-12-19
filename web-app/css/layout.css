@@ -2151,3 +2151,35 @@ html.dashboard-route .dash-side .adm-role { flex: 0 0 auto; padding: 2px 8px; }
      right-aligned dropdown always opens inside the viewport. */
   html.dashboard-route .dash-profile-wrap { order: 99; margin-left: auto; }
 }
+
+/* ==========================================================================
+   CLS reserves (2026-12-19, PageSpeed desktop CLS 0.546 / mobile 1.119)
+   Root cause measured locally: the shell paints first with an EMPTY
+   page-root, so the injected footer expands upward into the viewport
+   (flex column, margin-top:auto), then the lazy page content arrives
+   and shoves the whole footer offscreen — one shift worth ~0.5 alone.
+   Reserving a full viewport of page height keeps the footer below the
+   fold from first paint on every route; content growth then only
+   pushes it further down, unseen. Trade-off: on short pages (login,
+   404) the footer now sits just below the fold instead of pinned to
+   the viewport bottom. Dashboard routes keep their own min-height:0
+   (html.dashboard-route .page-root outranks this), and full-bleed
+   reader/audio shells size themselves, so they opt out.
+   scrollbar-gutter stops the classic-scrollbar appearance (empty
+   shell -> tall content) from narrowing the column and shifting
+   centred content sideways on desktop.
+   ========================================================================== */
+html { scrollbar-gutter: stable; }
+.page-root { min-height: calc(100dvh - var(--topbar-height)); }
+.page-root.full-bleed { min-height: 0; }
+/* Mobile topbar is compact (~53px, height:auto), not --topbar-height:
+   reserving 100dvh-68 left a 15px footer sliver in the viewport that
+   then shifted offscreen (measured CLS 0.018 on book mobile). */
+@media (max-width: 767px) {
+  .page-root { min-height: calc(100dvh - 52px); }
+  .page-root.full-bleed { min-height: 0; }
+}
+@media (max-height: 500px) and (max-width: 950px) {
+  .page-root { min-height: calc(100dvh - 44px); }
+  .page-root.full-bleed { min-height: 0; }
+}

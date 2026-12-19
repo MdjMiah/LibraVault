@@ -1,6 +1,6 @@
 /** Dashboard section: Authors you follow. */
-import { icon } from '../../utils/format.js?v=20261219m';
-import { followingListHtml, bindFollowingList } from '../../components/followButton.js?v=20261219m';
+import { icon } from '../../utils/format.js?v=20261219n';
+import { followingListHtml, bindFollowingList } from '../../components/followButton.js?v=20261219n';
 
 /* Scoped polish for the shared following list (followButton.js owns the
    markup): 44px tap targets (its inline min-height is 38px, hence

@@ -1,7 +1,7 @@
 /** Profile photo avatar: image if present, initials fallback. */
-import { escapeHtml, getInitials } from '../utils/format.js?v=20261219m';
-import { authStore } from '../store/authStore.js?v=20261219m';
-import { showToast } from './ui.js?v=20261219m';
+import { escapeHtml, getInitials } from '../utils/format.js?v=20261219n';
+import { authStore } from '../store/authStore.js?v=20261219n';
+import { showToast } from './ui.js?v=20261219n';
 
 export function avatarUrl(user) {
   return user?.avatarUrl || user?.photoURL || '';
@@ -9,7 +9,7 @@ export function avatarUrl(user) {
 export function avatarHtml(user, cls = '') {
   const url = avatarUrl(user);
   const initial = escapeHtml(getInitials(user?.name || user?.email || '?') || '?');
-  if (url) return `<span class="${cls} lv-avatar-img" aria-hidden="true"><img src="${escapeHtml(url)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.textContent='${initial}'"></span>`;
+  if (url) return `<span class="${cls} lv-avatar-img" aria-hidden="true"><img src="${escapeHtml(url)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.textContent='${initial}'"></span>`;
   return `<span class="${cls}" aria-hidden="true">${initial}</span>`;
 }
 export function avatarCss() {

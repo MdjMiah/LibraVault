@@ -1,0 +1,85 @@
+# LibraVault
+
+> LibraVault (ebookmela.co.in) is a free open library for discovering,
+> reading, listening to, and watching public-domain and openly licensed
+> books, audiobooks, films, images, and software streamed from the
+> Internet Archive. Every item page is keyed by its Internet Archive
+> identifier and lives at one canonical, typed URL.
+
+Important notes for agents and crawlers:
+
+- Item URLs follow the pattern `https://ebookmela.co.in/<type>/<identifier>`,
+  where `<identifier>` is the Internet Archive identifier and `<type>` is
+  one of `book`, `watch`, `audio`, `image`, or `software` (see "Item routes"
+  below). A wrong-type URL permanently redirects (301) to the item's real
+  canonical typed page, so always cite the typed URL.
+- `https://ebookmela.co.in/item/<identifier>` is the universal
+  details-and-files page for any item type; it is not the canonical URL
+  for indexing or citation.
+- The full catalogue is enumerated in the sitemap index (roughly 488,000
+  URLs). Prefer the sitemap over crawling facet or search pages.
+- Safe Mode: when Safe Mode is on, the catalogue is restricted to
+  Creative Commons and public-domain works only, and items outside that
+  licence set are not listed. When it is off (Full Mode), the wider
+  Internet Archive catalogue is browsable. Licence information on each
+  item page is authoritative — do not assume every item is public domain.
+- Please respect `robots.txt`: account, admin, download, and
+  search-query routes are disallowed for crawlers.
+
+## Browse
+
+- [Home](https://ebookmela.co.in/): LibraVault front page with featured and trending open-archive collections.
+- [Books](https://ebookmela.co.in/books): public-domain and openly licensed books to read online.
+- [Audiobooks & Audio](https://ebookmela.co.in/audio): classic audiobooks, music, and spoken-word recordings.
+- [Cinema & Video](https://ebookmela.co.in/video): classic films and open video collections.
+- [Images](https://ebookmela.co.in/images): historical photographs, artwork, and visual archives.
+- [Software](https://ebookmela.co.in/software): open and vintage software from the Internet Archive.
+- [Bengali Collection](https://ebookmela.co.in/bengali): curated Bengali-language books and media.
+- [Search](https://ebookmela.co.in/search): search the open-archive catalogue by title, creator, or keyword.
+
+## Item routes
+
+- Book: `https://ebookmela.co.in/book/<identifier>` — read a book online.
+- Film/video: `https://ebookmela.co.in/watch/<identifier>` — watch a film or video.
+- Audio: `https://ebookmela.co.in/audio/<identifier>` — listen to an audiobook or recording.
+- Image: `https://ebookmela.co.in/image/<identifier>` — view an image or visual item.
+- Software: `https://ebookmela.co.in/software/<identifier>` — view a software item.
+- Universal details: `https://ebookmela.co.in/item/<identifier>` — metadata and file list for any type (non-canonical).
+
+## Facet routes
+
+- Creator: `https://ebookmela.co.in/creator/<name>` — all works by an author or creator.
+- Tag: `https://ebookmela.co.in/tag/<name>` — works sharing a subject tag.
+- Collection: `https://ebookmela.co.in/archive-collection/<identifier>` — an Internet Archive collection.
+- Uploader: `https://ebookmela.co.in/uploader/<name>` — items contributed by an uploader.
+- Language: `https://ebookmela.co.in/language/<code>` — works in a language (ISO code, e.g. `ben` for Bengali).
+- Year: `https://ebookmela.co.in/year/<yyyy>` — works published in a given year.
+- Publisher: `https://ebookmela.co.in/publisher/<name>` — works from a publisher.
+
+## Machine-readable indexes
+
+- [Sitemap index](https://ebookmela.co.in/sitemap-index.xml): master sitemap covering the full catalogue (item, creator, tag, and facet URLs).
+- [Core sitemap](https://ebookmela.co.in/sitemap.xml): hub and static pages.
+- [Item sitemap](https://ebookmela.co.in/sitemap-items.xml): item-page sitemap entry point.
+- [robots.txt](https://ebookmela.co.in/robots.txt): crawler rules for this site.
+- [Web app manifest](https://ebookmela.co.in/manifest.json): PWA manifest (name, icons, shortcuts).
+
+## About
+
+- [About LibraVault](https://ebookmela.co.in/about): what LibraVault is and how it works.
+- [Features](https://ebookmela.co.in/features): platform features overview.
+- [FAQ](https://ebookmela.co.in/faq): frequently asked questions.
+- [Blog](https://ebookmela.co.in/blog): news, reading guides, and collection highlights.
+- [Contact](https://ebookmela.co.in/contact): contact the LibraVault team.
+- [DMCA](https://ebookmela.co.in/dmca): copyright and takedown policy.
+- [Privacy Policy](https://ebookmela.co.in/privacy): privacy policy.
+- [Terms](https://ebookmela.co.in/terms): terms of use.
+
+## Optional
+
+- [Library](https://ebookmela.co.in/library): personal library and collections hub.
+- [Tools](https://ebookmela.co.in/tools): reader and archive utilities.
+- [Leaderboard](https://ebookmela.co.in/leaderboard): community reading leaderboard.
+- [Quiz](https://ebookmela.co.in/quiz): book and knowledge quizzes.
+- [Updates](https://ebookmela.co.in/updates): release notes and what's new.
+- [Donate](https://ebookmela.co.in/donate): support keeping the open library free.

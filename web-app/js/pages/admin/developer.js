@@ -27,9 +27,9 @@
  * unknown keys; other tabs' saves merge over the settings cache).
  * Legacy saved {pages} values are still read as partitions.
  */
-import { esc, icon } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219m';
-import { getSettings } from '../../services/dataService.js?v=20261219m';
+import { esc, icon } from './shared.js?v=20261219n';
+import { showToast } from '../../components/ui.js?v=20261219n';
+import { getSettings } from '../../services/dataService.js?v=20261219n';
 
 const SITE = 'https://ebookmela.co.in';
 const INDEX_URL = `${SITE}/sitemap-index.xml`;
@@ -631,6 +631,25 @@ const HELP = [
         <li>Deploy fail হলে log-এর <b>প্রথম error line</b>-টাই আসল কারণ — সাধারণত output directory বা root ভুল।</li>
         <li>Deploy success কিন্তু পুরোনো page দেখালে <b>version stamp</b> বদলেছে কিনা আর browser cache hard-refresh করে দেখো।</li>
         <li>মাসে 500 build শেষ হয়ে গেলে নতুন deploy আটকে যাবে — অকারণে বারবার push কোরো না।</li>
+      </ul>` },
+    { icon: 'tools', title: 'Minify (CSS/JS ছোট করা) — Auto Minify নেই, নিরাপদ উপায়',
+      kw: 'minify css js pagespeed cloudflare auto minify deprecated esbuild dist brotli unused css performance speed',
+      body: `<p><b>সৎ অবস্থা:</b> Cloudflare-এর <b>Auto Minify আর নেই</b> — 2024-08-05-এ Cloudflare সেটা deprecated/remove করে দিয়েছে (dashboard toggle আর API দুটোই গেছে)। পুরোনো tutorial দেখে toggle খুঁজো না; Cloudflare নিজেই বলে minify করতে হলে <b>build-এর সময়</b> করো। Brotli compression আলাদা জিনিস — সেটা Cloudflare এমনিতেই দেয়, minify তার উপরেও কিছুটা বাঁচায়।</p>
+      <p><b>আমাদের নিয়ম: source কখনো minify করা যাবে না।</b> <code>web-app/</code>-এর পড়া-যায় এমন code-ই আসল source — agent-রা ওখানেই edit করে। ওটা minify করে ফেললে পরের প্রতিটা edit অপঠনীয় হয়ে যাবে। তার বদলে <code>tools/minify.mjs</code> script <code>web-app/</code>-এর <b>minified copy</b> বানায় <code>dist/</code>-এ — একই file path, একই <code>?v=</code> stamp, একই import। Source-এ হাত পড়ে না।</p>
+      <ol class="dev-steps">
+        <li>শুধু হিসাব দেখতে: <code>node tools/minify.mjs --check</code> (কিছু লেখে না)।</li>
+        <li><code>dist/</code> বানাতে: <code>node tools/minify.mjs</code>। esbuild পেলে সেটা ব্যবহার করে (JS-এ identifier বদলায় না, শুধু whitespace/syntax), না পেলে নিজের zero-dependency fallback — network/install লাগে না।</li>
+        <li>প্রতিটা file-এ guard check হয়: <code>node --check</code>, stamp/import অপরিবর্তিত, CSS brace ঠিক। একটা fail করলে script <b>exit 1</b> দেয় আর ওই file-এর original copy রাখে — ভাঙা file চুপচাপ যাবে না।</li>
+        <li><b>Live করার দুই উপায়:</b> (ক) <code>dist/</code>-এর file গুলো একই <code>web-app/...</code> path-এ push করা — Pages setting বদলাতে হয় না, কিন্তু GitHub-এর copy তখন minified হয়ে যায়; (খ) স্থায়ী উপায় — Pages-এ build command <code>node tools/minify.mjs</code> আর output directory <code>dist</code> বসানো, যাতে repo-তে readable source-ই থাকে। (খ) করতে হলে dashboard setting বদলে <b>আগে একটা test deploy</b> দিয়ে যাচাই করতে হবে।</li>
+      </ol>
+      ${copyRow('node tools/minify.mjs --check', 'Minify হিসাব (কিছু লেখে না)')}
+      <p><b>মাপা সাশ্রয় (2026-12-19):</b> CSS 164→113 KiB, সব JS 1959→1570 KiB; প্রথম load-এর CSS+JS raw 667→466 KiB, Brotli-র পরেও প্রায় <b>58 KiB</b> কম। PageSpeed-এর “unused CSS” আলাদা সমস্যা — minify সেটা সারায় না, আর না বুঝে CSS মুছলে অন্য page ভাঙতে পারে।</p>
+      ${warn('<b>প্রতিটা push-এ minify বাধ্যতামূলক কোরো না</b> যতক্ষণ না উপরের (খ) build-step উপায়টা test করে চালু হচ্ছে — নইলে readable source আর live copy-র মধ্যে drift হবে। আর esbuild হাতে চালালে <code>--charset=utf8</code> অবশ্যই দেবে, নইলে বাংলা/Hindi লেখা <code>\\uXXXX</code> হয়ে file উল্টো বড় হয়ে যায়।')}`,
+      fix: `<ul>
+        <li>Script “guard failed” বললে ওই file-টা <b>original-ই যাবে</b> — error line-টা পড়ো, জোর করে minified বসিয়ো না।</li>
+        <li><code>dist/</code> পুরোনো মনে হলে আবার <code>node tools/minify.mjs</code> চালাও — <code>dist/</code> হাতে edit করা যাবে না, ওটা সবসময় <code>web-app/</code> থেকে তৈরি।</li>
+        <li>Minify-র পর site ভাঙলে আগের (unminified) push-এ ফিরে যাও — stamp বদলালেই visitor নতুন file পাবে।</li>
+        <li>Cloudflare dashboard-এ Auto Minify toggle না পেলে সেটাই স্বাভাবিক — ওটা 2024-এই উঠে গেছে, account-এর দোষ নয়।</li>
       </ul>` },
     { icon: 'explore', title: 'Domain connect (ebookmela.co.in + www, CNAME, SSL)',
       kw: 'domain connect dns cname proxied ssl https www ebookmela dkim txt verification',

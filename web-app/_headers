@@ -1,10 +1,56 @@
-/sw.js
+# LibraVault — Cloudflare Pages response headers (static assets only;
+# Pages Functions responses set their own headers and ignore this file).
+#
+# Cache strategy: every JS/CSS URL carries the release stamp
+# (?v=YYYYMMDDx, bumped on each release), so those assets are safe
+# to cache immutably for a year — a new release is a new URL. HTML
+# must revalidate every load so a new stamp is picked up at once.
+# The broad /* rule sets the HTML-safe default (covers /, /index.html
+# and every SPA route the _redirects fallback serves); narrower
+# rules below detach that Cache-Control and set their own. Order
+# matters: Cloudflare applies matching rules in file order and joins
+# duplicate headers with a comma, so overrides come after /* and
+# detach first.
+#
+# Security headers are deliberately minimal and zero-risk: nosniff
+# + Referrer-Policy cannot break archive.org embeds/images/playback.
+# No CSP / COOP / X-Frame-Options here — those could.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
   Cache-Control: no-cache
+
+# Version-stamped code: immutable for 1 year.
 /js/*
-  Cache-Control: no-cache
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
 /css/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+# Icons are referenced unversioned (manifest / apple-touch-icon),
+# so long but not immutable: 30 days, then revalidate.
+/icons/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000
+
+# Service worker script must always revalidate so updates ship.
+/sw.js
+  ! Cache-Control
   Cache-Control: no-cache
-/index.html
-  Cache-Control: no-cache
-/
-  Cache-Control: no-cache
+
+# Crawler files: short cache (1 hour). Function-generated sitemaps
+# (/sitemap-index.xml, /sitemap-items.xml) set their own headers.
+/robots.txt
+  ! Cache-Control
+  Cache-Control: public, max-age=3600
+
+/sitemap.xml
+  ! Cache-Control
+  Cache-Control: public, max-age=3600
+
+/manifest.json
+  ! Cache-Control
+  Cache-Control: public, max-age=86400

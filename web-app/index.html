@@ -30,6 +30,9 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FFDF9B'/%3E%3Cstop offset='50%25' stop-color='%23F5B749'/%3E%3Cstop offset='100%25' stop-color='%23C78316'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230A0D14'/%3E%3Crect x='3' y='3' width='58' height='58' rx='13' fill='none' stroke='url(%23g)' stroke-width='2.5'/%3E%3Cpath d='M20 18h10v22h14v7H20V18z' fill='url(%23g)'/%3E%3Ccircle cx='43' cy='23' r='4.5' fill='%2372B8FF'/%3E%3C/svg%3E" />
 
   <!-- Google Fonts: Cinzel, Fraunces, Outfit, Plus Jakarta Sans, JetBrains Mono -->
+  <!-- archive.org: plain preconnect for no-cors cover <img> loads,
+       crossorigin one for CORS API fetches (separate connections) -->
+  <link rel="preconnect" href="https://archive.org" />
   <link rel="preconnect" href="https://archive.org" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -59,11 +62,200 @@
     })();
   </script>
 
+
+  <!-- Shell settings pre-paint (before stylesheet links, so it is not
+       blocked by them): collapsed rail / classic header paint correctly
+       on the very first frame; app.js re-applies the same state on mount. -->
+  <script>
+    (function () {
+      try {
+        var set = (JSON.parse(localStorage.getItem('libravault_web_store_v1') || '{}') || {}).settings || {};
+        if (set.sidebarCollapsed) document.documentElement.classList.add('lv-collapsed');
+        if (/^(hide-on-scroll|compact|classic)$/.test(set.headerStyle || '')) {
+          document.documentElement.setAttribute('data-header-style', set.headerStyle);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <!-- Instant app shell: critical CSS + skeleton (below) paint the real
+       layout before external CSS/JS arrive, so first paint is never blank.
+       Placed BEFORE the stylesheet links: external CSS wins ties, so the
+       real shell takes over with identical geometry (no CLS). Skeleton
+       lives inside #sidebar/#topbar/#page-root/#site-footer/#mobile-nav
+       and is overwritten by app.js innerHTML renders on mount. -->
+  <style id="lv-boot-css">
+    :root,[data-theme="dark"]{color-scheme:dark;--bg-canvas:#0A0D14;--bg-surface:#111622;--bg-surface-low:#121826;--card-top:#1A2234;--card-bottom:#111724;--card-border:rgba(45,57,82,.68);--text-primary:#F3EFE6;--text-muted:#7F879A;--brand-gold:#F5B749;--brand-gold-highlight:#FFDF9B;--brand-gold-deep:#C78316;--brand-gold-soft:rgba(245,183,73,.14);--brand-gold-border:rgba(245,183,73,.36);--divider-subtle:rgba(255,255,255,.08);--shimmer-base:#151C2C;--shimmer-highlight:#222D45;--bg-glass:rgba(15,20,32,.78);--bg-glass-strong:rgba(12,16,26,.92);--input-bg:rgba(18,24,38,.92);--pill-bg:rgba(255,255,255,.06)}
+    [data-theme="light"]{color-scheme:light;--bg-canvas:#F5EFE3;--bg-surface:#FFFDF9;--bg-surface-low:#EFE7D8;--card-top:#FFFFFF;--card-bottom:#FAF5EA;--card-border:rgba(212,191,154,.88);--text-primary:#1A1510;--text-muted:#6E6152;--brand-gold:#A85A06;--brand-gold-highlight:#F0A22E;--brand-gold-deep:#8C4900;--brand-gold-soft:rgba(194,108,8,.12);--brand-gold-border:rgba(194,108,8,.34);--divider-subtle:rgba(26,21,16,.09);--shimmer-base:#EAE1D0;--shimmer-highlight:#F7F2E7;--bg-glass:rgba(245,239,227,.86);--bg-glass-strong:rgba(255,253,249,.96);--input-bg:rgba(255,253,249,.96);--pill-bg:rgba(26,21,16,.055)}
+    :root{--sidebar-width:244px;--sidebar-collapsed:78px;--topbar-height:68px;--mobile-nav-height:68px;--content-max:1380px;--gutter:clamp(14px,4vw,24px);--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
+    *,*::before,*::after{box-sizing:border-box}
+    body{margin:0;background:var(--bg-canvas);color:var(--text-primary);font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;line-height:1.55;overflow-x:clip;min-height:100dvh;-webkit-font-smoothing:antialiased}
+    [hidden],.hidden{display:none!important}
+    .skip-link{position:fixed;left:12px;top:-60px;z-index:120;background:var(--brand-gold);color:#0B0E16;font-weight:700;padding:12px 18px;border-radius:999px}
+    .skip-link:focus{top:12px}
+    /* Shell geometry — mirrors css/layout.css exactly */
+    .app-shell{min-height:100dvh;display:flex;background:var(--bg-canvas)}
+    .sidebar{position:fixed;top:0;left:0;bottom:0;width:var(--sidebar-width);background:var(--bg-surface);border-right:1px solid var(--divider-subtle);display:flex;flex-direction:column;z-index:40;overflow-y:auto;overflow-x:hidden}
+    :is(.app-shell.sidebar-collapsed,html.lv-collapsed .app-shell) .sidebar{width:var(--sidebar-collapsed)}
+    .main-column{flex:1;min-width:0;margin-left:var(--sidebar-width);display:flex;flex-direction:column;min-height:100dvh}
+    :is(.app-shell.sidebar-collapsed,html.lv-collapsed .app-shell) .main-column{margin-left:var(--sidebar-collapsed)}
+    .topbar{position:sticky;top:0;z-index:30;height:var(--topbar-height);padding:0 var(--gutter);display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--bg-glass);border-bottom:1px solid var(--divider-subtle)}
+    .page-root{flex:1;width:100%;max-width:var(--content-max);margin:0 auto;padding:clamp(16px,3vw,24px) var(--gutter) 48px;min-height:calc(100dvh - var(--topbar-height))}
+    html{scrollbar-gutter:stable}
+    .site-footer{margin-top:auto;background:linear-gradient(180deg,var(--bg-surface),var(--bg-surface-low));padding:36px 28px 24px;position:relative}
+    .mobile-nav{display:none;position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:calc(8px + var(--safe-bottom));height:calc(var(--mobile-nav-height) + 2px);border-radius:22px;background:var(--bg-glass-strong);border:1px solid var(--card-border);box-shadow:0 14px 36px rgba(0,0,0,.48);z-index:45;padding:4px;align-items:center;justify-content:space-around}
+    html.dashboard-route #sidebar,html.dashboard-route #topbar,html.dashboard-route #mobile-nav,html.dashboard-route #announcement-bar{display:none!important}
+    html.dashboard-route .app-shell{display:block}
+    html.dashboard-route .main-column,html.dashboard-route .page-root{width:100%;max-width:none;margin:0;padding:0;min-height:0}
+    /* Skeleton primitives */
+    .lv-boot{pointer-events:none}
+    .lv-boot-bar{background:linear-gradient(90deg,var(--shimmer-base) 25%,var(--shimmer-highlight) 50%,var(--shimmer-base) 75%);background-size:220% 100%;animation:lvBootShimmer 1.6s linear infinite;border-radius:8px}
+    @keyframes lvBootShimmer{0%{background-position:-220% 0}100%{background-position:220% 0}}
+    @media (prefers-reduced-motion:reduce){.lv-boot-bar{animation:none}}
+    .lv-boot-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+    .lv-boot-mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold),var(--brand-gold-deep));color:#0B0E16;font-family:Cinzel,Georgia,serif;font-weight:800;font-size:17px;display:grid;place-items:center;flex-shrink:0;box-shadow:0 4px 16px rgba(245,183,73,.3)}
+    .lv-boot-wordmark{font-family:Cinzel,Georgia,serif;font-weight:800;font-size:.95rem;letter-spacing:.09em;white-space:nowrap;background:linear-gradient(90deg,var(--brand-gold-highlight),var(--brand-gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+    [data-theme="light"] .lv-boot-wordmark{background:linear-gradient(90deg,var(--brand-gold-deep),var(--brand-gold));-webkit-background-clip:text;background-clip:text}
+    /* Sidebar skeleton */
+    .lv-boot-side{display:flex;flex-direction:column;flex:1}
+    .lv-boot-brand{height:var(--topbar-height);padding:0 8px 0 14px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--divider-subtle);flex-shrink:0;background:var(--bg-surface)}
+    .lv-boot-brand-text{display:flex;flex-direction:column;gap:3px;min-width:0;line-height:1.15}
+    .lv-boot-collapse{width:44px;height:44px;margin-left:auto;border-radius:11px;background:var(--pill-bg);border:1px solid var(--card-border);flex-shrink:0}
+    .lv-boot-section{padding:14px 12px 6px}
+    .lv-boot-label{height:11px;margin:6px 12px 8px;border-radius:5px}
+    .lv-boot-nav{display:flex;flex-direction:column;gap:4px}
+    .lv-boot-row{min-height:44px;padding:0 12px;border-radius:12px;display:flex;align-items:center;gap:13px;border:1px solid transparent}
+    .lv-boot-row.app{min-height:40px}
+    .lv-boot-row.active{background:var(--brand-gold-soft);border-color:var(--brand-gold-border)}
+    .lv-boot-icon{width:20px;height:20px;border-radius:6px;flex-shrink:0}
+    .lv-boot-row.active .lv-boot-icon{background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold-deep))}
+    .lv-boot-rowlabel{height:13px;border-radius:6px}
+    .lv-boot-userwrap{position:sticky;bottom:0;margin-top:auto;padding:10px 8px;background:var(--bg-surface);flex-shrink:0}
+    .lv-boot-user{display:flex;align-items:center;gap:8px;padding:8px;border-radius:16px;background:linear-gradient(160deg,var(--card-top),var(--card-bottom));border:1px solid var(--card-border)}
+    .lv-boot-avatar{width:36px;height:36px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold),var(--brand-gold-deep))}
+    .lv-boot-usermeta{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+    .lv-boot-useraction{width:62px;height:38px;border-radius:999px;border:1px solid var(--brand-gold-border);background:var(--brand-gold-soft);flex-shrink:0}
+    /* Collapsed rail + tablet icon rail: icon-only, same as real shell */
+    :is(.app-shell.sidebar-collapsed,html.lv-collapsed .app-shell) .lv-boot-brand{justify-content:center;padding:0 8px}
+    :is(.app-shell.sidebar-collapsed,html.lv-collapsed .app-shell) .lv-boot-brand .lv-boot-mark,:is(.app-shell.sidebar-collapsed,html.lv-collapsed .app-shell) .lv-boot-brand-text{display:none}
+    :is(.app-shell.sidebar-collapsed,html.lv-collapsed .app-shell) .lv-boot-collapse{margin-left:0}
+    :is(.app-shell.sidebar-collapsed,html.lv-collapsed .app-shell) .lv-boot-label,:is(.app-shell.sidebar-collapsed,html.lv-collapsed .app-shell) .lv-boot-rowlabel,:is(.app-shell.sidebar-collapsed,html.lv-collapsed .app-shell) .lv-boot-usermeta{display:none}
+    :is(.app-shell.sidebar-collapsed,html.lv-collapsed .app-shell) .lv-boot-row{justify-content:center;padding:0}
+    :is(.app-shell.sidebar-collapsed,html.lv-collapsed .app-shell) .lv-boot-user{flex-direction:column;gap:6px;padding:8px 6px}
+    :is(.app-shell.sidebar-collapsed,html.lv-collapsed .app-shell) .lv-boot-useraction{width:44px;height:36px}
+    @media (min-width:768px) and (max-width:1100px){
+      .sidebar{width:var(--sidebar-collapsed)}
+      .main-column,:is(.app-shell.sidebar-collapsed,html.lv-collapsed .app-shell) .main-column{margin-left:var(--sidebar-collapsed)}
+      .lv-boot-brand{justify-content:center;padding:0 8px}
+      .lv-boot-brand .lv-boot-mark,.lv-boot-brand-text,.lv-boot-label,.lv-boot-rowlabel,.lv-boot-usermeta{display:none}
+      .lv-boot-collapse{margin-left:0}
+      .lv-boot-row{justify-content:center;padding:0;min-height:48px}
+      .lv-boot-section{padding:12px 10px 4px}
+      .lv-boot-user{flex-direction:column;gap:6px;padding:8px 6px}
+      .lv-boot-useraction{width:44px;height:36px}
+    }
+    /* Topbar skeleton (children are flex items of .topbar) */
+    .lv-boot-top{display:contents}
+    .lv-boot-hamburger{display:none}
+    .lv-boot-mobilebrand{display:none;align-items:center;gap:9px;flex-shrink:0}
+    .lv-boot-search{flex:1;max-width:600px;height:44px;border-radius:999px;background:var(--input-bg);border:1px solid var(--card-border);display:flex;align-items:center;padding:0 18px 0 44px}
+    .lv-boot-search .lv-boot-bar{width:46%;height:13px;border-radius:6px}
+    .lv-boot-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+    .lv-boot-circle{width:44px;height:44px;border-radius:999px;background:var(--pill-bg);flex-shrink:0}
+    .lv-boot-lang{width:118px;height:44px;border-radius:999px;background:var(--pill-bg);flex-shrink:0}
+    /* Page skeleton: hero + daily panel + shelves, sized like explorePage */
+    .lv-boot-hero{position:relative;border-radius:28px;overflow:hidden;border:1px solid var(--card-border);background:linear-gradient(135deg,var(--card-top),var(--card-bottom));min-height:320px;display:grid;grid-template-columns:1.35fr .85fr;gap:24px;padding:32px}
+    .lv-boot-herocopy{display:flex;flex-direction:column;justify-content:center;gap:14px;min-width:0}
+    .lv-boot-herobtns{display:flex;gap:12px;margin-top:8px}
+    .lv-boot-herovisual{display:flex;align-items:center;justify-content:center}
+    .lv-boot-cover{width:205px;aspect-ratio:3/4;border-radius:16px;border:1px solid var(--brand-gold-border);transform:rotate(2deg)}
+    .lv-boot-daily{margin-top:16px;border:1px solid var(--card-border);border-radius:28px;background:linear-gradient(160deg,var(--card-top),var(--card-bottom));padding:clamp(18px,3vw,30px);min-height:430px}
+    .lv-boot-head{margin:28px 0 16px}
+    .lv-boot-rail{display:grid;grid-auto-flow:column;grid-auto-columns:176px;gap:16px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 14px}
+    .lv-boot-rail::-webkit-scrollbar{display:none}
+    .lv-boot-card{display:flex;flex-direction:column;border-radius:16px;background:linear-gradient(180deg,var(--card-top),var(--card-bottom));border:1px solid var(--card-border);overflow:hidden}
+    .lv-boot-thumb{width:100%;aspect-ratio:3/4;border-radius:0}
+    .lv-boot-cardbody{padding:12px 13px 14px;display:flex;flex-direction:column;gap:5px;min-height:115px}
+    .lv-boot-dash{display:none}
+    html.dashboard-route .lv-boot-page{display:none}
+    html.dashboard-route .lv-boot-dash{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100dvh;background:var(--bg-canvas)}
+    .lv-boot-dashside{border-right:1px solid var(--divider-subtle);background:var(--bg-surface);padding:14px 12px;display:flex;flex-direction:column;gap:4px}
+    .lv-boot-dashmain{padding:0 24px 24px}
+    .lv-boot-dashtop{height:var(--topbar-height);display:flex;align-items:center;border-bottom:1px solid var(--divider-subtle);margin:0 -24px 24px;padding:0 24px}
+    /* Footer skeleton: reserves real footer height (below fold) */
+    .lv-boot-footer{max-width:var(--content-max);margin:0 auto;min-height:528px}
+    .lv-boot-footbrand{display:flex;align-items:center;gap:11px;margin-bottom:22px}
+    .lv-boot-footcols{display:flex;gap:32px}
+    .lv-boot-footcol{display:flex;flex-direction:column;gap:14px;flex:1}
+    /* Mobile nav skeleton */
+    .lv-boot-mnav{display:contents}
+    .lv-boot-mitem{flex:1;min-width:0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:16px}
+    .lv-boot-mitem.active{background:var(--brand-gold-soft)}
+    .lv-boot-micon{width:21px;height:21px;border-radius:6px}
+    .lv-boot-mitem.active .lv-boot-micon{background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold-deep))}
+    .lv-boot-mlabel{width:34px;height:8px;border-radius:4px}
+    @media (max-width:1100px){
+      .lv-boot-hero{grid-template-columns:1.2fr .8fr;padding:clamp(20px,3.5vw,32px)}
+      .lv-boot-cover{width:clamp(150px,22vw,205px)}
+    }
+    /* Mobile shell — exact match: 53px topbar, hero 252px, rail cards */
+    @media (max-width:767px){
+      .sidebar{display:none}
+      .main-column,:is(.app-shell.sidebar-collapsed,html.lv-collapsed .app-shell) .main-column{margin-left:0}
+      .topbar{height:auto;min-height:0;padding:calc(6px + var(--safe-top)) 10px 6px;flex-wrap:nowrap;gap:6px}
+      .lv-boot-hamburger{display:block;width:40px;height:40px;border-radius:999px;background:var(--pill-bg);flex-shrink:0;order:0}
+      .lv-boot-mobilebrand{display:inline-flex;order:1;min-height:36px}
+      .lv-boot-mobilebrand .lv-boot-mark{width:32px;height:32px;font-size:16px;border-radius:9px}
+      .lv-boot-mobilebrand .lv-boot-wordmark{display:none}
+      .lv-boot-search{order:2;flex:1 1 auto;min-width:0;max-width:none;height:38px;padding:0 12px 0 36px}
+      .lv-boot-actions{order:3;gap:0}
+      .lv-boot-actions .lv-boot-circle:not(.keep),.lv-boot-lang{display:none}
+      .lv-boot-circle{width:40px;height:40px}
+      .page-root{padding-bottom:calc(var(--mobile-nav-height) + 44px + var(--safe-bottom));min-height:calc(100dvh - 52px)}
+      .mobile-nav{display:flex}
+      .site-footer{padding:32px var(--gutter) calc(var(--mobile-nav-height) + 40px + var(--safe-bottom))}
+      .lv-boot-footer{min-height:940px}
+      .lv-boot-footcols{flex-wrap:wrap;gap:24px 18px}
+      .lv-boot-footcol{flex:1 1 40%}
+      .lv-boot-hero{grid-template-columns:1fr auto;gap:16px;padding:20px 18px 44px;min-height:308px;border-radius:22px}
+      .lv-boot-herovisual{align-items:flex-start}
+      .lv-boot-cover{width:clamp(92px,27vw,128px)}
+      .lv-boot-herobtns .lv-boot-bar{flex:1 1 auto;min-width:0}
+      .lv-boot-daily{min-height:545px}
+      .lv-boot-head{margin:24px 0 14px}
+      .lv-boot-rail{grid-auto-columns:clamp(138px,42vw,168px);gap:12px;margin:0 calc(var(--gutter) * -1);padding-left:var(--gutter);padding-right:var(--gutter)}
+      .lv-boot-cardbody{padding:10px 11px 12px;min-height:108px}
+      html[data-header-style="classic"] .topbar{flex-wrap:wrap;row-gap:10px;padding:calc(8px + var(--safe-top)) 12px 10px;gap:10px}
+      html[data-header-style="classic"] .lv-boot-hamburger,html[data-header-style="classic"] .lv-boot-circle{width:44px;height:44px}
+      html[data-header-style="classic"] .lv-boot-mobilebrand{margin-right:auto}
+      html[data-header-style="classic"] .lv-boot-mobilebrand .lv-boot-wordmark{display:inline;font-size:.92rem}
+      html[data-header-style="classic"] .lv-boot-actions{order:2;margin-left:auto;gap:6px}
+      html[data-header-style="classic"] .lv-boot-actions .lv-boot-circle.theme{display:block}
+      html[data-header-style="classic"] .lv-boot-search{order:3;flex:1 1 100%;height:48px;border-radius:16px;padding-left:44px}
+      html.dashboard-route .lv-boot-dash{grid-template-columns:1fr}
+      html.dashboard-route .lv-boot-dashside{display:none}
+    }
+    @media (max-width:430px){
+      .topbar{padding-left:8px;padding-right:8px;gap:5px}
+      .lv-boot-search{height:36px;padding-left:33px}
+      .lv-boot-hero{grid-template-columns:1fr}
+      .lv-boot-herovisual{display:none}
+    }
+    @media (max-width:380px){
+      .lv-boot-mobilebrand .lv-boot-mark{width:30px;height:30px;font-size:15px}
+      html[data-header-style="classic"] .lv-boot-mobilebrand .lv-boot-wordmark{display:none}
+    }
+  </style>
+
   <!-- Stylesheets -->
-  <link rel="stylesheet" href="/css/tokens.css?v=20261219m" />
-  <link rel="stylesheet" href="/css/layout.css?v=20261219m" />
-  <link rel="stylesheet" href="/css/components.css?v=20261219m" />
-  <link rel="stylesheet" href="/css/players.css?v=20261219m" />
+  <link rel="stylesheet" href="/css/tokens.css?v=20261219n" />
+  <link rel="stylesheet" href="/css/layout.css?v=20261219n" />
+  <link rel="stylesheet" href="/css/components.css?v=20261219n" />
+  <!-- players.css = watch/audio/reader/lightbox only; still render-
+       blocking (no FOUC/CLS risk) but deprioritised vs shell CSS -->
+  <link rel="stylesheet" href="/css/players.css?v=20261219n" fetchpriority="low" />
+  <!-- Start the app module download in parallel with CSS instead of
+       waiting for the body-end <script> to be parsed -->
+  <link rel="modulepreload" href="/js/app.js?v=20261219n" />
 
   <!-- Dynamic JSON-LD Container -->
   <script type="application/ld+json" id="ld-json-root">
@@ -84,24 +276,41 @@
   <a class="skip-link" href="#page-root">Skip to content</a>
   <div id="app-shell" class="app-shell">
     <!-- Desktop Collapsible Left Navigation Rail / Sidebar -->
-    <aside id="sidebar" class="sidebar" aria-label="Primary navigation"></aside>
+    <aside id="sidebar" class="sidebar" aria-label="Primary navigation"><div class="lv-boot lv-boot-side" aria-hidden="true"><div class="lv-boot-brand"><span class="lv-boot-mark">L</span><span class="lv-boot-brand-text"><span class="lv-boot-wordmark">LIBRAVAULT</span><span class="lv-boot-bar" style="width:44px;height:8px;border-radius:4px"></span></span><span class="lv-boot-collapse"></span></div><div class="lv-boot-section"><div class="lv-boot-bar lv-boot-label" style="width:96px"></div><div class="lv-boot-nav"><div class="lv-boot-row active"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:64px"></span></div><div class="lv-boot-row"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:52px"></span></div><div class="lv-boot-row"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:48px"></span></div><div class="lv-boot-row"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:52px"></span></div><div class="lv-boot-row"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:58px"></span></div><div class="lv-boot-row"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:68px"></span></div></div></div><div class="lv-boot-section"><div class="lv-boot-bar lv-boot-label" style="width:86px"></div><div class="lv-boot-nav"><div class="lv-boot-row app"><span class="lv-boot-bar lv-boot-icon" style="width:32px;height:18px"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:92px"></span></div><div class="lv-boot-row app"><span class="lv-boot-bar lv-boot-icon" style="width:32px;height:18px"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:76px"></span></div><div class="lv-boot-row app"><span class="lv-boot-bar lv-boot-icon" style="width:32px;height:18px"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:52px"></span></div><div class="lv-boot-row app"><span class="lv-boot-bar lv-boot-icon" style="width:32px;height:18px"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:72px"></span></div><div class="lv-boot-row app"><span class="lv-boot-bar lv-boot-icon" style="width:32px;height:18px"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:88px"></span></div><div class="lv-boot-row app"><span class="lv-boot-bar lv-boot-icon" style="width:32px;height:18px"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:104px"></span></div><div class="lv-boot-row app"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:84px"></span></div></div></div><div class="lv-boot-section"><div class="lv-boot-bar lv-boot-label" style="width:104px"></div><div class="lv-boot-nav"><div class="lv-boot-row"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:78px"></span></div><div class="lv-boot-row"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:86px"></span></div><div class="lv-boot-row"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:66px"></span></div><div class="lv-boot-row"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:84px"></span></div><div class="lv-boot-row"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:62px"></span></div></div></div><div class="lv-boot-section"><div class="lv-boot-bar lv-boot-label" style="width:34px"></div><div class="lv-boot-nav"><div class="lv-boot-row app"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:92px"></span></div><div class="lv-boot-row app"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:72px"></span></div><div class="lv-boot-row app"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:44px"></span></div><div class="lv-boot-row app"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:72px"></span></div><div class="lv-boot-row app"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:58px"></span></div><div class="lv-boot-row app"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:52px"></span></div></div></div><div class="lv-boot-userwrap"><div aria-hidden="true" style="height:52px;margin-bottom:8px;border-radius:14px;border:1px solid var(--brand-gold-border);background:var(--brand-gold-soft)"></div><div class="lv-boot-user"><span class="lv-boot-avatar"></span><span class="lv-boot-usermeta"><span class="lv-boot-bar" style="width:64px;height:13px"></span><span class="lv-boot-bar" style="width:96px;height:10px"></span></span><span class="lv-boot-useraction"></span></div></div></div></aside>
 
     <!-- Main Workspace Column -->
     <div class="main-column">
       <!-- Top Frosted Sticky Header -->
       <div id="announcement-bar" hidden style="text-align:center;padding:8px 16px;font-size:.85rem;font-weight:600;background:var(--brand-gold-soft,#2a2110);color:var(--brand-gold,#d4af37);border-bottom:1px solid var(--brand-gold-border,#554411)"></div>
-      <header id="topbar" class="topbar"></header>
+      <script>(function(){try{var c=JSON.parse(localStorage.getItem('libravault_settings_cache_v1')||'null');var t=c&&c.announcement;if(!t){var d=JSON.parse(localStorage.getItem('libravault_db_v1')||'null');t=d&&d.settings&&d.settings.announcement;}t=String(t||'').trim();if(t){var b=document.getElementById('announcement-bar');b.textContent=t;b.hidden=false;}}catch(e){}})();</script>
+      <header id="topbar" class="topbar"><div class="lv-boot lv-boot-top" aria-hidden="true"><span class="lv-boot-hamburger"></span><span class="lv-boot-mobilebrand"><span class="lv-boot-mark">L</span><span class="lv-boot-wordmark">LIBRAVAULT</span></span><span class="lv-boot-search"><span class="lv-boot-bar"></span></span><span class="lv-boot-actions"><span class="lv-boot-circle"></span><span class="lv-boot-circle"></span><span class="lv-boot-lang"></span><span class="lv-boot-circle theme"></span><span class="lv-boot-circle keep"></span></span></div></header>
 
       <!-- Route Content Viewport -->
-      <main id="page-root" class="page-root" tabindex="-1"></main>
+      <main id="page-root" class="page-root" tabindex="-1"><p class="lv-boot-sr" role="status">Loading LibraVault…</p><div class="lv-boot lv-boot-page" aria-hidden="true"><div class="lv-boot-hero"><div class="lv-boot-herocopy"><div class="lv-boot-bar" style="width:140px;height:28px;border-radius:999px"></div><div class="lv-boot-bar" style="width:82%;height:76px"></div><div class="lv-boot-bar" style="width:68%;height:36px"></div><div class="lv-boot-herobtns"><div class="lv-boot-bar" style="width:150px;height:48px;border-radius:999px"></div><div class="lv-boot-bar" style="width:130px;height:48px;border-radius:999px"></div></div></div><div class="lv-boot-herovisual"><div class="lv-boot-bar lv-boot-cover"></div></div></div><div class="lv-boot-daily"><div class="lv-boot-bar" style="width:150px;height:11px;margin-bottom:26px"></div><div class="lv-boot-bar" style="width:min(520px,86%);height:30px;margin-bottom:14px"></div><div class="lv-boot-bar" style="width:min(430px,72%);height:30px;margin-bottom:26px"></div><div class="lv-boot-bar" style="width:180px;height:14px"></div></div><div class="lv-boot-head"><div class="lv-boot-bar" style="width:150px;height:11px;margin-bottom:9px"></div><div class="lv-boot-bar" style="width:min(300px,72%);height:26px"></div></div><div class="lv-boot-rail"><div class="lv-boot-card"><div class="lv-boot-bar lv-boot-thumb"></div><div class="lv-boot-cardbody"><div class="lv-boot-bar" style="height:38px;width:86%"></div><div class="lv-boot-bar" style="height:14px;width:58%;margin-top:4px"></div><div class="lv-boot-bar" style="height:14px;width:42%;margin-top:6px"></div></div></div><div class="lv-boot-card"><div class="lv-boot-bar lv-boot-thumb"></div><div class="lv-boot-cardbody"><div class="lv-boot-bar" style="height:38px;width:86%"></div><div class="lv-boot-bar" style="height:14px;width:58%;margin-top:4px"></div><div class="lv-boot-bar" style="height:14px;width:42%;margin-top:6px"></div></div></div><div class="lv-boot-card"><div class="lv-boot-bar lv-boot-thumb"></div><div class="lv-boot-cardbody"><div class="lv-boot-bar" style="height:38px;width:86%"></div><div class="lv-boot-bar" style="height:14px;width:58%;margin-top:4px"></div><div class="lv-boot-bar" style="height:14px;width:42%;margin-top:6px"></div></div></div><div class="lv-boot-card"><div class="lv-boot-bar lv-boot-thumb"></div><div class="lv-boot-cardbody"><div class="lv-boot-bar" style="height:38px;width:86%"></div><div class="lv-boot-bar" style="height:14px;width:58%;margin-top:4px"></div><div class="lv-boot-bar" style="height:14px;width:42%;margin-top:6px"></div></div></div><div class="lv-boot-card"><div class="lv-boot-bar lv-boot-thumb"></div><div class="lv-boot-cardbody"><div class="lv-boot-bar" style="height:38px;width:86%"></div><div class="lv-boot-bar" style="height:14px;width:58%;margin-top:4px"></div><div class="lv-boot-bar" style="height:14px;width:42%;margin-top:6px"></div></div></div><div class="lv-boot-card"><div class="lv-boot-bar lv-boot-thumb"></div><div class="lv-boot-cardbody"><div class="lv-boot-bar" style="height:38px;width:86%"></div><div class="lv-boot-bar" style="height:14px;width:58%;margin-top:4px"></div><div class="lv-boot-bar" style="height:14px;width:42%;margin-top:6px"></div></div></div></div><div class="lv-boot-head"><div class="lv-boot-bar" style="width:140px;height:11px;margin-bottom:9px"></div><div class="lv-boot-bar" style="width:min(260px,72%);height:26px"></div></div><div class="lv-boot-rail"><div class="lv-boot-card"><div class="lv-boot-bar lv-boot-thumb"></div><div class="lv-boot-cardbody"><div class="lv-boot-bar" style="height:38px;width:86%"></div><div class="lv-boot-bar" style="height:14px;width:58%;margin-top:4px"></div><div class="lv-boot-bar" style="height:14px;width:42%;margin-top:6px"></div></div></div><div class="lv-boot-card"><div class="lv-boot-bar lv-boot-thumb"></div><div class="lv-boot-cardbody"><div class="lv-boot-bar" style="height:38px;width:86%"></div><div class="lv-boot-bar" style="height:14px;width:58%;margin-top:4px"></div><div class="lv-boot-bar" style="height:14px;width:42%;margin-top:6px"></div></div></div><div class="lv-boot-card"><div class="lv-boot-bar lv-boot-thumb"></div><div class="lv-boot-cardbody"><div class="lv-boot-bar" style="height:38px;width:86%"></div><div class="lv-boot-bar" style="height:14px;width:58%;margin-top:4px"></div><div class="lv-boot-bar" style="height:14px;width:42%;margin-top:6px"></div></div></div><div class="lv-boot-card"><div class="lv-boot-bar lv-boot-thumb"></div><div class="lv-boot-cardbody"><div class="lv-boot-bar" style="height:38px;width:86%"></div><div class="lv-boot-bar" style="height:14px;width:58%;margin-top:4px"></div><div class="lv-boot-bar" style="height:14px;width:42%;margin-top:6px"></div></div></div><div class="lv-boot-card"><div class="lv-boot-bar lv-boot-thumb"></div><div class="lv-boot-cardbody"><div class="lv-boot-bar" style="height:38px;width:86%"></div><div class="lv-boot-bar" style="height:14px;width:58%;margin-top:4px"></div><div class="lv-boot-bar" style="height:14px;width:42%;margin-top:6px"></div></div></div><div class="lv-boot-card"><div class="lv-boot-bar lv-boot-thumb"></div><div class="lv-boot-cardbody"><div class="lv-boot-bar" style="height:38px;width:86%"></div><div class="lv-boot-bar" style="height:14px;width:58%;margin-top:4px"></div><div class="lv-boot-bar" style="height:14px;width:42%;margin-top:6px"></div></div></div></div></div><div class="lv-boot lv-boot-dash" aria-hidden="true"><div class="lv-boot-dashside"><div class="lv-boot-brand" style="border:0;padding:0 2px"><span class="lv-boot-mark">L</span><span class="lv-boot-wordmark">LIBRAVAULT</span></div><div class="lv-boot-row"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:92px"></span></div><div class="lv-boot-row"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:76px"></span></div><div class="lv-boot-row"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:84px"></span></div><div class="lv-boot-row"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:68px"></span></div><div class="lv-boot-row"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:88px"></span></div><div class="lv-boot-row"><span class="lv-boot-bar lv-boot-icon"></span><span class="lv-boot-bar lv-boot-rowlabel" style="width:72px"></span></div></div><div class="lv-boot-dashmain"><div class="lv-boot-dashtop"><div class="lv-boot-bar" style="width:190px;height:22px"></div></div><div class="lv-boot-bar" style="width:min(420px,80%);height:30px;margin-bottom:18px"></div><div class="lv-boot-bar" style="width:100%;height:180px;border-radius:22px;margin-bottom:16px"></div><div class="lv-boot-bar" style="width:100%;height:180px;border-radius:22px"></div></div></div><noscript><style>.lv-boot{display:none!important}</style><p style="padding:24px;text-align:center">LibraVault needs JavaScript enabled to load the archive.</p></noscript></main>
 
       <!-- Shared Luxury 4-Column Footer -->
-      <footer id="site-footer" class="site-footer"></footer>
+      <footer id="site-footer" class="site-footer"><div class="lv-boot lv-boot-footer" aria-hidden="true"><div class="lv-boot-footbrand"><span class="lv-boot-mark" style="width:36px;height:36px;font-size:18px;border-radius:11px">L</span><span class="lv-boot-wordmark" style="font-size:1rem;letter-spacing:.12em">LIBRAVAULT</span></div><div class="lv-boot-footcols"><div class="lv-boot-footcol"><div class="lv-boot-bar" style="width:64px;height:12px;margin-bottom:6px"></div><div class="lv-boot-bar" style="width:96px;height:13px"></div><div class="lv-boot-bar" style="width:82px;height:13px"></div><div class="lv-boot-bar" style="width:68px;height:13px"></div><div class="lv-boot-bar" style="width:96px;height:13px"></div><div class="lv-boot-bar" style="width:82px;height:13px"></div><div class="lv-boot-bar" style="width:68px;height:13px"></div><div class="lv-boot-bar" style="width:96px;height:13px"></div></div><div class="lv-boot-footcol"><div class="lv-boot-bar" style="width:64px;height:12px;margin-bottom:6px"></div><div class="lv-boot-bar" style="width:104px;height:13px"></div><div class="lv-boot-bar" style="width:90px;height:13px"></div><div class="lv-boot-bar" style="width:76px;height:13px"></div><div class="lv-boot-bar" style="width:104px;height:13px"></div><div class="lv-boot-bar" style="width:90px;height:13px"></div><div class="lv-boot-bar" style="width:76px;height:13px"></div></div><div class="lv-boot-footcol"><div class="lv-boot-bar" style="width:64px;height:12px;margin-bottom:6px"></div><div class="lv-boot-bar" style="width:88px;height:13px"></div><div class="lv-boot-bar" style="width:74px;height:13px"></div><div class="lv-boot-bar" style="width:60px;height:13px"></div><div class="lv-boot-bar" style="width:88px;height:13px"></div><div class="lv-boot-bar" style="width:74px;height:13px"></div><div class="lv-boot-bar" style="width:60px;height:13px"></div></div><div class="lv-boot-footcol"><div class="lv-boot-bar" style="width:64px;height:12px;margin-bottom:6px"></div><div class="lv-boot-bar" style="width:150px;height:13px"></div><div class="lv-boot-bar" style="width:136px;height:13px"></div><div class="lv-boot-bar" style="width:122px;height:13px"></div><div class="lv-boot-bar" style="width:150px;height:13px"></div></div></div></div></footer>
     </div>
 
     <!-- Mobile Frosted Floating 5-Tab Bottom Navigation -->
-    <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation"></nav>
+    <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation"><div class="lv-boot lv-boot-mnav" aria-hidden="true"><span class="lv-boot-mitem active"><span class="lv-boot-bar lv-boot-micon"></span><span class="lv-boot-bar lv-boot-mlabel"></span></span><span class="lv-boot-mitem"><span class="lv-boot-bar lv-boot-micon"></span><span class="lv-boot-bar lv-boot-mlabel"></span></span><span class="lv-boot-mitem"><span class="lv-boot-bar lv-boot-micon"></span><span class="lv-boot-bar lv-boot-mlabel"></span></span><span class="lv-boot-mitem"><span class="lv-boot-bar lv-boot-micon"></span><span class="lv-boot-bar lv-boot-mlabel"></span></span><span class="lv-boot-mitem"><span class="lv-boot-bar lv-boot-micon"></span><span class="lv-boot-bar lv-boot-mlabel"></span></span><span class="lv-boot-mitem"><span class="lv-boot-bar lv-boot-micon"></span><span class="lv-boot-bar lv-boot-mlabel"></span></span></div></nav>
   </div>
+
+
+  <!-- Pre-paint shell settings: collapsed rail / classic header must match
+       the saved settings on first paint, not flip when app.js mounts. -->
+  <script>
+    (function () {
+      try {
+        var st = JSON.parse(localStorage.getItem('libravault_web_store_v1') || '{}');
+        var set = (st && st.settings) || {};
+        if (set.sidebarCollapsed) document.getElementById('app-shell').classList.add('sidebar-collapsed');
+        if (/^(hide-on-scroll|compact|classic)$/.test(set.headerStyle || '')) {
+          document.documentElement.setAttribute('data-header-style', set.headerStyle);
+        }
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- Global Persistent Audio Mini-Player & Hidden Native Audio Engine -->
   <div id="mini-audio-bar" class="mini-audio-bar hidden" role="region" aria-label="Now playing audio"></div>
@@ -112,6 +321,6 @@
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
   <!-- App Bootstrap (ES Modules — Zero Build Required) -->
-  <script type="module" src="/js/app.js?v=20261219m"></script>
+  <script type="module" src="/js/app.js?v=20261219n"></script>
 </body>
 </html>

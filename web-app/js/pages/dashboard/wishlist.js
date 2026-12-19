@@ -1,7 +1,7 @@
 /** Dashboard section: Wishlist, quiz & gifts. */
-import { icon, escapeHtml } from '../../utils/format.js?v=20261219m';
+import { icon, escapeHtml } from '../../utils/format.js?v=20261219n';
 import { listWishlist, listPriceAlerts, bestQuizToday }
-  from '../../services/commerceService.js?v=20261219m';
+  from '../../services/commerceService.js?v=20261219n';
 
 /* Scoped polish: 44px targets at every width (the shared .dash-btn only
    gets min-height under 560px), shortcut buttons share the row evenly
@@ -29,7 +29,7 @@ function wishCard(w) {
   const mrp = Number(w.mrp) || 0;
   const off = mrp > price && price > 0 ? Math.round((1 - price / mrp) * 100) : 0;
   const thumb = w.image
-    ? `<img src="${escapeHtml(w.image)}" alt="" loading="lazy" />`
+    ? `<img src="${escapeHtml(w.image)}" alt="" loading="lazy" decoding="async" />`
     : `<span class="wish-emoji" aria-hidden="true">${escapeHtml(w.emoji || '🎁')}</span>`;
   return `
     <a class="dash-item" href="/product/${encodeURIComponent(w.id)}" data-nav>

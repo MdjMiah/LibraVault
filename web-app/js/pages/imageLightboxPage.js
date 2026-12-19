@@ -3,12 +3,12 @@
  * Wheel/button/double-click zoom, drag pan, multi-image navigation + arrow keys,
  * EXIF/metadata panel, and direct high-resolution download.
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219m';
-import { libraryStore } from '../store/libraryStore.js?v=20261219m';
-import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261219m';
-import { updatePageSeo } from '../utils/seo.js?v=20261219m';
-import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261219m';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219m';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219n';
+import { libraryStore } from '../store/libraryStore.js?v=20261219n';
+import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261219n';
+import { updatePageSeo } from '../utils/seo.js?v=20261219n';
+import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261219n';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219n';
 
 export async function renderImageLightboxPage({ root, params }) {
   const id = params.id;
@@ -53,7 +53,7 @@ export async function renderImageLightboxPage({ root, params }) {
     <div class="lightbox-layout fade-in-up">
       <div>
         <div class="lightbox-stage" id="lb-stage">
-          <img id="lb-img" class="lightbox-img" src="${escapeHtml(gallery[0].url)}" alt="${escapeHtml(item.title)}" />
+          <img id="lb-img" class="lightbox-img" src="${escapeHtml(gallery[0].url)}" alt="${escapeHtml(item.title)}" loading="eager" decoding="async" fetchpriority="high" />
           <div class="lightbox-toolbar">
             ${gallery.length > 1 ? `<button type="button" class="cinema-mini-btn" id="lb-prev" aria-label="Previous image">${icon('back', 19)}</button>` : ''}
             <button type="button" class="cinema-mini-btn" id="lb-zoom-out" aria-label="Zoom out">${icon('zoomOut', 19)}</button>
@@ -68,7 +68,7 @@ export async function renderImageLightboxPage({ root, params }) {
           <div class="lightbox-thumbs" id="lb-thumbs">
             ${gallery.slice(0, 30).map((img, i) => `
               <button type="button" class="lightbox-thumb-btn ${i === 0 ? 'active' : ''}" data-idx="${i}" aria-label="View image ${i + 1}">
-                <img src="${escapeHtml(img.url)}" alt="" loading="lazy" />
+                <img src="${escapeHtml(img.url)}" alt="" loading="lazy" decoding="async" />
               </button>
             `).join('')}
           </div>

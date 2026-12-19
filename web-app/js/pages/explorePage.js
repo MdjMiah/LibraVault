@@ -3,19 +3,19 @@
  * Hero Spotlight Carousel, Continue Rail (localStorage), 4 Live Curated Shelves,
  * and Subject Collections Grid.
  */
-import { searchArchive, isSafeModeOn, getSafeSettings, getItemMetadata } from '../services/archiveApi.js?v=20261219m';
-import { adultCardState } from '../services/adultContent.js?v=20261219m';
-import { t } from '../i18n.js?v=20261219m';
-import { mountDailyCard } from '../components/dailyCard.js?v=20261219m';
-import { libraryStore } from '../store/libraryStore.js?v=20261219m';
-import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261219m';
-import { updatePageSeo } from '../utils/seo.js?v=20261219m';
+import { searchArchive, isSafeModeOn, getSafeSettings, getItemMetadata } from '../services/archiveApi.js?v=20261219n';
+import { adultCardState } from '../services/adultContent.js?v=20261219n';
+import { t } from '../i18n.js?v=20261219n';
+import { mountDailyCard } from '../components/dailyCard.js?v=20261219n';
+import { libraryStore } from '../store/libraryStore.js?v=20261219n';
+import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261219n';
+import { updatePageSeo } from '../utils/seo.js?v=20261219n';
 import {
   renderMediaCard,
   renderSkeletonCards,
   bindImageFallbacks,
   getItemRoute
-} from '../components/ui.js?v=20261219m';
+} from '../components/ui.js?v=20261219n';
 
 const SUBJECT_COLLECTIONS = [
   { titleKey: 'subjectSciFi', subKey: 'subjectSciFiSub', query: 'subject:"science fiction"', type: 'texts' },
@@ -48,8 +48,8 @@ export async function renderExplorePage({ root, navigate }) {
       <div class="hero-spotlight">
         <div class="hero-copy">
           <div class="skeleton" style="width:140px;height:28px;border-radius:999px"></div>
-          <div class="skeleton" style="width:82%;height:42px"></div>
-          <div class="skeleton" style="width:68%;height:18px"></div>
+          <div class="skeleton" style="width:82%;height:76px"></div>
+          <div class="skeleton" style="width:68%;height:36px"></div>
           <div style="display:flex;gap:12px;margin-top:8px">
             <div class="skeleton" style="width:150px;height:48px;border-radius:999px"></div>
             <div class="skeleton" style="width:130px;height:48px;border-radius:999px"></div>
@@ -78,7 +78,7 @@ export async function renderExplorePage({ root, navigate }) {
             return `
               <a href="${getItemRoute(item)}" class="continue-card" data-nav>
                 <span style="position:relative;flex-shrink:0;display:block;width:58px;height:58px;border-radius:10px;overflow:hidden">
-                  <img class="continue-thumb" src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" loading="lazy" style="width:100%;height:100%${adult.blur ? ';filter:blur(10px) saturate(0.7);transform:scale(1.25)' : ''}" />
+                  <img class="continue-thumb" src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" style="width:100%;height:100%${adult.blur ? ';filter:blur(10px) saturate(0.7);transform:scale(1.25)' : ''}" />
                   ${adult.badge ? '<span class="adult-badge" style="bottom:4px;left:4px;padding:1px 5px;font-size:0.62rem" aria-label="Adult content, 18 plus">18+</span>' : ''}
                 </span>
                 <div class="continue-info">
@@ -112,7 +112,7 @@ export async function renderExplorePage({ root, navigate }) {
         </div>
         <a href="/audio" class="section-more" data-nav>${t('listenAll')} ${icon('chevronRight', 16)}</a>
       </div>
-      <div id="shelf-audio" class="shelf-rail">${renderSkeletonCards(6)}</div>
+      <div id="shelf-audio" class="shelf-rail">${renderSkeletonCards(6, 'audio')}</div>
     </section>
 
     <section>
@@ -134,7 +134,7 @@ export async function renderExplorePage({ root, navigate }) {
         </div>
         <a href="/images" class="section-more" data-nav>${t('exploreGallery')} ${icon('chevronRight', 16)}</a>
       </div>
-      <div id="shelf-images" class="shelf-rail">${renderSkeletonCards(6)}</div>
+      <div id="shelf-images" class="shelf-rail">${renderSkeletonCards(6, 'image')}</div>
     </section>
 
     <section>
@@ -263,7 +263,7 @@ export async function renderExplorePage({ root, navigate }) {
         </div>
         <div class="hero-visual">
           <a href="${getItemRoute(item)}" class="hero-cover-frame" data-nav>
-            <img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" style="width:100%;height:100%;object-fit:cover" decoding="async" fetchpriority="high" />
+            <img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" style="width:100%;height:100%;object-fit:cover" loading="eager" decoding="async" fetchpriority="high" />
           </a>
         </div>
         <div class="hero-dots" aria-label="Spotlight slides">

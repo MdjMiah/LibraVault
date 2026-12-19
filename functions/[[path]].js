@@ -1,7 +1,23 @@
 /**
  * Optional Cloudflare Pages Function — Bot-Only Dynamic SEO & OpenGraph Injector ($0 Cost)
  *
- * - Normal users receive the static SPA directly (zero extra latency).
+ * - Normal users receive the static SPA directly. The ONE human-path
+ *   exception is the LCP cover preload below: a human GET on an item
+ *   page whose hero is the archive.org cover (/book/ /watch/ /audio/
+ *   /software/ /item/ :id) gets the same shell with a pattern-based
+ *   <link rel="preload" as="image" fetchpriority="high"> for
+ *   https://archive.org/services/img/<id> injected into <head> — the
+ *   exact URL the client later renders (archiveApi getThumbnailUrl),
+ *   derived from the URL alone with NO metadata fetch, so the cover
+ *   download starts at HTML-parse time instead of after JS + the
+ *   client metadata round-trip. Humans no longer wait on a server
+ *   metadata fetch (canonical-type check) before first byte; that
+ *   check + 301 now runs for bots only, where indexing needs it.
+ *   /image/:id is deliberately excluded: its LCP image is the first
+ *   gallery file, not services/img (thumbnail is only a no-files
+ *   fallback), so preloading it would waste mobile bandwidth.
+ *   /read/:id likewise (reader embed, no cover hero). Server Safe
+ *   Mode on (constant/env) skips the preload entirely.
  * - Search engines & social link previews (Googlebot, Bingbot, WhatsApp, Twitterbot,
  *   facebookexternalhit, TelegramBot, LinkedInBot) hitting /item/:id, /watch/:id,
  *   /audio/:id, /read/:id, /image/:id, or /software/:id get dynamic <title>,
@@ -47,6 +63,11 @@ import {
 
 const BOT_UA_REGEX = /googlebot|bingbot|duckduckbot|yandex|slurp|baiduspider|facebookexternalhit|twitterbot|whatsapp|telegrambot|linkedinbot|discordbot|applebot/i;
 const ITEM_ROUTE_REGEX = /^\/(item|book|watch|audio|read|image|software)\/([^/?#]+)/i;
+// Human LCP cover preload: only routes whose hero/poster IS the
+// services/img cover (details cover + backdrop, watch poster, audio
+// cover). Strict end anchor — /book/<id>/extra is not an item page
+// and must not waste a preload. /image/ and /read/ excluded (above).
+const HUMAN_COVER_PRELOAD_REGEX = /^\/(book|watch|audio|software|item)\/([^/?#]+)\/?$/i;
 const CREATOR_ROUTE_REGEX = /^\/creator\/([^/?#]+)\/?$/i;
 // Placeholder creator names never get indexed SEO (mirrors followButton.js).
 const CREATOR_PLACEHOLDERS = new Set(['unknown', 'unknown author', 'internet archive', 'anonymous']);
@@ -134,6 +155,68 @@ function botHtmlResponse(html, cacheControl = BOT_CACHE, { robots = 'index,follo
 async function shellHtml(env, url) {
   const assetRes = await env.ASSETS.fetch(new URL('/index.html', url.origin));
   return assetRes.text();
+}
+
+/**
+ * Human item page: static shell + LCP cover preload, zero metadata
+ * fetch. The href must match the client's cover URL byte-for-byte or
+ * the preload is wasted: web-app/js/services/archiveApi.js
+ * getThumbnailUrl(cleanId) = services/img/<encodeURIComponent(id)>,
+ * where cleanId is the router-decoded param, trimmed
+ * (getItemMetadata). Mirror that exactly, including the router's
+ * malformed-encoding fallback (raw segment, router.js).
+ * Any failure falls back to next() — the plain SPA shell, never a
+ * dead end. Headers mirror web-app/_headers /* (function responses
+ * ignore that file): HTML revalidates so a new release stamp is
+ * picked up at once; Vary because bot HTML differs at the same URL.
+ */
+async function humanItemPreloadResponse({ url, env, next }, rawId) {
+  let identifier;
+  try {
+    identifier = decodeURIComponent(rawId).trim();
+  } catch {
+    identifier = String(rawId || '').trim();
+  }
+  if (!identifier || identifier.length > 255) return next();
+  try {
+    const assetRes = await env.ASSETS.fetch(new URL('/index.html', url.origin));
+    if (!assetRes || !assetRes.ok) return next();
+    let html = await assetRes.text();
+    const cover = `https://archive.org/services/img/${encodeURIComponent(identifier)}`;
+    const hints = [];
+    // Preconnects already ship in index.html (plain for no-cors
+    // cover <img>, crossorigin for CORS API fetches); re-add only if
+    // a future shell edit drops them, never duplicate.
+    if (!/rel="preconnect" href="https:\/\/archive\.org"\s*\/>/i.test(html)) {
+      hints.push('<link rel="preconnect" href="https://archive.org" />');
+    }
+    if (!/rel="preconnect" href="https:\/\/archive\.org" crossorigin/i.test(html)) {
+      hints.push('<link rel="preconnect" href="https://archive.org" crossorigin />');
+    }
+    hints.push(`<link rel="preload" as="image" fetchpriority="high" href="${escAttr(cover)}" />`);
+    const injection = `\n  ${hints.join('\n  ')}`;
+    // As early in <head> as possible (right after viewport, before
+    // fonts/CSS) so the preload scanner starts the cover first.
+    if (/<meta name="viewport"[^>]*>/i.test(html)) {
+      html = html.replace(/<meta name="viewport"[^>]*>/i,
+        (m) => m + injection);
+    } else if (/<\/head>/i.test(html)) {
+      html = html.replace(/<\/head>/i, `${injection}\n</head>`);
+    } else {
+      return next();
+    }
+    return new Response(html, {
+      headers: {
+        'content-type': 'text/html; charset=UTF-8',
+        'cache-control': 'no-cache',
+        'x-content-type-options': 'nosniff',
+        'referrer-policy': 'strict-origin-when-cross-origin',
+        vary: 'User-Agent'
+      }
+    });
+  } catch {
+    return next();
+  }
 }
 
 /**
@@ -809,13 +892,45 @@ export async function onRequest(context) {
   }
 
   const routeKind = match[1].toLowerCase();
-  const identifier = decodeURIComponent(match[2]);
+  const isBot = BOT_UA_REGEX.test(ua);
+
+  // Human item page: shell + pattern-based LCP cover preload, with
+  // NO server metadata fetch before first byte (mobile LCP: the old
+  // canonical check made every human item load wait on archive.org
+  // metadata, then the client fetched the same metadata again
+  // before the cover could even start). Trade-off, deliberate: a
+  // hand-typed wrong-type human URL (/watch/<book-id>) no longer
+  // 301s server-side; the SPA page for that route still renders
+  // with its own fallbacks, internal links are always typed
+  // correctly, and bots keep the canonical 301 below so indexing
+  // still sees exactly one URL per item. Server Safe Mode on
+  // (constant/env, the cheap check) skips the preload — an
+  // unlicensed cover is never fetched ahead of the client's guard.
+  // A per-browser Safe Mode toggle is invisible server-side; there
+  // the preload may fetch cover bytes the guard then never displays
+  // (preload is not rendered, so nothing leaks visually).
+  if (!isBot) {
+    if (request.method === 'GET' && !botSafeModeOn(env)) {
+      const preloadMatch = HUMAN_COVER_PRELOAD_REGEX.exec(url.pathname);
+      if (preloadMatch) {
+        return humanItemPreloadResponse({ url, env, next }, preloadMatch[2]);
+      }
+    }
+    return next();
+  }
+
+  let identifier;
+  try {
+    identifier = decodeURIComponent(match[2]);
+  } catch {
+    // Malformed percent-encoding: plain shell, never a 500.
+    return next();
+  }
 
   // Canonical route control (2026-12-18): a wrong-type URL (e.g. a book id
-  // under /watch/) 301-redirects to the item's real page, for every visitor
-  // and bot, so each item has exactly one canonical URL. /item/:id stays
+  // under /watch/) 301-redirects to the item's real page for bots, so
+  // each item has exactly one indexed canonical URL. /item/:id stays
   // valid for every type — it is the universal Details & Files page.
-  const isBot = BOT_UA_REGEX.test(ua);
   let checkedMetadata = null;
   let checkedData = null;
   try {
@@ -841,10 +956,10 @@ export async function onRequest(context) {
         || (routeKind === 'read' && primary === 'book');
       // Safe Mode: unlicensed items get no bot SEO injection. Bots
       // receive a generic body (no title/description/cover/download
-      // leak); humans keep the SPA, whose own guard handles them.
+      // leak). Humans never reach here (handled above); the SPA's
+      // own guard handles them.
       if (checkedMetadata && botSafeModeOn(env)
         && !isLicensedLicense(checkedMetadata)) {
-        if (!isBot) return next();
         return genericBotResponse({ url, env, next },
           'Not available in Safe Mode',
           'This item is not part of the Safe Mode catalogue, which ' +
@@ -857,7 +972,6 @@ export async function onRequest(context) {
       }
     }
   } catch { /* metadata unreachable: serve the page as before */ }
-  if (!isBot) return next();
 
   try {
     let html = await shellHtml(env, url);

@@ -1262,3 +1262,52 @@ html[data-theme="dark"] .copy-dl-btn.copied{color:#3fd9ae}
 .detail-similar { margin: -8px 0 8px; min-width: 0; }
 .detail-similar .section-head { margin: 2px 0 12px; }
 .detail-similar[hidden] { display: none !important; }
+
+/* ==========================================================================
+   CLS reserves (2026-12-19) — skeleton/final height matching.
+   Card covers already reserve space via .media-thumb-wrap /
+   .detail-cover-box aspect-ratio; the mismatches were the text bodies
+   under them and async sections inserting above existing content.
+   ========================================================================== */
+/* Hub result count: empty div (0px) -> "N archived works" pushed the
+   whole grid down ~33px. Reserve the text line. */
+#hub-count { min-height: 1.5em; }
+/* Home hero carousel: slides swap title/meta every few seconds; a
+   1-line title after a 2-line one shrank the hero and shifted the
+   daily card + shelves. Reserve both clamped lines. */
+.hero-title { min-height: 2.3em; }
+.hero-meta { min-height: 3em; }
+@media (max-width: 767px) {
+  /* Mobile hero is copy-height-driven (cover is small/hidden), and the
+     skeleton copy was ~56px shorter than the final slide. */
+  .hero-spotlight { min-height: 308px; }
+}
+/* Item hero skeleton: bars sized to the final .detail-info children
+   (top bar / title / creator / follow / chips / primary / tiles /
+   collection actions) so the hero does not grow ~150px (desktop) /
+   ~400px (mobile) when metadata lands. Heights measured from the
+   rendered page; title bar sits between the 1- and 2-line cases. */
+.detail-skeleton-info { gap: 14px; }
+.detail-skeleton-info .sk-top { height: 44px; }
+.detail-skeleton-info .sk-title { height: 64px; }
+.detail-skeleton-info .sk-creator { height: 44px; }
+.detail-skeleton-info .sk-follow { height: 38px; }
+.detail-skeleton-info .sk-chips { height: 32px; }
+.detail-skeleton-info .sk-primary { height: 48px; }
+.detail-skeleton-info .sk-tiles { height: 68px; }
+.detail-skeleton-info .sk-collection { height: 44px; }
+@media (max-width: 767px) {
+  .detail-skeleton-info .sk-title { height: 58px; }
+  .detail-skeleton-info .sk-primary { height: 106px; }
+  .detail-skeleton-info .sk-tiles { height: 62px; }
+  .detail-skeleton-info .sk-collection { height: 96px; }
+}
+@media (max-width: 430px) {
+  .detail-skeleton-info .sk-tiles { height: 120px; }
+  .detail-skeleton-info .sk-collection { height: 152px; }
+}
+/* Reviews summary loads lazily near the viewport; the 1-line loading
+   note growing into the average+bars block pushed the review form
+   down. Reserve the block; reviewSection.js clears this when there
+   are no reviews so no permanent blank gap remains. */
+#lv-reviews #lv-rev-summary { min-height: 150px; }

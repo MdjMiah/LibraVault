@@ -21,9 +21,9 @@
  * { name, followedAt, alerts } and { id, author, title, identifier,
  * href, createdAt, demo }.
  */
-import { libraryStore } from '../store/libraryStore.js?v=20261219m';
-import { searchArchive, sanitizeSolrClause } from './archiveApi.js?v=20261219m';
-import { sendLocalNotification } from './notificationService.js?v=20261219m';
+import { libraryStore } from '../store/libraryStore.js?v=20261219n';
+import { searchArchive, sanitizeSolrClause } from './archiveApi.js?v=20261219n';
+import { sendLocalNotification } from './notificationService.js?v=20261219n';
 
 const STORAGE_KEY = 'libravault_follow_alerts_v1';
 const MAX_ALERTS = 50;

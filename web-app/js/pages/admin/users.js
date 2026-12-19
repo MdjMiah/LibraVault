@@ -4,9 +4,9 @@
  * ctx: { state, me, panel, alive, renderPanel, goto, confirmBox,
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
-import { esc, icon, idOf, isProUser, fmtDate } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219m';
-import { listUsers, updateUser, deleteUser } from '../../services/dataService.js?v=20261219m';
+import { esc, icon, idOf, isProUser, fmtDate } from './shared.js?v=20261219n';
+import { showToast } from '../../components/ui.js?v=20261219n';
+import { listUsers, updateUser, deleteUser } from '../../services/dataService.js?v=20261219n';
 
 export function view(ctx) {
   const { state, me, panel, alive, renderPanel, goto, confirmBox,

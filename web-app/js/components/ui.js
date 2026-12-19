@@ -11,12 +11,12 @@ import {
   buildCitations,
   licenseLabel,
   icon
-} from '../utils/format.js?v=20261219m';
-import { APP_VERSION } from '../data/updates.js?v=20261219m';
-import { t } from '../i18n.js?v=20261219m';
-import { authStore } from '../store/authStore.js?v=20261219m';
-import { adultCardState } from '../services/adultContent.js?v=20261219m';
-import { getSettings } from '../services/dataService.js?v=20261219m';
+} from '../utils/format.js?v=20261219n';
+import { APP_VERSION } from '../data/updates.js?v=20261219n';
+import { t } from '../i18n.js?v=20261219n';
+import { authStore } from '../store/authStore.js?v=20261219n';
+import { adultCardState } from '../services/adultContent.js?v=20261219n';
+import { getSettings } from '../services/dataService.js?v=20261219n';
 
 /** Settings for card rendering, guarded — failure means defaults. */
 function cardSettings() {
@@ -195,12 +195,21 @@ export function bindImageFallbacks(container) {
 }
 
 export function renderSkeletonCards(count = 6, isVideo = false) {
+  // Second arg: legacy boolean (true = video) or a mediatype string.
+  // The card class drives .media-thumb-wrap aspect-ratio, so audio /
+  // image skeletons must not use the tall 3/4 book cover shape or the
+  // shelf shrinks when real 1/1 cards land (CLS). Body bars match the
+  // final card body (2-line title + creator + foot row); the old
+  // 2-bar body was ~50px shorter than a real card.
+  const typeClass = isVideo === true ? 'is-video'
+    : { movies: 'is-video', video: 'is-video', audio: 'is-audio', etree: 'is-audio', image: 'is-image', software: 'is-software' }[isVideo] || '';
   return Array.from({ length: count }).map(() => `
-    <div class="media-card ${isVideo ? 'is-video' : ''}">
+    <div class="media-card ${typeClass}" aria-hidden="true">
       <div class="media-thumb-wrap skeleton"></div>
       <div class="media-card-body">
-        <div class="skeleton" style="height:16px;width:86%"></div>
-        <div class="skeleton" style="height:12px;width:58%;margin-top:4px"></div>
+        <div class="skeleton" style="height:38px;width:86%"></div>
+        <div class="skeleton" style="height:14px;width:58%;margin-top:4px"></div>
+        <div class="skeleton" style="height:14px;width:42%;margin-top:6px"></div>
       </div>
     </div>
   `).join('');
@@ -391,7 +400,7 @@ export function renderGlobalFooter() {
 
   // Newsletter signup (dynamic import: commerceWidgets imports showToast
   // from this module, so a static import would be circular).
-  import('./commerceWidgets.js?v=20261219m')
+  import('./commerceWidgets.js?v=20261219n')
     .then(({ mountNewsletter }) => {
       const slot = footer.querySelector('[data-footer-newsletter]');
       if (slot) mountNewsletter(slot, { source: 'footer', variant: 'footer' });

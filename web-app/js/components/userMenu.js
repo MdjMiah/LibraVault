@@ -9,13 +9,14 @@
  * authStore.currentUser()). Links carry data-nav for the router's global
  * interception; Log Out uses authStore and the navigate callback passed in.
  */
-import { authStore } from '../store/authStore.js?v=20261219m';
-import { libraryStore } from '../store/libraryStore.js?v=20261219m';
-import { icon, escapeHtml } from '../utils/format.js?v=20261219m';
-import { APP_VERSION } from '../data/updates.js?v=20261219m';
-import { getCachedStreak } from '../services/activityService.js?v=20261219m';
-import { t, languageSwitcherHtml, bindLanguageSwitcher } from '../i18n.js?v=20261219m';
-import { avatarHtml, avatarUrl } from './avatar.js?v=20261219m';
+import { authStore } from '../store/authStore.js?v=20261219n';
+import { libraryStore } from '../store/libraryStore.js?v=20261219n';
+import { icon, escapeHtml } from '../utils/format.js?v=20261219n';
+import { APP_VERSION } from '../data/updates.js?v=20261219n';
+import { getCachedStreak } from '../services/activityService.js?v=20261219n';
+import { t } from '../i18n.js?v=20261219n';
+import { languageMenuButtonHtml } from './languagePanel.js?v=20261219n';
+import { avatarHtml, avatarUrl } from './avatar.js?v=20261219n';
 
 // Logout glyph in the same stroke style as utils/format.js icon()
 // (no logout glyph exists there, and that file is outside this ownership).
@@ -147,10 +148,7 @@ export function mountUserMenu(slot, { navigate } = {}) {
             </button>`).join('')}
         </div>
       </div>
-      <div class="user-menu-theme">
-        <div class="user-menu-theme-label">${icon('explore', 18)}<span>${t('language')}</span></div>
-        ${languageSwitcherHtml()}
-      </div>
+      ${languageMenuButtonHtml()}
       ${user ? `
         <div class="user-menu-sep" role="separator"></div>
         <button type="button" class="user-menu-item is-danger" role="menuitem" id="user-menu-logout">
@@ -192,9 +190,11 @@ export function mountUserMenu(slot, { navigate } = {}) {
     else if (e.key === 'Tab') closeMenu();
   });
 
-  // Navigating via a menu link closes the dropdown (router handles data-nav).
+  // Navigating via a menu link closes the dropdown (router handles
+  // data-nav); the language row opens the mega panel (languagePanel.js
+  // delegation), so the dropdown closes behind it.
   menu.addEventListener('click', (e) => {
-    if (e.target.closest('a[data-nav]')) closeMenu();
+    if (e.target.closest('a[data-nav]') || e.target.closest('[data-lang-open]')) closeMenu();
   });
 
   // Theme lives here on mobile (topbar toggle hidden ≤767px); desktop
@@ -206,8 +206,6 @@ export function mountUserMenu(slot, { navigate } = {}) {
         b.setAttribute('aria-checked', String(b === btn)));
     });
   });
-
-  bindLanguageSwitcher(menu);
 
   wrap.querySelector('#user-menu-logout')?.addEventListener('click', () => {
     closeMenu();

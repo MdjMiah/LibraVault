@@ -2,10 +2,10 @@
  * Dedicated 5 Media Hubs (/books, /audio, /video, /images, /software)
  * Domain accent styling, curated sub-topic chips, Sort selector, and Load More pagination.
  */
-import { searchArchive } from '../services/archiveApi.js?v=20261219m';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219m';
-import { updatePageSeo } from '../utils/seo.js?v=20261219m';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219m';
+import { searchArchive } from '../services/archiveApi.js?v=20261219n';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219n';
+import { updatePageSeo } from '../utils/seo.js?v=20261219n';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219n';
 
 const HUB_CONFIG = {
   books: {
@@ -147,7 +147,7 @@ export async function renderHubPage({ root, hubKey }) {
     loading = true;
     if (reset) {
       page = 1;
-      grid.innerHTML = renderSkeletonCards(12, cfg.mediatype === 'movies');
+      grid.innerHTML = renderSkeletonCards(12, cfg.mediatype);
       loadMoreBtn.classList.add('hidden');
     } else {
       loadMoreBtn.textContent = 'Loading…';

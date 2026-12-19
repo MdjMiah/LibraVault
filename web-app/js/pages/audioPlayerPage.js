@@ -9,14 +9,14 @@
  * - Scrubber, -10s, Prev, Play/Pause, Next, +10s, Speed Selector, Sleep Timer Modal
  * - High-Craft Cleaned Chapters & Tracks Drawer
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219m';
-import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261219m';
-import { audioEngine } from '../components/audioEngine.js?v=20261219m';
-import { libraryStore } from '../store/libraryStore.js?v=20261219m';
-import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219m';
-import { updatePageSeo } from '../utils/seo.js?v=20261219m';
-import { openModal, shareItem, showToast } from '../components/ui.js?v=20261219m';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219m';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219n';
+import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261219n';
+import { audioEngine } from '../components/audioEngine.js?v=20261219n';
+import { libraryStore } from '../store/libraryStore.js?v=20261219n';
+import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219n';
+import { updatePageSeo } from '../utils/seo.js?v=20261219n';
+import { openModal, shareItem, showToast } from '../components/ui.js?v=20261219n';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219n';
 
 const AUDIO_SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const SLEEP_OPTIONS = [
@@ -124,7 +124,7 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
         <div class="vinyl-visualizer-stage">
           <canvas id="aud-vis-canvas" class="visualizer-canvas" width="280" height="280"></canvas>
           <div class="vinyl-disc" id="aud-vinyl-disc">
-            <img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" decoding="async" fetchpriority="high" />
+            <img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" loading="eager" decoding="async" fetchpriority="high" />
           </div>
         </div>
 

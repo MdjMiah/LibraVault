@@ -28,13 +28,13 @@
  *   (reviews are not needed for SEO); functions/ bot rendering
  *   never calls Firebase or this code at all.
  */
-import { escapeHtml, getInitials } from '../utils/format.js?v=20261219m';
-import { authStore } from '../store/authStore.js?v=20261219m';
-import { showToast } from './ui.js?v=20261219m';
+import { escapeHtml, getInitials } from '../utils/format.js?v=20261219n';
+import { authStore } from '../store/authStore.js?v=20261219n';
+import { showToast } from './ui.js?v=20261219n';
 import {
   listReviews, addReview, deleteLocalReview,
   REVIEW_MAX_BODY, REVIEW_MAX_TITLE, REVIEW_MAX_NAME
-} from '../services/reviewService.js?v=20261219m';
+} from '../services/reviewService.js?v=20261219n';
 
 export const REVIEW_FIRST_PAGE = 10;
 export const REVIEW_PAGE_SIZE = 10;
@@ -485,6 +485,8 @@ export function bindReviewsSection(root, item) {
         ? `★ ${sum.average ? sum.average.toFixed(1) : '—'} (${sum.count} review${sum.count === 1 ? '' : 's'})`
         : '';
     }
+    // CLS: summary space is reserved in CSS; release it if empty.
+    section.querySelector('#lv-rev-summary').style.minHeight = sum.count ? '' : '0';
     section.querySelector('#lv-rev-summary').innerHTML = sum.count ? `
       <div class="lv-cr-summary">
         <div class="lv-cr-avg">
@@ -577,6 +579,7 @@ export function bindReviewsSection(root, item) {
   // no Firebase/read cost), no-IntersectionObserver loads at once.
   let observer = null;
   if (isBotUserAgent(navigator.userAgent)) {
+    section.querySelector('#lv-rev-summary').style.minHeight = '0';
     section.querySelector('#lv-rev-summary').innerHTML = '';
     section.querySelector('#lv-rev-list').innerHTML = `
       <div class="lv-cr-empty">Reader reviews are available on this page in a web browser,
