@@ -1,7 +1,7 @@
 /** Profile photo avatar: image if present, initials fallback. */
-import { escapeHtml, getInitials } from '../utils/format.js?v=20261219k';
-import { authStore } from '../store/authStore.js?v=20261219k';
-import { showToast } from './ui.js?v=20261219k';
+import { escapeHtml, getInitials } from '../utils/format.js?v=20261219l';
+import { authStore } from '../store/authStore.js?v=20261219l';
+import { showToast } from './ui.js?v=20261219l';
 
 export function avatarUrl(user) {
   return user?.avatarUrl || user?.photoURL || '';

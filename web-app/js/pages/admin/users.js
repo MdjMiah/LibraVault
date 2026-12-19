@@ -5,8 +5,8 @@
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
 import { esc, icon, idOf, isProUser, fmtDate } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219k';
-import { listUsers, updateUser, deleteUser } from '../../services/dataService.js?v=20261219k';
+import { showToast } from '../../components/ui.js?v=20261219l';
+import { listUsers, updateUser, deleteUser } from '../../services/dataService.js?v=20261219l';
 
 export function view(ctx) {
   const { state, me, panel, alive, renderPanel, goto, confirmBox,
@@ -37,12 +37,62 @@ export function view(ctx) {
     : `<div class="adm-empty"><b>${q ? 'No users match your search.' : 'No users yet.'}</b><br/>
        ${q ? 'Try a different name or email.' : 'When people create accounts, they will appear here for role and Pro management.'}</div>`;
   return `${demoBanner()}${errorBanner()}
-  <section class="adm-card"><h2><span class="ic">${icon('users', 19)}</span>Users
+<style>
+/* Responsive fixes scoped to this tab (shell CSS lives in adminPage.js). */
+.adm-users .adm-pill{margin-top:0}
+.adm-users>h2{row-gap:6px}
+.adm-users .adm-mini{min-height:44px;white-space:nowrap}
+.adm-users .adm-switch.sm{width:64px;height:44px}
+.adm-users .adm-switch.sm::after{width:32px;height:32px}
+.adm-users .adm-switch.sm[aria-checked="true"]::after{transform:translateX(24px)}
+.adm-users .adm-table select{min-height:44px;font-size:16px;min-width:124px}
+.adm-users .adm-field input,.adm-users .adm-field select,.adm-users .adm-field textarea{
+  min-height:48px;font-size:16px}
+.adm-users .adm-mini:focus-visible,.adm-users .adm-switch:focus-visible,
+.adm-users .adm-btn:focus-visible{outline:2px solid var(--brand-gold);outline-offset:2px}
+
+.adm-users .adm-table{min-width:740px}
+.adm-users .adm-table td:nth-child(4),.adm-users .adm-table td:nth-child(5){white-space:nowrap}
+.adm-users .adm-search{max-width:560px}
+
+
+@media (max-width:1150px){
+  .adm-users .adm-table-wrap{overflow:visible;border:0;border-radius:0}
+  .adm-users .adm-table{min-width:0;background:none}
+  .adm-users .adm-table thead{display:none}
+  .adm-users .adm-table,.adm-users .adm-table tbody,.adm-users .adm-table tr,.adm-users .adm-table td{display:block;width:100%}
+  .adm-users .adm-table tr{margin-bottom:12px;padding:6px 14px;border-radius:16px;border:1px solid var(--card-border);
+    background:linear-gradient(160deg,var(--card-top),var(--card-bottom))}
+  .adm-users .adm-table td{display:flex;align-items:center;justify-content:space-between;gap:14px;
+    padding:9px 0;border-bottom:1px solid var(--divider-subtle);text-align:right}
+  .adm-users .adm-table td:last-child{border-bottom:0}
+  .adm-users .adm-table td::before{content:attr(data-label);flex:0 0 auto;text-align:left;color:var(--text-muted);
+    font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+  .adm-users .adm-table td .cell{min-width:0}
+  /* Identity / title cell reads as the card heading, not a right-aligned value */
+  .adm-users .adm-table td:first-child{flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding-top:12px}
+  .adm-users .adm-table td:first-child .cell{overflow-wrap:anywhere;line-height:1.5}
+  /* Actions: full-width tap row, buttons share the space and never crush */
+  .adm-users .adm-table td:last-child .cell{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;flex:1 1 auto}
+  .adm-users .adm-table td:last-child .adm-mini{flex:1 1 96px;min-width:0;margin:0}
+}
+
+@media (min-width:720px) and (max-width:1150px){
+  .adm-users .adm-table tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+  .adm-users .adm-table tr{margin-bottom:0}
+}
+@media (max-width:719px){
+  .adm-users .adm-form-actions .adm-btn{flex:1 1 100%}
+  .adm-users .adm-empty{padding:20px 14px}
+}
+
+</style>
+  <section class="adm-card adm-users"><h2><span class="ic">${icon('users', 19)}</span>Users
     <span class="adm-pill">${state.users.length} total • ${state.users.filter(isProUser).length} Pro</span></h2>
     <p class="sub">Change a role (User / Pro / Admin), switch Pro membership on or off, or delete an account.
     Changes save immediately.</p>
     <div class="adm-field adm-search"><label for="adm-user-q">Search users</label>
-      <input id="adm-user-q" type="search" placeholder="Name or email…" value="${esc(state.userQuery)}" /></div>
+      <input id="adm-user-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Name or email…" value="${esc(state.userQuery)}" /></div>
     ${body}</section>`;
 }
 

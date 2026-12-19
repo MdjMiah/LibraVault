@@ -18,16 +18,16 @@
  * configured, local demo data otherwise). Guard: logged-out visitors get
  * a login CTA; non-admins get access denied.
  */
-import { icon } from '../utils/format.js?v=20261219k';
-import { updatePageSeo } from '../utils/seo.js?v=20261219k';
-import { showToast } from '../components/ui.js?v=20261219k';
-import { authStore } from '../store/authStore.js?v=20261219k';
-import { avatarHtml, avatarCss } from '../components/avatar.js?v=20261219k';
+import { icon } from '../utils/format.js?v=20261219l';
+import { updatePageSeo } from '../utils/seo.js?v=20261219l';
+import { showToast } from '../components/ui.js?v=20261219l';
+import { authStore } from '../store/authStore.js?v=20261219l';
+import { avatarHtml, avatarCss } from '../components/avatar.js?v=20261219l';
 import {
-  isDemoMode, saveSettings,
+  isDemoMode, probeFirebaseConnection, saveSettings,
   listUsers, listProducts, listPosts, listDonations, getStats,
   listCoupons, listReferrals
-} from '../services/dataService.js?v=20261219k';
+} from '../services/dataService.js?v=20261219l';
 import { esc, readSettings, demoBanner, errorBanner } from './admin/shared.js';
 
 const TABS = [
@@ -50,26 +50,28 @@ const TABS = [
 
 /* One lazy loader per tab — the tab's code downloads only when opened. */
 const TAB_LOADERS = {
-    overview: () => import('./admin/overview.js?v=20261219k'),
-    analytics: () => import('./admin/analytics.js?v=20261219k'),
-    mode: () => import('./admin/mode.js?v=20261219k'),
-    users: () => import('./admin/users.js?v=20261219k'),
-    products: () => import('./admin/products.js?v=20261219k'),
-    blog: () => import('./admin/blog.js?v=20261219k'),
-    donations: () => import('./admin/donations.js?v=20261219k'),
-    payments: () => import('./admin/payments.js?v=20261219k'),
-    subscriptions: () => import('./admin/subscriptions.js?v=20261219k'),
-    coupons: () => import('./admin/coupons.js?v=20261219k'),
-    engagement: () => import('./admin/engagement.js?v=20261219k'),
-    comments: () => import('./admin/comments.js?v=20261219k'),
-    seo: () => import('./admin/seo.js?v=20261219k'),
-    backup: () => import('./admin/backup.js?v=20261219k'),
-    settings: () => import('./admin/settings.js?v=20261219k')
+    overview: () => import('./admin/overview.js?v=20261219l'),
+    analytics: () => import('./admin/analytics.js?v=20261219l'),
+    mode: () => import('./admin/mode.js?v=20261219l'),
+    users: () => import('./admin/users.js?v=20261219l'),
+    products: () => import('./admin/products.js?v=20261219l'),
+    blog: () => import('./admin/blog.js?v=20261219l'),
+    donations: () => import('./admin/donations.js?v=20261219l'),
+    payments: () => import('./admin/payments.js?v=20261219l'),
+    subscriptions: () => import('./admin/subscriptions.js?v=20261219l'),
+    coupons: () => import('./admin/coupons.js?v=20261219l'),
+    engagement: () => import('./admin/engagement.js?v=20261219l'),
+    comments: () => import('./admin/comments.js?v=20261219l'),
+    seo: () => import('./admin/seo.js?v=20261219l'),
+    backup: () => import('./admin/backup.js?v=20261219l'),
+    settings: () => import('./admin/settings.js?v=20261219l')
 };
 
 async function resolveDemoMode() {
-  try { return !!(typeof isDemoMode === 'function' ? await isDemoMode() : isDemoMode); }
-  catch { return true; }
+  // Probe first: isDemoMode() is sync-false until the Firebase probe
+  // settles, so reading it early can label demo data as LIVE.
+  try { await probeFirebaseConnection(); } catch { /* fall through */ }
+  try { return !!isDemoMode(); } catch { return true; }
 }
 
 const CSS = `
@@ -492,6 +494,9 @@ export function renderAdminPage({ root, query, navigate }) {
     ]);
     if (!alive()) return;
     state.demo = demo.status === 'fulfilled' ? demo.value : true;
+    // Re-read after the data loads settle: a fallback discovered while
+    // loading must flip the pill to DEMO, never leave it saying LIVE.
+    state.demo = await resolveDemoMode();
     state.settings = readSettings();
     const failed = [];
     const take = (res, key, label) => {
@@ -503,7 +508,7 @@ export function renderAdminPage({ root, query, navigate }) {
     state.stats = stats.status === 'fulfilled' ? stats.value : null;
     state.transactions = null; state.plans = null; state.subscriptions = null;
     try {
-      const ds = await import('../services/dataService.js?v=20261219k');
+      const ds = await import('../services/dataService.js?v=20261219l');
       dsExtra = ds;
       if (typeof ds.listTransactions === 'function') {
         const tx = await ds.listTransactions();

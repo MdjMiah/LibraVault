@@ -11,9 +11,23 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.9.6';
+export const APP_VERSION = '1.9.7';
 
 export const UPDATES = [
+  {
+    version: '1.9.7',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'Dashboard professional audit + old links rescued',
+    summary: 'Every dashboard screen audited on desktop, tablet and mobile in dark and light. Old indexed links now redirect to the right page.',
+    items: [
+      { tag: 'Improved', text: 'Compact professional footer with short single-line menus; mobile APP widget centered with two-column menus.' },
+      { tag: 'Improved', text: 'Dashboard sidebar stays fixed full-height; no double sidebar, no empty gutter.' },
+      { tag: 'Fixed', text: 'Tables become readable cards on small screens; all tap targets at least 44px; no horizontal overflow anywhere.' },
+      { tag: 'Fixed', text: 'Wishlist section now shows your wishlist; invisible theme button and clipped titles fixed.' },
+      { tag: 'New', text: 'Old indexed URLs like /items/<id> redirect straight to the typed page (/book/, /watch/, /audio/) Google indexes.' }
+    ]
+  },
   {
     version: '1.9.6',
     date: '2026-12-19',

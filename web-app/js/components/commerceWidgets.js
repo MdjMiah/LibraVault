@@ -5,11 +5,11 @@
  * All persistence via commerceService (demo/local-first); checkout via
  * paymentService.pay (demo modal or Razorpay test/live per settings).
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261219k';
-import { showToast } from './ui.js?v=20261219k';
-import { authStore } from '../store/authStore.js?v=20261219k';
-import { getSettings } from '../services/dataService.js?v=20261219k';
-import { pay } from '../services/paymentService.js?v=20261219k';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219l';
+import { showToast } from './ui.js?v=20261219l';
+import { authStore } from '../store/authStore.js?v=20261219l';
+import { getSettings } from '../services/dataService.js?v=20261219l';
+import { pay } from '../services/paymentService.js?v=20261219l';
 import {
   isWishlisted, toggleWishlist,
   subscribePriceAlert, listPriceAlerts, removePriceAlert,
@@ -17,7 +17,7 @@ import {
   createGift, redeemGift,
   subscribeNewsletter, unsubscribeNewsletter, subscriberStatus,
   isValidEmail, normalizeEmail
-} from '../services/commerceService.js?v=20261219k';
+} from '../services/commerceService.js?v=20261219l';
 
 const esc = escapeHtml;
 const inr = (n) => '₹' + (Number(n) || 0).toLocaleString('en-IN',
@@ -263,12 +263,11 @@ export function mountNewsletter(el, { source = 'footer', variant = 'card', user 
       <div class="lvx-news-msg${isError ? ' err' : ''}" role="${isError ? 'alert' : 'status'}">
         ${message ? esc(message) : (already && mode === 'subscribe'
           ? 'You are already subscribed with this email on this device.'
-          : 'One thoughtful email a week — new books, reading lists and LibraVault news. No spam.')}
+          : 'No spam — unsubscribe anytime.')}
         <button type="button" class="lvx-link-btn" data-lvx-news-toggle>
           ${mode === 'subscribe' ? 'Unsubscribe instead' : 'Back to subscribe'}</button>
       </div>
-      <p class="lvx-demo-note"><b>Demo list:</b> signups are stored on this device
-        (Admin → Engagement) until a mail service is connected.</p>`;
+      <p class="lvx-demo-note"><b>Demo list:</b> stored on this device until a mail service is connected.</p>`;
 
     el.innerHTML = variant === 'footer'
       ? `<style>${COMMERCE_CSS}</style>
@@ -279,8 +278,7 @@ export function mountNewsletter(el, { source = 'footer', variant = 'card', user 
       : `<style>${COMMERCE_CSS}</style>
          <section class="lvx-card" aria-labelledby="${id}-h">
            <h3 id="${id}-h"><span class="ic">${icon('mail', 19)}</span> The Vault Letter</h3>
-           <p class="lvx-sub">New public-domain finds, reading lists and product news —
-             straight to your inbox, once a week.</p>
+           <p class="lvx-sub">New books, reading lists &amp; LibraVault news — once a week.</p>
            ${form}
          </section>`;
 

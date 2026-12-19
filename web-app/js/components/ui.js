@@ -11,9 +11,10 @@ import {
   buildCitations,
   licenseLabel,
   icon
-} from '../utils/format.js?v=20261219k';
-import { APP_VERSION } from '../data/updates.js?v=20261219k';
-import { t } from '../i18n.js?v=20261219k';
+} from '../utils/format.js?v=20261219l';
+import { APP_VERSION } from '../data/updates.js?v=20261219l';
+import { t } from '../i18n.js?v=20261219l';
+import { authStore } from '../store/authStore.js?v=20261219l';
 
 export function showToast(message) {
   const root = document.getElementById('toast-root');
@@ -274,6 +275,12 @@ export function renderGlobalFooter() {
   const footer = document.getElementById('site-footer');
   if (!footer) return;
   const year = new Date().getFullYear();
+  // Auth-aware account link: logged-in users never see Log In / Sign Up.
+  let user = null;
+  try { user = authStore.currentUser(); } catch { user = null; }
+  const accountLink = user
+    ? `<li><a href="/dashboard" data-nav>${t('myDashboard')}</a></li>`
+    : `<li><a href="/login" data-nav>${t('logIn')} / ${t('signUp')}</a></li>`;
   footer.innerHTML = `
     <div class="footer-inner">
       <div class="footer-grid">
@@ -300,62 +307,65 @@ export function renderGlobalFooter() {
           </div>
         </div>
 
-        <nav class="footer-col" aria-label="${t('browse')}">
+        <nav class="footer-col footer-col-browse" aria-label="${t('browse')}">
           <h4>${t('browse')}</h4>
           <ul class="footer-links">
             <li><a href="/" data-nav>${t('explore')}</a></li>
-            <li><a href="/books" data-nav>${t('booksTexts')}</a></li>
-            <li><a href="/audio" data-nav>${t('audiobooksAudio')}</a></li>
-            <li><a href="/video" data-nav>${t('cinemaVideo')}</a></li>
-            <li><a href="/images" data-nav>${t('highResImages')}</a></li>
+            <li><a href="/books" data-nav>${t('books')}</a></li>
+            <li><a href="/audio" data-nav>${t('audio')}</a></li>
+            <li><a href="/video" data-nav>${t('video')}</a></li>
+            <li><a href="/images" data-nav>${t('images')}</a></li>
             <li><a href="/software" data-nav>${t('software')}</a></li>
-            <li><a href="/bengali" data-nav>বাংলা · ${t('bengaliCollection')}</a></li>
+            <li><a href="/bengali" data-nav>বাংলা</a></li>
           </ul>
         </nav>
 
-        <nav class="footer-col" aria-label="${t('libraryTools')}">
+        <nav class="footer-col footer-col-library" aria-label="${t('libraryTools')}">
           <h4>${t('libraryTools')}</h4>
           <ul class="footer-links">
             <li><a href="/library" data-nav>${t('myLibrary')}</a></li>
             <li><a href="/library?tab=watchlater" data-nav>${t('watchLater')}</a></li>
-            <li><a href="/tools" data-nav>${t('studioToolsBackup')}</a></li>
-            <li><a href="/settings" data-nav>${t('appearanceSettings')}</a></li>
-            <li><a href="/search" data-nav>${t('advancedSearch')}</a></li>
+            <li><a href="/leaderboard" data-nav>${t('leaderboard')}</a></li>
+            <li><a href="/search" data-nav>${t('search')}</a></li>
+            <li><a href="/tools" data-nav>${t('studioTools')}</a></li>
+            <li><a href="/settings" data-nav>${t('settings')}</a></li>
+            ${accountLink}
           </ul>
         </nav>
 
-        <nav class="footer-col" aria-label="${t('app')}">
-          <h4>${t('app')}</h4>
+        <nav class="footer-col footer-col-app" aria-label="${t('app')}">
+          <h4><span class="footer-app-orn" aria-hidden="true"></span><span class="footer-app-title">${t('app')}</span><span class="footer-app-orn" aria-hidden="true"></span></h4>
           <ul class="footer-links">
             <li><a href="/blog" data-nav>${t('blog')}</a></li>
             <li><a href="/products" data-nav>${t('products')}</a></li>
-            <li><a href="/wishlist" data-nav>${t('wishlist')}</a></li>
-            <li><a href="/quiz" data-nav>${t('dailyQuiz')}</a></li>
             <li><a href="/pro" data-nav>${t('goPro')}</a></li>
-            <li><a href="/redeem" data-nav>${t('giftRedeem')}</a></li>
             <li><a href="/donate" data-nav>${t('donate')}</a></li>
             <li><a href="/features" data-nav>${t('features')}</a></li>
             <li><a href="/updates" data-nav>${t('versionUpdates')}</a></li>
-            <li><a href="/dashboard" data-nav>${t('myDashboard')}</a></li>
-            <li><a href="/login" data-nav>${t('logIn')} / ${t('signUp')}</a></li>
             <li><a href="/about" data-nav>${t('about')}</a></li>
-            <li><a href="/contact" data-nav>${t('contact')}</a></li>
-            <li><a href="/faq" data-nav>${t('faq')}</a></li>
           </ul>
         </nav>
-      </div>
 
-      <div data-footer-newsletter style="max-width:640px;margin:26px 0 4px"></div>
+        <div class="footer-col footer-col-news">
+          <h4>The Vault Letter</h4>
+          <p class="footer-news-text">New books, reading lists &amp; LibraVault news — once a week.</p>
+          <div data-footer-newsletter></div>
+        </div>
+      </div>
 
       <div class="footer-bottom">
         <span class="footer-copyright">${t('footerCopyright', { year })}</span>
         <span class="footer-credit">${t('poweredBy')} <a href="https://archive.org" target="_blank" rel="noopener noreferrer">Internet Archive ${icon('external', 12)}</a></span>
         <span class="footer-legal">
+          <a href="/contact" data-nav>${t('contact')}</a>
+          <span class="footer-legal-sep" aria-hidden="true">·</span>
+          <a href="/faq" data-nav>${t('faq')}</a>
+          <span class="footer-legal-sep" aria-hidden="true">·</span>
           <a href="/privacy" data-nav>${t('privacy')}</a>
           <span class="footer-legal-sep" aria-hidden="true">·</span>
           <a href="/terms" data-nav>${t('terms')}</a>
           <span class="footer-legal-sep" aria-hidden="true">·</span>
-          <a href="/dmca" data-nav>${t('dmca')}</a>
+          <a href="/dmca" data-nav title="${t('dmca')}">DMCA</a>
         </span>
       </div>
     </div>
@@ -363,7 +373,7 @@ export function renderGlobalFooter() {
 
   // Newsletter signup (dynamic import: commerceWidgets imports showToast
   // from this module, so a static import would be circular).
-  import('./commerceWidgets.js?v=20261219k')
+  import('./commerceWidgets.js?v=20261219l')
     .then(({ mountNewsletter }) => {
       const slot = footer.querySelector('[data-footer-newsletter]');
       if (slot) mountNewsletter(slot, { source: 'footer', variant: 'footer' });

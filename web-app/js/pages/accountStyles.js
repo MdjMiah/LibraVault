@@ -131,8 +131,8 @@ export const ACCOUNT_CSS = `
 .auth-feat-ic{display:flex;align-items:center;justify-content:center;width:21px;height:21px;flex:0 0 21px;margin-top:1px;
   border-radius:50%;color:#0B0E16;background:linear-gradient(140deg,#FFDF9B,#F5B749)}
 /* Form panel */
-.auth-panel{display:flex;align-items:center;justify-content:center;padding:clamp(26px,4vw,48px)}
-.auth-form{width:100%;max-width:420px}
+.auth-panel{display:flex;align-items:center;justify-content:center;padding:clamp(26px,4vw,48px);min-width:0}
+.auth-form{width:100%;max-width:420px;min-width:0}
 .auth-head,.auth-social,.auth-divider,.auth-field,.auth-row,.auth-submit{
   animation:authRise .55s var(--ease-studio) var(--d,0s) both}
 .auth-eyebrow{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
@@ -141,7 +141,7 @@ export const ACCOUNT_CSS = `
 .auth-head h1{margin:16px 0 0;font-family:var(--font-display);font-size:clamp(1.75rem,3.4vw,2.25rem);
   line-height:1.12;letter-spacing:-.02em;color:var(--text-primary)}
 .auth-head p{margin:10px 0 0;color:var(--text-secondary);line-height:1.65;font-size:.95rem}
-.auth-social{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:26px}
+.auth-social{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:26px}
 .auth-social-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;
   padding:11px 8px;border-radius:14px;cursor:pointer;font-size:.9rem;font-weight:700;color:var(--text-primary);
   border:1px solid var(--card-border);background:var(--pill-bg);
@@ -215,11 +215,11 @@ export const ACCOUNT_CSS = `
 .auth-switch a{color:var(--brand-gold);font-weight:800;text-decoration:none}
 .auth-switch a:hover{text-decoration:underline}
 @media (max-width:900px){
-  .auth-shell{grid-template-columns:1fr;max-width:560px;border-radius:24px}
+  .auth-shell{grid-template-columns:minmax(0,1fr);max-width:560px;border-radius:24px}
   .auth-visual-inner{padding:24px 24px 26px}
   .auth-visual-title{margin-top:22px;font-size:1.85rem}
   .auth-visual-sub{margin-top:10px;font-size:.92rem}
-  .auth-tiles{grid-template-columns:repeat(4,1fr);gap:8px;margin-top:20px}
+  .auth-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:20px}
   .auth-tile{flex-direction:column;gap:7px;padding:12px 4px;font-size:.72rem;text-align:center}
   .auth-tile-ic{width:34px;height:34px;flex-basis:34px}
   .auth-feats{display:none}
@@ -331,4 +331,9 @@ export const ACCOUNT_CSS = `
   .dash-topbar-actions .dash-btn{padding:9px 12px}
 }
 .lv-avatar-img{overflow:hidden;padding:0!important}.lv-avatar-img img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+/* QA D2: auth content never clips at 320/390 */
+.auth-tile{min-width:0}.auth-tile span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.auth-social-btn{min-width:0;white-space:nowrap;overflow:hidden}
+.auth-visual-sub,.auth-head p{overflow-wrap:anywhere}
 `;
+

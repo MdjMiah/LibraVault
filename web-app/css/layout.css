@@ -539,7 +539,9 @@ button.sidebar-user-action:hover {
   margin-top: auto;
   background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-surface-low) 100%);
   position: relative;
-  padding: 48px 28px 30px;
+  padding: 36px 28px 24px;
+  container-type: inline-size;
+  container-name: site-footer;
   transition: padding-bottom var(--transition-med);
 }
 
@@ -578,11 +580,18 @@ body.has-mini-player .site-footer {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: minmax(260px, 1.6fr) 1fr 1fr 1fr;
-  gap: 28px 40px;
-  margin-bottom: 36px;
+  grid-template-columns: minmax(214px, 1.28fr) minmax(96px, 0.62fr) minmax(122px, 0.78fr) minmax(122px, 0.78fr) minmax(250px, 1.5fr);
+  grid-template-areas: "brand browse library app news";
+  gap: 24px 32px;
+  margin-bottom: 22px;
   align-items: start;
 }
+.footer-brand-col { grid-area: brand; }
+.footer-col-browse { grid-area: browse; }
+.footer-col-library { grid-area: library; }
+.footer-col-app { grid-area: app; }
+.footer-col-news { grid-area: news; }
+.footer-app-orn { display: none; }
 
 /* Brand column — own classes so sidebar-collapsed / tablet brand-hiding
    rules (.brand-logo-link, .brand-wordmark) never hide the footer brand */
@@ -596,13 +605,13 @@ body.has-mini-player .site-footer {
   transition: transform var(--transition-fast);
 }
 .footer-brand-link:hover { transform: translateY(-1px); }
-.footer-brand-link .brand-mark { width: 40px; height: 40px; font-size: 20px; border-radius: 12px; }
+.footer-brand-link .brand-mark { width: 36px; height: 36px; font-size: 18px; border-radius: 11px; flex-shrink: 0; }
 .footer-brand-text { display: flex; flex-direction: column; gap: 1px; line-height: 1.15; min-width: 0; }
 .footer-brand-name {
   font-family: var(--font-brand);
   font-weight: 800;
-  font-size: 1.12rem;
-  letter-spacing: 0.14em;
+  font-size: 1rem;
+  letter-spacing: 0.12em;
   white-space: nowrap;
   background: linear-gradient(90deg, var(--brand-gold-highlight), var(--brand-gold));
   -webkit-background-clip: text;
@@ -637,18 +646,18 @@ body.has-mini-player .site-footer {
 }
 
 .footer-brand-desc {
-  margin: 14px 0 16px;
-  font-size: 0.88rem;
+  margin: 11px 0 12px;
+  font-size: 0.84rem;
   color: var(--text-secondary);
-  max-width: 340px;
-  line-height: 1.65;
+  max-width: 320px;
+  line-height: 1.55;
 }
 
 .footer-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 18px;
+  gap: 6px;
+  margin-bottom: 13px;
 }
 .footer-badge {
   display: inline-flex;
@@ -667,13 +676,13 @@ body.has-mini-player .site-footer {
 }
 
 /* Social-style shortcut icon buttons */
-.footer-socials { display: flex; flex-wrap: wrap; gap: 10px; }
+.footer-socials { display: flex; flex-wrap: wrap; gap: 8px; }
 .footer-social-btn {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--pill-bg);
   border: 1px solid var(--card-border);
   color: var(--text-secondary);
@@ -693,22 +702,25 @@ body.has-mini-player .site-footer {
 /* Link columns */
 .footer-col { min-width: 0; }
 .footer-col h4 {
-  margin: 4px 0 16px;
-  padding-bottom: 10px;
+  margin: 2px 0 9px;
+  padding-bottom: 7px;
   position: relative;
   font-family: var(--font-display);
-  font-size: 0.82rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .footer-col h4::after {
   content: "";
   position: absolute;
   left: 0;
   bottom: 0;
-  width: 28px;
+  width: 22px;
   height: 2px;
   border-radius: 2px;
   background: linear-gradient(90deg, var(--brand-gold), transparent);
@@ -720,19 +732,24 @@ body.has-mini-player .site-footer {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
+.footer-links li { min-width: 0; }
 .footer-links a,
 .footer-links button {
   position: relative;
-  font-size: 0.9rem;
-  line-height: 1.45;
+  font-size: 0.86rem;
+  line-height: 1.35;
   color: var(--text-secondary);
   text-align: left;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 0 5px 14px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 4px 0 4px 13px;
   border-radius: 6px;
   transition: color var(--transition-fast), transform var(--transition-fast);
 }
@@ -763,7 +780,7 @@ body.has-mini-player .site-footer {
 
 /* Bottom copyright / credit / legal bar */
 .footer-bottom {
-  padding-top: 22px;
+  padding-top: 16px;
   border-top: 1px solid var(--divider-subtle);
   display: flex;
   flex-wrap: wrap;
@@ -1130,7 +1147,7 @@ body.has-mini-player .site-footer {
 .topbar { padding-left: var(--gutter); padding-right: var(--gutter); }
 .sidebar-collapse-btn { width: var(--tap); height: var(--tap); }
 .topbar-search-clear { width: var(--tap); height: var(--tap); right: 2px; }
-.footer-links a, .footer-links button { min-height: 40px; }
+.footer-links a, .footer-links button { min-height: 30px; }
 
 /* Tablet: icon rail instead of full sidebar (768–1100px) */
 @media (min-width: 768px) and (max-width: 1100px) {
@@ -1358,12 +1375,15 @@ html.dashboard-route .page-root {
   padding: 0 !important;
 }
 html.dashboard-route .main-column {
-  display: block;
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
 }
 html.dashboard-route .page-root {
-  display: block;
-  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-height: 0;
 }
 /* Mini player stays, re-anchored to the dashboard sidebar width
    (the collapsed site-sidebar offset must not pull it over .dash-side) */
@@ -1374,7 +1394,8 @@ html.dashboard-route #mini-audio-bar {
 .dash-shell {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
-  min-height: 100dvh;
+  flex: 1 0 auto;
+  min-height: 0;
   width: 100%;
   background: var(--bg-canvas);
   color: var(--text-primary);
@@ -1504,7 +1525,7 @@ a.dash-brand:hover { color: var(--brand-gold); }
 /* Main column: sticky topbar + scrolling content */
 .dash-main {
   min-width: 0;
-  min-height: 100dvh;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background: var(--bg-canvas);
@@ -1667,7 +1688,360 @@ body.has-mini-player .dash-content {
 
 .lv-avatar-img{overflow:hidden;padding:0!important}.lv-avatar-img img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 
-/* Dashboard keeps the site footer (user choice 2026-12-19), offset past dash sidebar */
+/* Dashboard keeps the site footer (user choice 2026-12-19), offset past
+   the fixed dash sidebar. Guard pages have no sidebar -> full width. */
 @media (min-width: 861px) {
-  html.dashboard-route .site-footer { margin-left: 260px; }
+  html.dashboard-route body:has(.dash-side) .site-footer { margin-left: 260px; }
+}
+
+/* ==========================================================================
+   Compact professional footer (2026-12-19, site-wide + dashboards)
+   5 balanced columns: Brand / Browse / Library / App / Newsletter.
+   Layout responds to the FOOTER's own width (container queries), so it
+   stays correct beside the site sidebar, collapsed rail, or the fixed
+   260px dashboard sidebar. Short single-line labels, small headings.
+   ========================================================================== */
+.footer-news-text {
+  margin: 0 0 12px;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  max-width: 30ch;
+}
+/* Newsletter widget, footer variant: our column heading replaces its h4 */
+.site-footer .lvx-news-footer > h4 { display: none; }
+.site-footer .lvx-news { display: flex; flex-wrap: nowrap; gap: 8px; }
+.site-footer .lvx-news input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 15px;
+  border-radius: var(--radius-pill);
+  box-sizing: border-box;
+  border: 1px solid var(--card-border);
+  background: var(--pill-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.92rem;
+}
+.site-footer .lvx-news input:focus {
+  outline: 2px solid var(--brand-gold-border);
+  border-color: var(--brand-gold);
+}
+.site-footer .lvx-news .btn-gold {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding-inline: 18px;
+  justify-content: center;
+  white-space: nowrap;
+}
+.site-footer .lvx-news-msg {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  margin-top: 9px;
+  color: var(--text-secondary);
+}
+.site-footer .lvx-demo-note {
+  font-size: 0.74rem;
+  line-height: 1.45;
+  margin-top: 6px;
+  color: var(--text-muted);
+}
+
+/* Tablet footer width: 4 menu columns, newsletter as an integrated
+   full-width strip (heading/text left, form right) — never a tall row. */
+@container site-footer (max-width: 1050px) {
+  .footer-grid > .footer-brand-col { grid-column: brand; }
+  .footer-grid {
+    grid-template-columns: minmax(180px, 1.35fr) minmax(88px, 0.7fr) minmax(108px, 0.85fr) minmax(108px, 0.85fr);
+    grid-template-areas:
+      "brand browse library app"
+      "news news news news";
+    gap: 20px 26px;
+  }
+  .footer-badges { display: none; }
+  .footer-col-news {
+    display: grid;
+    grid-template-columns: minmax(190px, 0.75fr) minmax(0, 1.6fr);
+    column-gap: 28px;
+    align-items: center;
+    padding-top: 18px;
+    border-top: 1px solid var(--divider-subtle);
+  }
+  .footer-col-news h4 { grid-column: 1; margin-bottom: 6px; }
+  .footer-col-news .footer-news-text { grid-column: 1; margin-bottom: 0; }
+  .footer-col-news [data-footer-newsletter] { grid-column: 2; grid-row: 1 / span 2; min-width: 0; }
+  .site-footer .lvx-news { flex-wrap: nowrap; }
+  .site-footer .lvx-news input { flex: 1 1 auto; }
+  .site-footer .lvx-news .btn-gold { flex: 0 0 auto; padding-inline: 20px; }
+}
+
+/* Small screens: menu links split into TWO columns (Browse | Library),
+   APP as a centered ornamental widget card in the middle (gold rules +
+   diamonds on both sides, its links in two centered sub-columns),
+   newsletter compact below. No one-long-column footer. */
+@container site-footer (max-width: 600px) {
+  .footer-grid > .footer-brand-col { grid-column: brand; }
+  .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "brand brand"
+      "browse library"
+      "app app"
+      "news news";
+    gap: 18px 18px;
+    margin-bottom: 16px;
+  }
+  .footer-brand-col { text-align: center; }
+  .footer-brand-link { justify-content: center; }
+  .footer-brand-desc { margin-inline: auto; }
+  .footer-badges { display: none; }
+  .footer-socials { justify-content: center; }
+  .footer-social-btn { width: 40px; height: 40px; }
+  .footer-col h4 { margin-bottom: 9px; }
+  .footer-links a, .footer-links button { min-height: 34px; font-size: 0.88rem; }
+  /* APP widget: centered card, ornaments both sides */
+  .footer-col-app {
+    text-align: center;
+    padding: 14px 14px 10px;
+    border: 1px solid var(--brand-gold-border);
+    border-radius: 18px;
+    background:
+      radial-gradient(ellipse at top center, var(--brand-gold-soft), transparent 72%),
+      linear-gradient(180deg, var(--bg-surface), var(--bg-surface-low));
+    box-shadow: var(--card-shadow);
+  }
+  .footer-col-app h4 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 0;
+    margin-bottom: 12px;
+    overflow: visible;
+  }
+  .footer-col-app h4::after { display: none; }
+  .footer-app-title { flex: 0 0 auto; letter-spacing: 0.22em; }
+  .footer-app-orn {
+    display: block;
+    flex: 1 1 0;
+    height: 1px;
+    position: relative;
+    background: linear-gradient(90deg, transparent, var(--brand-gold-border));
+  }
+  .footer-app-orn:last-child {
+    background: linear-gradient(90deg, var(--brand-gold-border), transparent);
+  }
+  .footer-app-orn::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    background: var(--brand-gold);
+    transform: translateY(-50%) rotate(45deg);
+  }
+  .footer-app-orn:first-child::after { right: -3px; }
+  .footer-app-orn:last-child::after { left: -3px; }
+  .footer-col-app .footer-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px 14px;
+  }
+  .footer-col-app .footer-links a { justify-content: center; padding-inline: 4px; }
+  .footer-col-app .footer-links a::before { display: none; }
+  .footer-col-app .footer-links a:hover { transform: none; }
+  /* Newsletter: one compact row, no repeated intro line */
+  .footer-col-news {
+    display: block;
+    padding-top: 16px;
+    border-top: 1px solid var(--divider-subtle);
+  }
+  .footer-col-news .footer-news-text { display: none; }
+  .site-footer .lvx-news { flex-wrap: nowrap; }
+  .site-footer .lvx-news input { flex: 1 1 auto; font-size: 16px; }
+  .site-footer .lvx-news .btn-gold { flex: 0 0 auto; padding-inline: 16px; }
+  .footer-bottom { justify-content: center; text-align: center; }
+  .footer-legal { margin-left: 0; justify-content: center; }
+}
+@media (max-width: 767px) {
+  .site-footer { padding: 28px 16px calc(var(--mobile-nav-height) + 36px + var(--safe-bottom)); }
+  body.has-mini-player .site-footer {
+    padding-bottom: calc(var(--mobile-nav-height) + var(--mini-player-height) + 48px + var(--safe-bottom));
+  }
+  /* No version badge beside the logo in the mobile header
+     (kept in the desktop sidebar + footer). */
+  .topbar-mobile-brand .brand-version { display: none; }
+}
+/* Dashboard routes have no mobile tab bar: footer sits at the true
+   page bottom, full width, nothing hidden behind it. */
+@media (max-width: 860px) {
+  html.dashboard-route .site-footer {
+    margin-left: 0;
+    padding-bottom: calc(26px + var(--safe-bottom, 0px));
+  }
+  html.dashboard-route body.has-mini-player .site-footer {
+    padding-bottom: calc(var(--mini-player-height) + 36px + var(--safe-bottom, 0px));
+  }
+}
+
+/* ==========================================================================
+   Dashboard sidebar: fixed full-height on desktop (2026-12-19)
+   A sticky sidebar scrolls away once its grid row ends, leaving an
+   empty gutter beside the footer. Fixed keeps it full-height beside
+   content AND footer; the nav scrolls internally so brand + user
+   card / log out are always visible (admin bottom never cut off).
+   ========================================================================== */
+@media (min-width: 861px) {
+  .dash-shell { display: block; padding-left: 260px; }
+  html.dashboard-route .dash-shell.dash-shell--guard { padding-left: 0; }
+  .dash-side {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 260px;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    z-index: 40;
+  }
+  .dash-brand, .dash-side-foot { flex: 0 0 auto; }
+  .dash-nav {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding-right: 2px;
+    margin-right: -2px;
+  }
+  .dash-nav-link { min-height: 38px; padding: 8px 12px; font-size: 0.92rem; }
+}
+
+/* Dashboard shell must not retain a transform (fade-in-up fill): a
+   transformed ancestor becomes the containing block for the fixed
+   sidebar/top bar and it would scroll away with the page. */
+html.dashboard-route .dash-shell { animation: none; transform: none; }
+
+/* Mobile/tablet dashboard: fixed top bar (brand + user row, nav strip)
+   so navigation stays usable over content AND footer; the shell
+   reserves exactly the bar's height. */
+@media (max-width: 860px) {
+  .dash-shell { padding-top: calc(102px + var(--safe-top, 0px)); }
+  html.dashboard-route .dash-shell.dash-shell--guard { padding-top: 0; }
+  .dash-side {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: calc(102px + var(--safe-top, 0px));
+    max-height: calc(102px + var(--safe-top, 0px));
+    overflow: hidden;
+    padding: calc(8px + var(--safe-top, 0px)) 12px 8px;
+    gap: 4px 10px;
+  }
+  .dash-brand { min-height: 40px; }
+  .dash-nav { padding: 2px 0 0; }
+  .dash-nav-link { min-height: 38px; }
+  .dash-side-foot { align-self: center; }
+  html.dashboard-route .dash-side .adm-user-card { padding: 4px; }
+  html.dashboard-route .dash-side .adm-side-link { min-height: 38px; padding: 6px; }
+  html.dashboard-route .dash-side .dash-side-user { padding: 4px 6px; }
+}
+
+/* Small phones: brand + user row must never overlap/truncate (320px) */
+@media (max-width: 430px) {
+  html.dashboard-route .dash-side { padding-inline: 10px; gap: 4px 6px; }
+  html.dashboard-route .dash-brand { gap: 8px; padding-inline: 2px; }
+  html.dashboard-route .dash-logo-mark,
+  html.dashboard-route .adm-logo-mark {
+    width: 32px; height: 32px; flex-basis: 32px; border-radius: 10px; font-size: 1rem;
+  }
+  html.dashboard-route .dash-logo-text strong,
+  html.dashboard-route .adm-logo-text strong { font-size: 0.82rem; letter-spacing: 0.04em; }
+  html.dashboard-route .adm-logo-text small { font-size: 0.62rem; letter-spacing: 0.16em; }
+  html.dashboard-route .dash-side-foot { gap: 4px; max-width: none; }
+  html.dashboard-route .dash-side .dash-side-user,
+  html.dashboard-route .dash-side .adm-user-card { padding: 3px; }
+  html.dashboard-route .dash-side-user .dash-avatar,
+  html.dashboard-route .dash-side .adm-avatar {
+    width: 28px; height: 28px; flex-basis: 28px; font-size: 0.78rem;
+  }
+  html.dashboard-route .dash-side .dash-foot-link,
+  html.dashboard-route .dash-side .adm-side-link {
+    width: 34px; min-height: 34px; padding: 6px; justify-content: center;
+  }
+  html.dashboard-route .adm-side-links { gap: 4px; }
+}
+/* Compact footer bottom bar + newsletter notes on small screens */
+@container site-footer (max-width: 600px) {
+  .site-footer .lvx-news-msg { font-size: 0.76rem; margin-top: 7px; }
+  .site-footer .lvx-demo-note { font-size: 0.7rem; margin-top: 5px; }
+  .footer-bottom { gap: 4px 14px; padding-top: 14px; font-size: 0.76rem; }
+  .footer-legal button, .footer-legal a { min-height: 32px; padding: 5px 2px; }
+  .footer-bottom a { min-height: 32px; }
+}
+
+/* Sidebar user card: role pill always inside the card (never clipped) */
+html.dashboard-route .dash-side .adm-user-card { gap: 8px; padding: 10px; }
+html.dashboard-route .dash-side .adm-avatar { width: 36px; height: 36px; flex-basis: 36px; }
+html.dashboard-route .dash-side .adm-user-meta { flex: 1 1 0; min-width: 0; overflow: hidden; }
+html.dashboard-route .dash-side .adm-role { flex: 0 0 auto; padding: 2px 8px; }
+
+/* Dashboard topbar actions: compact single wrap row on small screens,
+   never full-width stacked buttons pushing the panel down */
+@media (max-width: 560px) {
+  html.dashboard-route .dash-topbar { gap: 8px 10px; padding: 12px 14px 10px; }
+  html.dashboard-route .dash-topbar-actions,
+  html.dashboard-route .adm-top-actions { gap: 7px; width: auto; }
+  html.dashboard-route .dash-top-avatar,
+  html.dashboard-route .adm-top-avatar { display: none; }
+  html.dashboard-route .dash-topbar .dash-btn,
+  html.dashboard-route .dash-topbar .adm-btn {
+    width: auto;
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 7px 13px;
+    font-size: 0.85rem;
+  }
+  html.dashboard-route .dash-streak-pill { padding: 7px 12px; min-height: 38px; }
+  html.dashboard-route .adm-top-actions .adm-pill { min-height: 38px; display: inline-flex; align-items: center; }
+}
+
+/* Footer brand row must stay inside its column (version pill never
+   overlaps the Browse heading); badges pair up instead of stacking */
+.footer-brand-link { gap: 9px; max-width: 100%; }
+.footer-brand-name { font-size: 0.94rem; letter-spacing: 0.09em; }
+.footer-brand-tagline { font-size: 0.62rem; letter-spacing: 0.13em; }
+.footer-version-pill { font-size: 0.6rem; padding: 2px 7px; flex-shrink: 0; }
+.footer-badge { font-size: 0.58rem; padding: 4px 8px; letter-spacing: 0.04em; }
+
+/* QA D4/D5: small-screen footer + newsletter, extra compact.
+   Brand description clamps to two lines, menu rows tighten, the
+   newsletter demo note folds away on phones (msg keeps the info). */
+@container site-footer (max-width: 600px) {
+  .footer-brand-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 9px auto 10px;
+  }
+  .footer-links a, .footer-links button { min-height: 32px; }
+  .footer-col h4 { margin-bottom: 7px; }
+  .footer-col-app { padding: 12px 12px 8px; }
+  .footer-col-app h4 { margin-bottom: 9px; }
+  .site-footer .lvx-demo-note { display: none; }
+  .footer-legal { gap: 4px 9px; font-size: 0.72rem; }
+}
+/* Newsletter card variant (blog etc.): one-row pill form, compact copy */
+.lvx-card .lvx-news { display: flex; flex-wrap: nowrap; gap: 8px; }
+.lvx-card .lvx-news input { flex: 1 1 auto; min-width: 0; min-height: 44px; }
+.lvx-card .lvx-news .btn-gold { flex: 0 0 auto; min-height: 44px; padding-inline: 18px; white-space: nowrap; }
+.lvx-card .lvx-news-msg { font-size: 0.8rem; margin-top: 8px; }
+.lvx-card .lvx-demo-note { font-size: 0.74rem; margin-top: 5px; }
+@media (max-width: 430px) {
+  .lvx-card .lvx-news .btn-gold { flex: 0 0 auto; padding-inline: 14px; }
+  .lvx-card .lvx-news input { font-size: 16px; }
 }

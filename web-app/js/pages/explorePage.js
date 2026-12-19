@@ -3,18 +3,18 @@
  * Hero Spotlight Carousel, Continue Rail (localStorage), 4 Live Curated Shelves,
  * and Subject Collections Grid.
  */
-import { searchArchive, isSafeModeOn } from '../services/archiveApi.js?v=20261219k';
-import { t } from '../i18n.js?v=20261219k';
-import { mountDailyCard } from '../components/dailyCard.js?v=20261219k';
-import { libraryStore } from '../store/libraryStore.js?v=20261219k';
-import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261219k';
-import { updatePageSeo } from '../utils/seo.js?v=20261219k';
+import { searchArchive, isSafeModeOn } from '../services/archiveApi.js?v=20261219l';
+import { t } from '../i18n.js?v=20261219l';
+import { mountDailyCard } from '../components/dailyCard.js?v=20261219l';
+import { libraryStore } from '../store/libraryStore.js?v=20261219l';
+import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261219l';
+import { updatePageSeo } from '../utils/seo.js?v=20261219l';
 import {
   renderMediaCard,
   renderSkeletonCards,
   bindImageFallbacks,
   getItemRoute
-} from '../components/ui.js?v=20261219k';
+} from '../components/ui.js?v=20261219l';
 
 const SUBJECT_COLLECTIONS = [
   { titleKey: 'subjectSciFi', subKey: 'subjectSciFiSub', query: 'subject:"science fiction"', type: 'texts' },

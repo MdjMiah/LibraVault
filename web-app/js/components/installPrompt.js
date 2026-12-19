@@ -16,8 +16,8 @@
  *
  * Mounted once from js/app.js: initInstallPrompt().
  */
-import { icon } from '../utils/format.js?v=20261219k';
-import { showToast } from './ui.js?v=20261219k';
+import { icon } from '../utils/format.js?v=20261219l';
+import { showToast } from './ui.js?v=20261219l';
 
 export const INSTALL_DISMISS_KEY = 'libravault_install_dismissed_v1';
 export const INSTALL_SNOOZE_DAYS = 30;
@@ -102,6 +102,8 @@ const CSS = `
     bottom:calc(var(--mobile-nav-height,68px) + var(--mini-player-height,68px) + 22px + var(--safe-bottom,0px))}
 }
 @media (prefers-reduced-motion:reduce){.lv-install{animation:none}}
+.lv-install.lv-install--footer-near{opacity:0!important;transform:translateY(16px)!important;pointer-events:none}
+.lv-install{transition:opacity .25s ease,transform .25s ease}
 `;
 
 let initialised = false;
@@ -233,6 +235,21 @@ export function initInstallPrompt() {
       }
     });
     document.body.appendChild(banner);
+    watchFooter();
+  }
+
+  // QA D3: never cover the footer — fade the banner out while the
+  // site footer is in view, bring it back when scrolled away.
+  let footerObserver = null;
+  function watchFooter() {
+    const footer = document.getElementById('site-footer');
+    if (!footer || !('IntersectionObserver' in window)) return;
+    footerObserver?.disconnect();
+    footerObserver = new IntersectionObserver((entries) => {
+      const near = entries.some((e) => e.isIntersecting);
+      banner?.classList.toggle('lv-install--footer-near', near);
+    }, { rootMargin: '0px 0px -40px 0px' });
+    footerObserver.observe(footer);
   }
 
   function scheduleShow() {

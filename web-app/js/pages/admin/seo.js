@@ -5,8 +5,8 @@
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
 import { esc, icon } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219k';
-import { SEO_PAGES, sanitizeSeoOverrides, setSeoOverrides, effectiveSeoTitle, SEO_TITLE_MAX, SEO_DESCRIPTION_MAX } from '../../utils/seo.js?v=20261219k';
+import { showToast } from '../../components/ui.js?v=20261219l';
+import { SEO_PAGES, sanitizeSeoOverrides, setSeoOverrides, effectiveSeoTitle, SEO_TITLE_MAX, SEO_DESCRIPTION_MAX } from '../../utils/seo.js?v=20261219l';
 
 /* ---------- SEO tab ---------- */
 const seoCountClass = (kind, len) => kind === 'title'
@@ -19,6 +19,29 @@ const seoResolved = (state, page) => {
     description: entry.description || page.description,
     customized: Boolean(entry.title || entry.description) };
 };
+
+/* Responsive fixes scoped to this tab (shell CSS lives in adminPage.js):
+   the form/preview grid stacks earlier (the 260px sidebar leaves the
+   two columns cramped well above the shell's 900px breakpoint), the
+   chip strip fades at the edge so its scrollability is visible, and
+   sitemap rows wrap their long file names instead of squeezing. */
+const CSS = `<style>
+.lv5-seo{min-width:0}
+.lv5-seo .adm-card>.sub{overflow-wrap:anywhere}
+.lv5-seo .adm-seo-chips{scroll-padding-inline:2px;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);
+  mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.lv5-seo .adm-method>div{min-width:0;flex:1 1 220px}
+.lv5-seo .adm-method b,.lv5-seo .adm-method p{overflow-wrap:anywhere}
+.lv5-seo .adm-btn{max-width:100%;text-align:center}
+@media (max-width:1150px){.lv5-seo .adm-seo-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){
+  .lv5-seo .adm-form-actions .adm-btn{flex:1 1 150px}
+  .lv5-seo .adm-seo-snip{padding:14px}
+  .lv5-seo .adm-seo-snip .t{font-size:1.05rem}
+  .lv5-seo .adm-seo-labelrow{flex-wrap:wrap}
+}
+</style>`;
 
 export function view(ctx) {
   const { state, me, panel, alive, renderPanel, goto, confirmBox,
@@ -37,7 +60,7 @@ export function view(ctx) {
         <a class="adm-mini" id="adm-seo-${id}-link" href="${href}" target="_blank" rel="noopener"
           ${sm && !sm[id].ok ? 'hidden' : ''}>Open ${icon('external', 13)}</a>
       </span></div>`;
-  return `${demoBanner()}${errorBanner()}
+  return `${CSS}<div class="lv5-seo">${demoBanner()}${errorBanner()}
   <section class="adm-card"><h2><span class="ic">${icon('search', 19)}</span>Page titles &amp; descriptions
     <span class="adm-pill ${customCount ? 'on' : ''}" style="margin-top:0">${customCount} customised</span></h2>
     <p class="sub">Edit the Google title and description for each main page. Changes apply on the
@@ -48,8 +71,9 @@ export function view(ctx) {
     A green dot marks pages you have customised.</p>
     <div class="adm-seo-chips" role="group" aria-label="Choose a page to edit">
       ${SEO_PAGES.map((x) => `<button type="button" class="adm-seo-chip" data-seo-key="${x.key}"
-        aria-pressed="${x.key === page.key}" title="${esc(x.path)}">${state.settings.seoPages[x.key]
-          ? '<span class="adm-seo-dot" aria-label="customised"></span>' : ''}${esc(x.label)}</button>`).join('')}
+        aria-pressed="${x.key === page.key}" title="${esc(x.path)}"
+        aria-label="${esc(x.label)}${state.settings.seoPages[x.key] ? ' (customised)' : ''}">${state.settings.seoPages[x.key]
+          ? '<span class="adm-seo-dot" aria-hidden="true"></span>' : ''}${esc(x.label)}</button>`).join('')}
     </div>
     <div class="adm-seo-grid">
       <form id="adm-seo-form">
@@ -105,7 +129,7 @@ export function view(ctx) {
       'Individual book / film / audio item pages, so they can rank directly.')}
     ${smRow('robots', 'Robots rules — /robots.txt', '/robots.txt',
       'Crawler rules; it already points crawlers at both sitemaps above.')}
-  </section>`;
+  </section></div>`;
 }
 
 function paintSeoSitemaps(ctx) {
@@ -143,7 +167,8 @@ async function loadSeoSitemaps(ctx) {
   state.seoSitemapLoading = true;
   const get = async (path) => {
     try {
-      const r = await fetch(path, { cache: 'no-store' });
+      const r = await fetch(path, { cache: 'no-store',
+        signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
       if (!r.ok) return { ok: false, count: 0 };
       return { ok: true, text: await r.text() };
     } catch { return { ok: false, count: 0 }; }
@@ -154,13 +179,14 @@ async function loadSeoSitemaps(ctx) {
       count: isXml ? ((r.text.match(/<url>/g) || []).length
         + (r.text.match(/<sitemap>/g) || []).length) : 0 };
   };
-  const [main, items, robots] = await Promise.all([
-    get('/sitemap.xml'), get('/sitemap-items.xml'), get('/robots.txt')]);
-  state.seoSitemaps = {
-    main: xml(main), items: xml(items),
-    robots: { ok: Boolean(robots.ok && /user-agent/i.test(robots.text || '')), count: 0 }
-  };
-  state.seoSitemapLoading = false;
+  try {
+    const [main, items, robots] = await Promise.all([
+      get('/sitemap.xml'), get('/sitemap-items.xml'), get('/robots.txt')]);
+    state.seoSitemaps = {
+      main: xml(main), items: xml(items),
+      robots: { ok: Boolean(robots.ok && /user-agent/i.test(robots.text || '')), count: 0 }
+    };
+  } finally { state.seoSitemapLoading = false; }
   if (alive() && state.tab === 'seo') paintSeoSitemaps(ctx);
 }
 
@@ -175,14 +201,16 @@ export function bind(ctx) {
     const paintSeoPreview = () => {
       const title = effectiveSeoTitle(seoTitleInput.value);
       const desc = descInput.value;
-      panel.querySelector('#adm-seo-prev-title').textContent = title;
-      panel.querySelector('#adm-seo-prev-desc').textContent = desc;
+      const prevT = panel.querySelector('#adm-seo-prev-title');
+      const prevD = panel.querySelector('#adm-seo-prev-desc');
+      if (prevT) prevT.textContent = title;
+      if (prevD) prevD.textContent = desc;
       const tc = panel.querySelector('#adm-seo-title-count');
-      tc.textContent = `${title.length} / 60 ideal`;
-      tc.className = `adm-seo-count ${seoCountClass('title', title.length)}`;
+      if (tc) { tc.textContent = `${title.length} / 60 ideal`;
+        tc.className = `adm-seo-count ${seoCountClass('title', title.length)}`; }
       const dc = panel.querySelector('#adm-seo-desc-count');
-      dc.textContent = `${desc.length} / 160 ideal`;
-      dc.className = `adm-seo-count ${seoCountClass('desc', desc.length)}`;
+      if (dc) { dc.textContent = `${desc.length} / 160 ideal`;
+        dc.className = `adm-seo-count ${seoCountClass('desc', desc.length)}`; }
     };
     seoTitleInput.addEventListener('input', paintSeoPreview);
     descInput.addEventListener('input', paintSeoPreview);

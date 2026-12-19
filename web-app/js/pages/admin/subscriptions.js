@@ -5,8 +5,8 @@
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
 import { esc, icon, money, num, idOf, isProUser, fmtDate } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219k';
-import { listUsers, updateUser } from '../../services/dataService.js?v=20261219k';
+import { showToast } from '../../components/ui.js?v=20261219l';
+import { listUsers, updateUser } from '../../services/dataService.js?v=20261219l';
 
 const planBenefits = (pl) => Array.isArray(pl?.benefits) ? pl.benefits
   : String(pl?.benefits || '').split('\n').map((x) => x.trim()).filter(Boolean);
@@ -87,7 +87,65 @@ export function view(ctx) {
     : `<div class="adm-empty"><b>No subscribers yet.</b><br/>Grant Pro manually with the form above,
        or subscribers will appear here when users buy a plan.</div>`;
   return `${demoBanner()}${errorBanner()}
-  <section class="adm-card"><h2><span class="ic">${icon('bookmark', 19)}</span>Subscription plans
+<style>
+/* Responsive fixes scoped to this tab (shell CSS lives in adminPage.js). */
+.adm-subs .adm-pill{margin-top:0}
+.adm-subs>h2{row-gap:6px}
+.adm-subs .adm-mini{min-height:44px;white-space:nowrap}
+.adm-subs .adm-switch.sm{width:64px;height:44px}
+.adm-subs .adm-switch.sm::after{width:32px;height:32px}
+.adm-subs .adm-switch.sm[aria-checked="true"]::after{transform:translateX(24px)}
+.adm-subs .adm-table select{min-height:44px;font-size:16px;min-width:124px}
+.adm-subs .adm-field input,.adm-subs .adm-field select,.adm-subs .adm-field textarea{
+  min-height:48px;font-size:16px}
+.adm-subs .adm-mini:focus-visible,.adm-subs .adm-switch:focus-visible,
+.adm-subs .adm-btn:focus-visible{outline:2px solid var(--brand-gold);outline-offset:2px}
+
+.adm-subs .adm-table{min-width:840px}
+.adm-subs .adm-table td:nth-child(2),.adm-subs .adm-table td:nth-child(3),
+.adm-subs .adm-table td:nth-child(4),.adm-subs .adm-table td:nth-child(6){white-space:nowrap}
+.adm-subs .adm-pill{white-space:normal;text-align:center;line-height:1.4}
+.adm-subs .adm-method>div{min-width:0;flex:1 1 200px}
+.adm-subs .adm-form-actions{align-items:flex-end}
+@media (min-width:1151px){
+  .adm-subs #adm-plan-form{grid-template-columns:1.4fr .7fr .7fr 1.2fr}
+  .adm-subs #adm-grant-form{grid-template-columns:1.5fr 1.3fr .8fr auto}
+  .adm-subs #adm-trial-form{grid-template-columns:minmax(0,320px) auto;justify-content:start}
+}
+
+
+@media (max-width:1150px){
+  .adm-subs .adm-table-wrap{overflow:visible;border:0;border-radius:0}
+  .adm-subs .adm-table{min-width:0;background:none}
+  .adm-subs .adm-table thead{display:none}
+  .adm-subs .adm-table,.adm-subs .adm-table tbody,.adm-subs .adm-table tr,.adm-subs .adm-table td{display:block;width:100%}
+  .adm-subs .adm-table tr{margin-bottom:12px;padding:6px 14px;border-radius:16px;border:1px solid var(--card-border);
+    background:linear-gradient(160deg,var(--card-top),var(--card-bottom))}
+  .adm-subs .adm-table td{display:flex;align-items:center;justify-content:space-between;gap:14px;
+    padding:9px 0;border-bottom:1px solid var(--divider-subtle);text-align:right}
+  .adm-subs .adm-table td:last-child{border-bottom:0}
+  .adm-subs .adm-table td::before{content:attr(data-label);flex:0 0 auto;text-align:left;color:var(--text-muted);
+    font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+  .adm-subs .adm-table td .cell{min-width:0}
+  /* Identity / title cell reads as the card heading, not a right-aligned value */
+  .adm-subs .adm-table td:first-child{flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding-top:12px}
+  .adm-subs .adm-table td:first-child .cell{overflow-wrap:anywhere;line-height:1.5}
+  /* Actions: full-width tap row, buttons share the space and never crush */
+  .adm-subs .adm-table td:last-child .cell{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;flex:1 1 auto}
+  .adm-subs .adm-table td:last-child .adm-mini{flex:1 1 96px;min-width:0;margin:0}
+}
+
+@media (min-width:720px) and (max-width:1150px){
+  .adm-subs .adm-table tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+  .adm-subs .adm-table tr{margin-bottom:0}
+}
+@media (max-width:719px){
+  .adm-subs .adm-form-actions .adm-btn{flex:1 1 100%}
+  .adm-subs .adm-empty{padding:20px 14px}
+}
+
+</style>
+  <section class="adm-card adm-subs"><h2><span class="ic">${icon('bookmark', 19)}</span>Subscription plans
     <span class="adm-pill">${plans.filter((pl) => pl.active !== false).length} active</span></h2>
     <p class="sub">${plansFallback
       ? 'Showing the two built-in plans from Settings (Pro Monthly / Pro Yearly) — a plans database is not connected yet, so custom plans cannot be added. Price and active state still save.'
@@ -97,9 +155,9 @@ export function view(ctx) {
         <input id="pl-name" required maxlength="80" placeholder="e.g. Pro Monthly" value="${esc(editing.name || '')}"
           ${editing.fallback ? 'readonly' : ''} /></div>
       <div class="adm-field"><label for="pl-price">Price (${esc(s.currency)}) *</label>
-        <input id="pl-price" type="number" min="0" step="1" required placeholder="99" value="${esc(editing.price ?? '')}" /></div>
+        <input id="pl-price" type="number" inputmode="numeric" min="0" step="1" required placeholder="99" value="${esc(editing.price ?? '')}" /></div>
       <div class="adm-field"><label for="pl-days">Duration (days) *</label>
-        <input id="pl-days" type="number" min="1" step="1" required placeholder="30" value="${esc(editing.durationDays ?? '')}"
+        <input id="pl-days" type="number" inputmode="numeric" min="1" step="1" required placeholder="30" value="${esc(editing.durationDays ?? '')}"
           ${editing.fallback ? 'readonly' : ''} /></div>
       <div class="adm-field"><label for="pl-active">Status</label>
         <select id="pl-active">
@@ -114,7 +172,7 @@ export function view(ctx) {
         ${state.editingPlanId ? '<button type="button" class="adm-btn" id="pl-cancel">Cancel editing</button>' : ''}
       </div></form>
     ${planRows}</section>
-  <section class="adm-card"><h2><span class="ic">${icon('users', 19)}</span>Subscribers
+  <section class="adm-card adm-subs"><h2><span class="ic">${icon('users', 19)}</span>Subscribers
     <span class="adm-pill on">${subs.filter((x) => subStatus(x) === 'active').length} active</span>
     <span class="adm-pill warn">${subs.filter((x) => subStatus(x) !== 'active').length} expired/cancelled</span></h2>
     <p class="sub">${state.subscriptions === null
@@ -132,19 +190,19 @@ export function view(ctx) {
           `<option value="${esc(idOf(pl))}" data-days="${esc(pl.durationDays ?? 30)}" data-name="${esc(pl.name || 'Pro')}">${esc(pl.name || 'Pro')} — ${money(pl.price)} / ${esc(pl.durationDays ?? 30)}d</option>`).join('')}
           <option value="custom" data-days="30" data-name="Pro (manual)">Custom days…</option></select></div>
       <div class="adm-field"><label for="gr-days">Days to grant / extend</label>
-        <input id="gr-days" type="number" min="1" step="1" value="${esc(plans[0]?.durationDays ?? 30)}" required />
+        <input id="gr-days" type="number" inputmode="numeric" min="1" step="1" value="${esc(plans[0]?.durationDays ?? 30)}" required />
         <div class="hint">Extends from the current expiry if still active, otherwise from today.</div></div>
-      <div class="adm-form-actions" style="align-items:flex-end">
+      <div class="adm-form-actions">
         <button type="submit" class="adm-btn gold">Grant / extend Pro</button></div>
     </form>
     ${subRows}</section>
-  <section class="adm-card"><h2><span class="ic">${icon('settings', 19)}</span>Trial &amp; Pro benefits</h2>
+  <section class="adm-card adm-subs"><h2><span class="ic">${icon('settings', 19)}</span>Trial &amp; Pro benefits</h2>
     <p class="sub">Free-trial length for new Pro users, and what Pro actually unlocks.</p>
     <form class="adm-form" id="adm-trial-form">
       <div class="adm-field"><label for="tr-days">Trial days</label>
-        <input id="tr-days" type="number" min="0" step="1" value="${esc(s.trialDays)}" />
+        <input id="tr-days" type="number" inputmode="numeric" min="0" step="1" value="${esc(s.trialDays)}" />
         <div class="hint">0 = no free trial.</div></div>
-      <div class="adm-form-actions" style="align-items:flex-end">
+      <div class="adm-form-actions">
         <button type="submit" class="adm-btn gold">Save trial days</button></div>
     </form>
     <div class="adm-method"><div><b>No download countdown</b>

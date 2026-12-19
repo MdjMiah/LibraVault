@@ -10,6 +10,7 @@
  */
 
 import { isServerSafeModeOn, isLicensedLicense } from './_safeMode.js';
+import { legacyRedirect } from './_legacy.js';
 
 const BOT_UA_REGEX = /googlebot|bingbot|duckduckbot|yandex|slurp|baiduspider|facebookexternalhit|twitterbot|whatsapp|telegrambot|linkedinbot|discordbot|applebot/i;
 const ITEM_ROUTE_REGEX = /^\/(item|book|watch|audio|read|image)\/([^/?#]+)/i;
@@ -28,9 +29,10 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   const match = ITEM_ROUTE_REGEX.exec(url.pathname);
 
-  // Non-item routes go straight to static assets
+  // Non-item routes: rescue legacy indexed URLs, else static assets
   if (!match) {
-    return next();
+    const legacy = await legacyRedirect(url);
+    return legacy || next();
   }
 
   const routeKind = match[1].toLowerCase();
@@ -97,6 +99,16 @@ export async function onRequest(context) {
       .slice(0, 160) || `${titleRaw} by ${creatorRaw} on LibraVault Open Archive.`;
 
     const fullTitle = `${titleRaw} — ${creatorRaw} | LibraVault`;
+    // Google indexes ONE URL per item: the typed canonical (/book/ /watch/
+    // /audio/ /image/), never the universal /item/ details page (2026-12-19).
+    const rawMt2 = m.mediatype;
+    const mt2 = String(Array.isArray(rawMt2) ? (rawMt2[0] || '') : (rawMt2 || '')).toLowerCase();
+    const primary2 = (mt2 === 'movies' || mt2 === 'video') ? 'watch'
+      : (mt2 === 'audio' || mt2 === 'etree') ? 'audio'
+      : mt2 === 'image' ? 'image'
+      : mt2 === 'texts' ? 'book'
+      : 'item';
+    const canonicalUrl = `${url.origin}/${primary2}/${encodeURIComponent(identifier)}`;
     const thumb = `https://archive.org/services/img/${encodeURIComponent(identifier)}`;
     const schemaType = routeKind === 'watch' ? 'VideoObject'
       : routeKind === 'audio' ? 'AudioObject'
@@ -110,7 +122,7 @@ export async function onRequest(context) {
       author: { '@type': 'Person', name: creatorRaw },
       description: descRaw,
       image: thumb,
-      url: url.href
+      url: canonicalUrl
     });
 
     html = html
@@ -119,7 +131,7 @@ export async function onRequest(context) {
       .replace(/<meta property="og:title" content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escAttr(fullTitle)}" />`)
       .replace(/<meta property="og:description" content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escAttr(descRaw)}" />`)
       .replace(/<meta property="og:image" content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${escAttr(thumb)}" />`)
-      .replace(/<link rel="canonical" href="[^"]*" id="canonical-link"\s*\/?>/i, `<link rel="canonical" href="${escAttr(url.href)}" id="canonical-link" />`)
+      .replace(/<link rel="canonical" href="[^"]*" id="canonical-link"\s*\/?>/i, `<link rel="canonical" href="${escAttr(canonicalUrl)}" id="canonical-link" />`)
       .replace(/<script type="application\/ld\+json" id="ld-json-root">[\s\S]*?<\/script>/i, `<script type="application/ld+json" id="ld-json-root">${jsonLd}</script>`);
 
     return new Response(html, {

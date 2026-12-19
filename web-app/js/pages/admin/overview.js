@@ -3,8 +3,48 @@
  * view(ctx) returns panel HTML; bind(ctx) wires its controls.
  * ctx: { state, me, panel, alive, renderPanel, goto, confirmBox,
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
+ *
+ * Layout polish for this tab only lives in the scoped <style> below
+ * (.adm-ov …) so the shared shell CSS in adminPage.js stays untouched.
+ * Breakpoints are viewport-based; the panel is ~260px narrower than the
+ * viewport above 860px (sidebar) and full-width below it.
  */
 import { esc, icon, money, num, isProUser, activeRazorpayKey } from './shared.js';
+
+const STYLE = `<style>
+.adm-ov>*:first-child{margin-top:0}
+.adm-ov .adm-banner{line-height:1.6}
+/* Stat cards: fixed column counts per breakpoint — no orphan card
+   (5 = 5 / 3+2 / 2+2+full) and equal heights in every row. */
+.adm-ov .adm-stats{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.adm-ov .adm-stat{display:flex;flex-direction:column;justify-content:center;padding:16px 18px;min-width:0}
+.adm-ov .adm-stat .n{font-size:clamp(1.45rem,2.2vw,1.85rem);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.adm-ov .adm-stat .l{align-items:flex-start;line-height:1.4;overflow-wrap:anywhere}
+.adm-ov .adm-stat .l .ic{flex:0 0 auto;margin-top:2px}
+@media (max-width:1199px){.adm-ov .adm-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:480px){
+  .adm-ov .adm-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .adm-ov .adm-stat{padding:14px}
+  .adm-ov .adm-stat:last-child{grid-column:1/-1}
+}
+/* Connection cards: three even columns (never 2+1), status pill pinned
+   to the card foot so all three pills share one baseline. */
+.adm-ov .adm-status{grid-template-columns:repeat(3,minmax(0,1fr))}
+.adm-ov .adm-conn{display:flex;flex-direction:column}
+.adm-ov .adm-conn p{margin-bottom:14px}
+.adm-ov .adm-conn .adm-pill{align-self:flex-start;margin-top:auto}
+@media (max-width:699px){.adm-ov .adm-status{grid-template-columns:minmax(0,1fr)}}
+/* Quick actions: an even button grid instead of ragged pill rows. */
+.adm-ov .adm-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.adm-ov .adm-actions .adm-btn{width:100%;height:100%;white-space:normal;line-height:1.35;text-align:center}
+@media (max-width:639px){.adm-ov .adm-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .adm-ov .adm-actions .adm-btn:last-child{grid-column:1/-1}}
+@media (max-width:480px){
+  .adm-ov .adm-actions{gap:8px}
+  .adm-ov .adm-actions .adm-btn{padding:9px 10px;font-size:.84rem}
+}
+.adm-ov .adm-btn:focus-visible{outline:2px solid var(--brand-gold);outline-offset:2px}
+</style>`;
 
 function statCards(state) {
   const s = state.stats || {};
@@ -46,19 +86,10 @@ function connectionCards(state) {
   </div>`;
 }
 
-const demoBanner = () => state.demo ? `
-  <div class="adm-banner"><b>Demo mode:</b> Firebase is not connected yet, so everything here
-  (users, products, posts, donations, settings) is saved only in this browser for testing.
-  Connect Firebase to make it live for everyone — see the Settings tab.</div>` : '';
-const errorBanner = () => state.loadError ? `
-  <div class="adm-banner err"><b>Some data failed to load.</b> ${esc(state.loadError)}
-  <br/><button type="button" class="adm-btn" data-retry>Retry loading</button></div>` : '';
-
 /* ---------- tab views ---------- */
 export function view(ctx) {
-  const { state, me, panel, alive, renderPanel, goto, confirmBox,
-    persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra } = ctx;
-  return `${demoBanner()}${errorBanner()}${statCards(state)}
+  const { state, demoBanner, errorBanner } = ctx;
+  return `${STYLE}<div class="adm-ov">${demoBanner()}${errorBanner()}${statCards(state)}
   <section class="adm-card"><h2><span class="ic">${icon('check', 19)}</span>Connection status</h2>
     <p class="sub">What is live right now, and what still needs connecting.</p>${connectionCards(state)}</section>
   <section class="adm-card"><h2><span class="ic">${icon('explore', 19)}</span>Quick actions</h2>
@@ -73,12 +104,11 @@ export function view(ctx) {
       <button type="button" class="adm-btn" data-goto="seo">${icon('search', 15)} SEO titles</button>
       <button type="button" class="adm-btn" data-goto="backup">${icon('download', 15)} Backup &amp; restore</button>
       <button type="button" class="adm-btn" data-goto="settings">${icon('settings', 15)} Settings</button>
-    </div></section>`;
+    </div></section></div>`;
 }
 
 export function bind(ctx) {
-  const { state, me, panel, alive, renderPanel, goto, confirmBox,
-    persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra } = ctx;
+  const { panel, goto } = ctx;
   panel.querySelectorAll('[data-goto]').forEach((b) =>
     b.addEventListener('click', () => goto(b.dataset.goto)));
 }
