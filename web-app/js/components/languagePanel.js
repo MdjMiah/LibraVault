@@ -9,8 +9,8 @@
  * the separate sidebar/drawer "Categories" section. Panel styles
  * inject on first open.
  */
-import { LANGS, getLang, setLang, loadLangStrings, t } from '../i18n.js?v=20261219r';
-import { icon, escapeHtml } from '../utils/format.js?v=20261219r';
+import { LANGS, getLang, setLang, loadLangStrings, t } from '../i18n.js?v=20261219s';
+import { icon, escapeHtml } from '../utils/format.js?v=20261219s';
 
 function ensureStyles() {
   if (typeof document === 'undefined' || document.getElementById('lv-lang-panel-styles')) return;
@@ -30,57 +30,52 @@ function ensureStyles() {
     /* Fixed icon columns + minmax(0,1fr) text column: the title /
        subtitle can only wrap inside their own column, never under
        the globe or the close button, at any width or direction. */
-    .lv-lang-panel-head{display:grid;grid-template-columns:42px minmax(0,1fr) 40px;align-items:start;column-gap:13px;padding:18px 20px 14px;border-bottom:1px solid var(--divider-subtle);flex-shrink:0;box-sizing:border-box}
-    .lv-lang-panel-globe{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold),var(--brand-gold-deep));color:#0B0E16;box-shadow:0 4px 16px rgba(245,183,73,.3)}
+    .lv-lang-panel-head{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;column-gap:11px;padding:11px 16px;border-bottom:1px solid var(--divider-subtle);flex-shrink:0;box-sizing:border-box}
+    .lv-lang-panel-globe{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold),var(--brand-gold-deep));color:#0B0E16;box-shadow:0 4px 16px rgba(245,183,73,.3)}
     .lv-lang-panel-globe svg,.lv-lang-panel-close svg{display:block;flex-shrink:0}
-    .lv-lang-panel-headtext{min-width:0;padding-top:1px}
+    .lv-lang-panel-headtext{min-width:0}
     /* Generous line-height + wrap/clamp: Bengali / Devanagari /
        Arabic glyphs (matra, descenders, tall ascenders) were
        clipped by the old 1.2 / 1.45 line boxes. */
-    .lv-lang-panel-title{font-family:var(--font-display);font-size:1.18rem;font-weight:800;line-height:1.4;margin:0;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-    .lv-lang-panel-hint{color:var(--text-muted);font-size:.86rem;line-height:1.55;margin:4px 0 0;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-    .lv-lang-panel-title:lang(bn),.lv-lang-panel-title:lang(hi){line-height:1.5}
-    .lv-lang-panel-hint:lang(bn),.lv-lang-panel-hint:lang(hi){line-height:1.7}
+    .lv-lang-panel-title{font-family:var(--font-display);font-size:1.06rem;font-weight:800;line-height:1.55;margin:0;overflow-wrap:break-word;overflow:visible}
+    .lv-lang-panel-title:lang(bn),.lv-lang-panel-title:lang(hi){line-height:1.65}
     .lv-lang-panel-title:lang(ar){line-height:1.95}
-    .lv-lang-panel-hint:lang(ar){line-height:1.9}
-    .lv-lang-panel-close{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--text-secondary);background:var(--pill-bg);border:1px solid var(--card-border);cursor:pointer;transition:background var(--transition-fast),color var(--transition-fast),border-color var(--transition-fast)}
+    .lv-lang-panel-close{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:var(--text-secondary);background:var(--pill-bg);border:1px solid var(--card-border);cursor:pointer;transition:background var(--transition-fast),color var(--transition-fast),border-color var(--transition-fast)}
     .lv-lang-panel-close:hover,.lv-lang-panel-close:focus-visible{background:var(--brand-gold-soft);border-color:var(--brand-gold-border);color:var(--brand-gold);outline:none}
-    .lv-lang-panel-search{padding:14px 20px 4px;flex-shrink:0}
-    .lv-lang-panel-search input{width:100%;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--card-border);background:var(--input-bg,var(--pill-bg));color:var(--text-primary);font-family:var(--font-body);font-size:.95rem;box-sizing:border-box}
+    .lv-lang-panel-search{display:flex;justify-content:center;padding:10px 16px 2px;flex-shrink:0}
+    .lv-lang-panel-search input{width:min(420px,100%);height:40px;padding:0 14px;text-align:center;border-radius:12px;border:1px solid var(--card-border);background:var(--input-bg,var(--pill-bg));color:var(--text-primary);font-family:var(--font-body);font-size:.95rem;box-sizing:border-box}
     .lv-lang-panel-search input:focus{outline:none;border-color:var(--brand-gold)}
-    .lv-lang-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));grid-auto-rows:max-content;align-content:start;gap:10px;padding:14px 20px 20px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;min-height:0}
-    .lv-lang-card{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;padding:12px 14px;border:1px solid var(--card-border);border-radius:16px;background:var(--pill-bg);color:var(--text-primary);font-family:inherit;text-align:start;cursor:pointer;box-sizing:border-box;transition:border-color var(--transition-fast),background var(--transition-fast)}
+    .lv-lang-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));grid-auto-rows:max-content;align-content:start;gap:7px;padding:10px 16px 14px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;min-height:0}
+    .lv-lang-card{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:7px 12px;border:1px solid var(--card-border);border-radius:13px;background:var(--pill-bg);color:var(--text-primary);font-family:inherit;text-align:start;cursor:pointer;box-sizing:border-box;transition:border-color var(--transition-fast),background var(--transition-fast)}
     .lv-lang-card:hover{border-color:var(--brand-gold-border);background:var(--pill-bg-hover)}
     .lv-lang-card:focus-visible{outline:2px solid var(--brand-gold);outline-offset:-2px}
     .lv-lang-card.is-current{background:var(--brand-gold-soft);border-color:var(--brand-gold)}
     .lv-lang-card[hidden],.lv-lang-panel-none[hidden]{display:none}
-    .lv-lang-card-text{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
-    .lv-lang-card-native{font-family:var(--font-display);font-size:1.12rem;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
-    .lv-lang-card-english{color:var(--text-muted);font-size:.8rem;font-weight:600}
-    .lv-lang-card-check{width:26px;height:26px;border-radius:50%;display:none;place-items:center;flex-shrink:0;background:var(--brand-gold);color:#0B0E16}
+    .lv-lang-card-text{display:flex;flex-direction:column;gap:0;flex:1;min-width:0}
+    .lv-lang-card-native{font-family:var(--font-display);font-size:.99rem;font-weight:800;line-height:1.4;overflow:visible;overflow-wrap:anywhere}
+    .lv-lang-card-english{color:var(--text-muted);font-size:.72rem;line-height:1.3;font-weight:600}
+    .lv-lang-card-check{width:22px;height:22px;border-radius:50%;display:none;place-items:center;flex-shrink:0;background:var(--brand-gold);color:#0B0E16}
     .lv-lang-card.is-current .lv-lang-card-check{display:grid}
     .lv-lang-panel-none{grid-column:1/-1;padding:22px;color:var(--text-muted);text-align:center;font-size:.92rem}
     @media (max-width:767px){
       .lv-lang-panel-root{padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
       .lv-lang-panel{width:100%;max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border-radius:20px}
-      .lv-lang-panel-head{grid-template-columns:38px minmax(0,1fr) 40px;column-gap:11px;padding:16px 16px 13px}
-      .lv-lang-panel-globe{width:38px;height:38px}
-      .lv-lang-panel-title{font-size:1.12rem}
-      .lv-lang-panel-hint{font-size:.84rem;-webkit-line-clamp:4}
-      .lv-lang-panel-search{padding:12px 16px 2px}
-      .lv-lang-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 16px 16px}
-      .lv-lang-card{min-height:58px;padding:10px 12px}
-      .lv-lang-card-native{font-size:1.02rem}
+      .lv-lang-panel-head{grid-template-columns:34px minmax(0,1fr) 36px;column-gap:10px;padding:10px 14px}
+      .lv-lang-panel-globe{width:34px;height:34px}
+      .lv-lang-panel-title{font-size:1.02rem}
+      .lv-lang-panel-search{padding:9px 14px 2px}
+      .lv-lang-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:9px 14px 13px}
+      .lv-lang-card{min-height:46px;padding:6px 11px}
+      .lv-lang-card-native{font-size:.95rem}
     }
     @media (max-width:360px){
       /* Narrow phones: shrink the icon columns and padding so the
          text column keeps a readable width instead of squeezing
          the subtitle between the globe and the close button. */
-      .lv-lang-panel-head{grid-template-columns:36px minmax(0,1fr) 38px;column-gap:10px;padding:14px 14px 12px}
-      .lv-lang-panel-globe{width:36px;height:36px}
-      .lv-lang-panel-close{width:38px;height:38px}
-      .lv-lang-panel-title{font-size:1.08rem}
-      .lv-lang-panel-hint{font-size:.83rem}
+      .lv-lang-panel-head{grid-template-columns:32px minmax(0,1fr) 34px;column-gap:9px;padding:9px 12px}
+      .lv-lang-panel-globe{width:32px;height:32px}
+      .lv-lang-panel-close{width:34px;height:34px}
+      .lv-lang-panel-title{font-size:.98rem}
     }
     @media (prefers-reduced-motion:reduce){
       .lv-lang-panel,.lv-lang-panel-backdrop{transition:none}
@@ -115,7 +110,6 @@ function renderPanel() {
       <span class="lv-lang-panel-globe" aria-hidden="true">${icon('globe', 21)}</span>
       <div class="lv-lang-panel-headtext">
         <h2 class="lv-lang-panel-title" id="lv-lang-panel-title" title="${escapeHtml(t('language'))}">${t('language')}</h2>
-        <p class="lv-lang-panel-hint" title="${escapeHtml(t('languagePanelHint'))}">${t('languagePanelHint')}</p>
       </div>
       <button type="button" class="lv-lang-panel-close" data-lang-close aria-label="${t('closeMenu')}">${icon('close', 19)}</button>
     </div>

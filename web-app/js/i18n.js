@@ -276,7 +276,7 @@ export function loadLangStrings(code) {
   if (STRINGS[code]) return Promise.resolve(true);
   if (!isLang(code)) return Promise.resolve(false);
   if (!dictLoads.has(code)) {
-    dictLoads.set(code, import(`./i18n-strings/${code}.js?v=20261219r`)
+    dictLoads.set(code, import(`./i18n-strings/${code}.js?v=20261219s`)
       .then((mod) => {
         if (!mod?.default || typeof mod.default !== 'object') return false;
         STRINGS[code] = mod.default;

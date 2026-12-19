@@ -7,12 +7,12 @@
  * `gradient` may be a CSS gradient string or a [from, to] colour pair;
  * anything else falls back to a built-in cover gradient.
  */
-import { listPosts, getPostBySlug } from '../services/dataService.js?v=20261219r';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219r';
-import { updatePageSeo } from '../utils/seo.js?v=20261219r';
-import { showToast } from '../components/ui.js?v=20261219r';
-import { mountNewsletter } from '../components/commerceWidgets.js?v=20261219r';
-import { commentsSectionHtml, bindCommentsSection } from '../components/commentSection.js?v=20261219r';
+import { listPosts, getPostBySlug } from '../services/dataService.js?v=20261219s';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219s';
+import { updatePageSeo } from '../utils/seo.js?v=20261219s';
+import { showToast } from '../components/ui.js?v=20261219s';
+import { mountNewsletter } from '../components/commerceWidgets.js?v=20261219s';
+import { commentsSectionHtml, bindCommentsSection } from '../components/commentSection.js?v=20261219s';
 
 /* Guards against a slow fetch painting over a newer page. */
 let renderToken = 0;

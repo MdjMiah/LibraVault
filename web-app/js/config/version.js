@@ -7,4 +7,4 @@
  * /updates page. On a release bump: update APP_VERSION here AND add
  * the matching entry at the top of UPDATES in js/data/updates.js.
  */
-export const APP_VERSION = '1.10.5';
+export const APP_VERSION = '1.10.6';

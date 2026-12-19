@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "include": [
+    "/*"
+  ],
+  "exclude": [
+    "/js/*",
+    "/css/*",
+    "/icons/*",
+    "/.well-known/*",
+    "/robots.txt",
+    "/llms.txt",
+    "/manifest.json",
+    "/sitemap.xml",
+    "/sw.js",
+    "/favicon.ico"
+  ]
+}

@@ -1,2 +1,3 @@
-# Cloudflare Pages SPA Clean URL Fallback
-/* /index.html 200
+# SPA fallback is served by functions/[[path]].js (ASSETS /index.html).
+# Do NOT add /* /index.html 200 here: it shadows Pages Functions
+# (sitemap XML, legacy 301s, bot SEO all returned SPA HTML).

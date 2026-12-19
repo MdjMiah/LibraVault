@@ -1,7 +1,7 @@
 /** Dashboard section: Yearly reading goal. */
-import { icon } from '../../utils/format.js?v=20261219r';
-import { goalWidgetHtml, bindGoalWidget } from '../../components/collectionWidgets.js?v=20261219r';
-import { goalProgress } from '../../services/goalService.js?v=20261219r';
+import { icon } from '../../utils/format.js?v=20261219s';
+import { goalWidgetHtml, bindGoalWidget } from '../../components/collectionWidgets.js?v=20261219s';
+import { goalProgress } from '../../services/goalService.js?v=20261219s';
 
 /* Scoped to #dash-goal so no shared stylesheet is touched. The widget
    markup itself lives in collectionWidgets.js; these rules give it a

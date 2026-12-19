@@ -10,9 +10,9 @@
  * every tap target is at least 44px, and the slug field shows a live
  * /blog/<slug> preview so the URL is never a surprise.
  */
-import { esc, icon, idOf, fmtDate, slugify } from './shared.js?v=20261219r';
-import { showToast } from '../../components/ui.js?v=20261219r';
-import { listPosts, savePost, deletePost } from '../../services/dataService.js?v=20261219r';
+import { esc, icon, idOf, fmtDate, slugify } from './shared.js?v=20261219s';
+import { showToast } from '../../components/ui.js?v=20261219s';
+import { listPosts, savePost, deletePost } from '../../services/dataService.js?v=20261219s';
 
 const STYLE = `<style>
 .lv-b .adm-card{scroll-margin-top:96px}

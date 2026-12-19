@@ -17,14 +17,14 @@
  * itself is shown as the language name, and an empty result links
  * into search, so no /language/<anything> URL is ever a dead end.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219r';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219r';
-import { updatePageSeo } from '../utils/seo.js?v=20261219r';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219r';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219s';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219s';
+import { updatePageSeo } from '../utils/seo.js?v=20261219s';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219s';
 import {
   aggregateFacetValues, facetCheckboxListHtml, bindFacetExpand, readFacetSelection,
   facetClause, parseMultiParam, withCustomValue, renderCollectionStats
-} from '../components/facetFilter.js?v=20261219r';
+} from '../components/facetFilter.js?v=20261219s';
 
 /** archive.org / ISO 639 language codes → display names. */
 export const LANGUAGE_NAMES = {

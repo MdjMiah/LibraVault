@@ -54,6 +54,8 @@
 
 import { SAFE_MODE_SERVER_DEFAULT, isLicensedLicense } from './_safeMode.js';
 import { legacyRedirect } from './_legacy.js';
+import { onRequest as sitemapIndexRequest } from './sitemap-index.xml.js';
+import { onRequest as sitemapItemsRequest } from './sitemap-items.xml.js';
 import {
   buildCollectionJsonLd, buildFacetBody, buildGenericBody, buildHubBody,
   buildItemBody, buildItemFaqs, buildItemFallbackBody, buildItemJsonLd,
@@ -273,7 +275,7 @@ async function humanItemPreloadResponse({ url, env, next }, rawId) {
         // preconnect hints on item pages (>4). Cover/CSS preloads
         // stay: starting them from headers/103 is their purpose,
         // and the matching <link> tags are deduped by the browser.
-        link: `<${cover}>; rel=preload; as=image; fetchpriority=high, </css/tokens.css?v=20261219r>; rel=preload; as=style, </css/layout.css?v=20261219r>; rel=preload; as=style, </css/components.css?v=20261219r>; rel=preload; as=style, </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"`,
+        link: `<${cover}>; rel=preload; as=image; fetchpriority=high, </css/tokens.css?v=20261219s>; rel=preload; as=style, </css/layout.css?v=20261219s>; rel=preload; as=style, </css/components.css?v=20261219s>; rel=preload; as=style, </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"`,
         vary: 'User-Agent'
       }
     });
@@ -891,6 +893,12 @@ export async function onRequest(context) {
   const { request, next, env } = context;
   const ua = request.headers.get('user-agent') || '';
   const url = new URL(request.url);
+  // Sitemap XML must never fall through to the SPA shell. The
+  // dedicated function files exist, but routing them through this
+  // catch-all too guarantees XML even if file-route matching for
+  // dotted filenames changes.
+  if (url.pathname === '/sitemap-index.xml') return sitemapIndexRequest(context);
+  if (url.pathname === '/sitemap-items.xml') return sitemapItemsRequest(context);
   const match = ITEM_ROUTE_REGEX.exec(url.pathname);
 
   // Non-item routes: creator pages (bot SEO / human SPA), rescue legacy
@@ -957,7 +965,18 @@ export async function onRequest(context) {
       }
     }
     const legacy = await legacyRedirect(url);
-    return legacy || next();
+    if (legacy) return legacy;
+    // SPA fallback (replaces _redirects /* /index.html 200, which
+    // shadowed Pages Functions and served HTML for sitemap XML,
+    // legacy redirects and bot SEO): extensionless routes get the
+    // shell; asset-like paths keep the static 404 via next().
+    if (request.method === 'GET' && !/\.[a-z0-9]{2,8}$/i.test(url.pathname)) {
+      try {
+        const shell = await env.ASSETS.fetch(new URL('/index.html', url.origin));
+        if (shell && shell.ok) return shell;
+      } catch { /* fall through */ }
+    }
+    return next();
   }
 
   const routeKind = match[1].toLowerCase();

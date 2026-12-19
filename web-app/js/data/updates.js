@@ -13,10 +13,20 @@
  *      version lives in its own tiny module so the shell does not
  *      download this whole history file on first paint.
  */
-import { APP_VERSION } from '../config/version.js?v=20261219r';
+import { APP_VERSION } from '../config/version.js?v=20261219s';
 export { APP_VERSION };
 
 export const UPDATES = [
+  {
+    version: '1.10.6',
+    date: '2026-12-20',
+    time: 'Night IST',
+    title: 'Compact language panel + sitemap routing fix',
+    items: [
+      { tag: 'Improved', text: 'Language panel fully compact: one-row header, no subtitle, centered search, smaller language cards.' },
+      { tag: 'Fixed', text: 'Sitemap, legacy redirects, bot SEO and downloads routing restored (SPA fallback no longer shadows server functions).' },
+    ],
+  },
   {
     version: '1.10.5',
     date: '2026-12-20',
