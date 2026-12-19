@@ -1,8 +1,8 @@
 /** Shared helpers for user-dashboard section modules (js/pages/dashboard/*). */
-import { escapeHtml } from '../../utils/format.js?v=20261219s';
-import { getItemRoute } from '../../components/ui.js?v=20261219s';
-import { adultCardState } from '../../services/adultContent.js?v=20261219s';
-import { getSettings } from '../../services/dataService.js?v=20261219s';
+import { escapeHtml } from '../../utils/format.js?v=20261219t';
+import { getItemRoute } from '../../components/ui.js?v=20261219t';
+import { adultCardState } from '../../services/adultContent.js?v=20261219t';
+import { getSettings } from '../../services/dataService.js?v=20261219t';
 
 export const fmtDate = (ts) => ts
   ? new Date(ts).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })

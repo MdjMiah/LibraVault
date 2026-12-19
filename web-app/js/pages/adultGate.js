@@ -21,14 +21,14 @@
  * getItemMetadata is cached/inflight-deduped, so the page's own
  * metadata call is then a cache hit.
  */
-import { getItemMetadata, getSafeSettings } from '../services/archiveApi.js?v=20261219s';
+import { getItemMetadata, getSafeSettings } from '../services/archiveApi.js?v=20261219t';
 import {
   isAdultMetadata, resolveAdultMode,
   hasAdultConfirmation, confirmAdultSession
-} from '../services/adultContent.js?v=20261219s';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219s';
-import { updatePageSeo } from '../utils/seo.js?v=20261219s';
-import { renderRouteSkeleton, itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261219s';
+} from '../services/adultContent.js?v=20261219t';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219t';
+import { updatePageSeo } from '../utils/seo.js?v=20261219t';
+import { renderRouteSkeleton, itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261219t';
 
 const KIND_LABEL = {
   watch: 'video',

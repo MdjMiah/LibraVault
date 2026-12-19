@@ -13,10 +13,19 @@
  *      version lives in its own tiny module so the shell does not
  *      download this whole history file on first paint.
  */
-import { APP_VERSION } from '../config/version.js?v=20261219s';
+import { APP_VERSION } from '../config/version.js?v=20261219t';
 export { APP_VERSION };
 
 export const UPDATES = [
+  {
+    version: '1.10.7',
+    date: '2026-12-20',
+    time: 'Night IST',
+    title: 'Server routing quota fix',
+    items: [
+      { tag: 'Fixed', text: 'Only item, sitemap, download and legacy routes use server functions; static files bypass them, protecting the free daily quota.' },
+    ],
+  },
   {
     version: '1.10.6',
     date: '2026-12-20',

@@ -1,6 +1,11 @@
 # LibraVault — Cloudflare Pages
 # The main web folder is web-app/. Cloudflare must deploy that folder,
 # not the repository root (root has no css/ or js/).
+# functions/ lives at repo root (Pages root directory = repo root);
+# _routes.json lives in web-app/ (the build output directory) and
+# allowlists ONLY routes that need a Function — static assets must
+# never invoke Functions or the 100k/day free quota fails open
+# (sitemap/legacy/bot SEO silently serve SPA HTML).
 name = "libravault"
 compatibility_date = "2026-12-01"
 pages_build_output_dir = "web-app"

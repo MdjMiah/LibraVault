@@ -12,8 +12,8 @@
  * codes, so ARCHIVE_CODE maps every UI code to the code the
  * /language/:code route queries with.
  */
-import { LANGS, getLang, t } from '../i18n.js?v=20261219s';
-import { icon, escapeHtml } from '../utils/format.js?v=20261219s';
+import { LANGS, getLang, t } from '../i18n.js?v=20261219t';
+import { icon, escapeHtml } from '../utils/format.js?v=20261219t';
 
 /** UI code (i18n.js) → archive.org language code (/language/:code). */
 export const ARCHIVE_CODE = {
@@ -158,7 +158,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('click', (e) => {
     const trigger = e.target.closest('[data-lang-open]');
     if (!trigger) return;
-    import('./languagePanel.js?v=20261219s')
+    import('./languagePanel.js?v=20261219t')
       .then((m) => m.openLanguagePanel(trigger))
       .catch(() => {});
   });

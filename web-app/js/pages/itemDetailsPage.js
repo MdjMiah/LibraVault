@@ -5,13 +5,13 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219s';
-import { getSettings } from '../services/dataService.js?v=20261219s';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219s';
-import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261219s';
-import { libraryStore } from '../store/libraryStore.js?v=20261219s';
-import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219s';
-import { updatePageSeo, reviewJsonLd } from '../utils/seo.js?v=20261219s';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219t';
+import { getSettings } from '../services/dataService.js?v=20261219t';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219t';
+import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261219t';
+import { libraryStore } from '../store/libraryStore.js?v=20261219t';
+import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219t';
+import { updatePageSeo, reviewJsonLd } from '../utils/seo.js?v=20261219t';
 import {
   getItemRoute,
   renderMediaCard,
@@ -20,12 +20,12 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261219s';
-import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261219s';
-import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261219s';
-import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219s';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219s';
-import { itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261219s';
+} from '../components/ui.js?v=20261219t';
+import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261219t';
+import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261219t';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219t';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219t';
+import { itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261219t';
 
 /** Safe Mode from settings, guarded — any failure means Full mode. */
 function safeModeOn() {

@@ -275,7 +275,7 @@ async function humanItemPreloadResponse({ url, env, next }, rawId) {
         // preconnect hints on item pages (>4). Cover/CSS preloads
         // stay: starting them from headers/103 is their purpose,
         // and the matching <link> tags are deduped by the browser.
-        link: `<${cover}>; rel=preload; as=image; fetchpriority=high, </css/tokens.css?v=20261219s>; rel=preload; as=style, </css/layout.css?v=20261219s>; rel=preload; as=style, </css/components.css?v=20261219s>; rel=preload; as=style, </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"`,
+        link: `<${cover}>; rel=preload; as=image; fetchpriority=high, </css/tokens.css?v=20261219t>; rel=preload; as=style, </css/layout.css?v=20261219t>; rel=preload; as=style, </css/components.css?v=20261219t>; rel=preload; as=style, </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"`,
         vary: 'User-Agent'
       }
     });

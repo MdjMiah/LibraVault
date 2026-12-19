@@ -9,8 +9,8 @@
  * the separate sidebar/drawer "Categories" section. Panel styles
  * inject on first open.
  */
-import { LANGS, getLang, setLang, loadLangStrings, t } from '../i18n.js?v=20261219s';
-import { icon, escapeHtml } from '../utils/format.js?v=20261219s';
+import { LANGS, getLang, setLang, loadLangStrings, t } from '../i18n.js?v=20261219t';
+import { icon, escapeHtml } from '../utils/format.js?v=20261219t';
 
 function ensureStyles() {
   if (typeof document === 'undefined' || document.getElementById('lv-lang-panel-styles')) return;
