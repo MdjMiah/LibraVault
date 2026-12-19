@@ -4,16 +4,25 @@
  * - Studio Tools: Daily Reading Goal Ring & Streak, Quick Citation Builder,
  *   API Cache Manager, Zero-Cloud JSON Backup Export/Import, Theme & Auto-Play Settings.
  */
-import { libraryStore } from '../store/libraryStore.js?v=20261219f';
-import { clearApiCache } from '../services/archiveApi.js?v=20261219f';
-import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon, formatBytes, downloadWaitHref, isArchiveDownloadUrl } from '../utils/format.js?v=20261219f';
-import { updatePageSeo } from '../utils/seo.js?v=20261219f';
-import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219f';
-import { notificationCardHtml, bindNotificationCard } from '../components/notificationCard.js?v=20261219f';
-import { getCachedStreak } from '../services/activityService.js?v=20261219f';
+import { libraryStore } from '../store/libraryStore.js?v=20261219g';
+import { clearApiCache } from '../services/archiveApi.js?v=20261219g';
+import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon, formatBytes, downloadWaitHref, isArchiveDownloadUrl } from '../utils/format.js?v=20261219g';
+import { updatePageSeo } from '../utils/seo.js?v=20261219g';
+import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219g';
+import { notificationCardHtml, bindNotificationCard } from '../components/notificationCard.js?v=20261219g';
+import { getCachedStreak } from '../services/activityService.js?v=20261219g';
+import { listOfflineBooks, deleteOfflineBook, offlineStorageBytes } from '../services/offlineService.js?v=20261219g';
+import { authStore } from '../store/authStore.js?v=20261219g';
+import { listWishlist, demoPriceFor } from '../services/commerceService.js?v=20261219g';
 
 export function renderLibraryPage({ root, query }) {
   let activeTab = query.get('tab') || 'bookmarks';
+  // Offline books load async (IndexedDB); null = still loading.
+  let offlineBooks = null;
+  let offlineBytes = 0;
+  const loadOffline = () => Promise.all([listOfflineBooks(), offlineStorageBytes()])
+    .then(([books, bytes]) => { offlineBooks = books; offlineBytes = bytes; })
+    .catch(() => { offlineBooks = []; offlineBytes = 0; });
 
   updatePageSeo({
     title: 'My Library | LibraVault',
@@ -29,6 +38,8 @@ export function renderLibraryPage({ root, query }) {
       { id: 'watchlater', label: `Watch Later (${st.watchLater.length})` },
       { id: 'following', label: `Following (${st.followedCreators.length})` },
       { id: 'downloads', label: `Downloads (${downloads.length})` },
+      { id: 'offline', label: `Offline${offlineBooks ? ` (${offlineBooks.length})` : ''}` },
+      { id: 'wishlist', label: `Wishlist (${listWishlist(authStore.currentUser()?.id || 'guest').length})` },
       { id: 'history', label: `History (${st.history.length})` }
     ];
     if (!tabs.some((t) => t.id === activeTab)) activeTab = 'bookmarks';
@@ -50,7 +61,7 @@ export function renderLibraryPage({ root, query }) {
               : p.mode === 'pdf' ? 'Direct PDF' : 'BookReader';
             return `
             <div class="surface-card" style="margin:0;display:flex;gap:12px;align-items:center;padding:14px">
-              <img src="${escapeHtml(p.thumbnail || `https://archive.org/services/img/${encodeURIComponent(p.identifier)}`)}" alt="" loading="lazy" style="width:46px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;background:var(--pill-bg)" />
+              <img src="${escapeHtml(p.thumbnail || `https://archive.org/services/img/${encodeURIComponent(p.identifier)}`)}" alt="" loading="lazy" onerror="this.style.display='none'" style="width:46px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;background:var(--pill-bg)" />
               <div style="min-width:0;flex:1">
                 <div class="text-truncate" style="font-weight:700">${escapeHtml(p.title || p.identifier)}</div>
                 <div style="font-size:0.8rem;color:var(--text-muted)">${escapeHtml(note)}${p.updatedAt ? ` • ${escapeHtml(fmtDate(p.updatedAt))}` : ''}</div>
@@ -119,6 +130,66 @@ export function renderLibraryPage({ root, query }) {
           </div>
         `
         : `<div class="empty-state"><h3>No downloads yet</h3><p>Files you download from any book, audiobook, film, or image page will be listed here for quick re-download.</p><a href="/" class="btn-gold" data-nav>Explore Archives</a></div>`;
+    } else if (activeTab === 'offline') {
+      bodyHtml = offlineBooks === null
+        ? `<div class="empty-state"><h3>Loading offline books…</h3><p>Checking what is saved on this device.</p></div>`
+        : offlineBooks.length
+        ? `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+            <p style="margin:0;font-size:0.86rem;color:var(--text-muted)">
+              Saved on this device — readable with no internet.
+              <strong class="mono-tabular">${escapeHtml(formatBytes(offlineBytes) || '0 B')}</strong> used.
+            </p>
+            <a href="/offline" class="btn-glass" style="min-height:40px" data-nav>Open Offline Shelf</a>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            ${offlineBooks.map((b) => `
+              <div class="surface-card" style="margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px">
+                ${b.thumbnail ? `<img src="${escapeHtml(b.thumbnail)}" alt="" loading="lazy" onerror="this.style.display='none'" style="width:46px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;background:var(--pill-bg)" />` : ''}
+                <div style="min-width:0;flex:1 1 220px">
+                  <div style="font-weight:700;overflow-wrap:anywhere">${escapeHtml(b.title)}</div>
+                  <div style="font-size:0.8rem;color:var(--text-muted)">
+                    ${escapeHtml(b.creator)} • Saved ${escapeHtml(fmtDate(b.savedAt))}
+                    • <span class="mono-tabular">${escapeHtml(formatBytes(b.sizeBytes) || '0 B')}</span>${b.truncated ? ' • first part only' : ''}
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <a class="btn-gold" style="min-height:40px;padding:0 16px" href="/offline/${encodeURIComponent(b.identifier)}" data-nav>${icon('books', 16)} Read Offline</a>
+                  <a class="btn-glass" style="min-height:40px;padding:0 14px" href="/item/${encodeURIComponent(b.identifier)}" data-nav>Details</a>
+                  <button type="button" class="btn-glass" style="min-height:40px;padding:0 14px" data-delete-offline="${escapeHtml(b.identifier)}" aria-label="Delete offline copy of ${escapeHtml(b.title)}">Delete</button>
+                </div>
+              </div>`).join('')}
+          </div>
+        `
+        : `<div class="empty-state"><h3>No offline books yet</h3><p>Open any book and tap <strong>Save Offline</strong> in the reader — it will live here, readable with no connection.</p><a href="/books" class="btn-gold" data-nav>Browse Books</a></div>`;
+    } else if (activeTab === 'wishlist') {
+      const wish = listWishlist(authStore.currentUser()?.id || 'guest');
+      bodyHtml = wish.length
+        ? `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+            <p style="margin:0;font-size:0.86rem;color:var(--text-muted)">Products you hearted in the shop, with price-drop alerts.</p>
+            <a href="/wishlist" class="btn-gold" style="min-height:40px" data-nav>${icon('heart', 16)} Open Wishlist</a>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            ${wish.map((w) => {
+              const demo = demoPriceFor(w.id);
+              return `
+              <div class="surface-card" style="margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px">
+                <span class="avatar-circle" aria-hidden="true">${icon('heart', 18)}</span>
+                <div style="min-width:0;flex:1 1 220px">
+                  <div style="font-weight:700;overflow-wrap:anywhere">${escapeHtml(w.name)}</div>
+                  <div style="font-size:0.8rem;color:var(--text-muted)">
+                    ${escapeHtml(w.category || 'Shop')} • ₹${(Number(w.price) || 0).toLocaleString('en-IN')}
+                    ${demo ? `• <span style="color:var(--brand-emerald);font-weight:700">Demo price ₹${demo.toLocaleString('en-IN')}</span>` : ''}
+                    • Added ${escapeHtml(fmtDate(w.addedAt))}
+                  </div>
+                </div>
+                <a class="btn-gold" style="min-height:40px;padding:0 16px" href="/product/${encodeURIComponent(w.id)}" data-nav>View / buy</a>
+              </div>`;
+            }).join('')}
+          </div>
+        `
+        : `<div class="empty-state"><h3>Your wishlist is empty</h3><p>Tap the heart on any product in the shop and it will wait for you here — with price-drop alerts when you want them.</p><a href="/products" class="btn-gold" data-nav>Browse the Shop</a></div>`;
     } else {
       bodyHtml = st.history.length
         ? `
@@ -179,6 +250,15 @@ export function renderLibraryPage({ root, query }) {
         draw();
       });
     });
+    root.querySelectorAll('[data-delete-offline]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        await deleteOfflineBook(btn.dataset.deleteOffline);
+        showToast('Offline copy deleted from this device');
+        await loadOffline();
+        draw();
+      });
+    });
     root.querySelectorAll('[data-copy-download]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const shareUrl = 'https://ebookmela.co.in'
@@ -194,6 +274,7 @@ export function renderLibraryPage({ root, query }) {
   };
 
   draw();
+  loadOffline().then(() => { if (root.isConnected) draw(); });
 }
 
 export function renderToolsSettingsPage({ root, mode = 'tools' }) {

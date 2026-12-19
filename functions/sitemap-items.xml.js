@@ -20,7 +20,15 @@
  * if archive.org is unreachable the function still returns a valid
  * XML sitemap with a small verified fallback list (never a 500, never
  * a dead end for crawlers).
+ *
+ * SAFE MODE (functions/_safeMode.js switch): every query additionally
+ * requires a Creative Commons / public-domain licenseurl — so
+ * unlicensed feature films (and any other unlicensed item) drop out —
+ * returned docs are re-checked client-side, and the offline fallback
+ * shrinks to hub pages only (no item URL is ever listed unverified).
+ * Full Mode lists exactly what it listed before.
  */
+import { SAFE_LICENSE_CLAUSE, isLicensedLicense, isServerSafeModeOn } from './_safeMode.js';
 
 const SITE = 'https://ebookmela.co.in';
 const ROWS_PER_TYPE = 200; // 3 types → up to 600 item URLs
@@ -35,11 +43,17 @@ const ADULT_CLAUSE =
 
 // Curated collections keep the "popular" list clean — a raw
 // mediatype:texts downloads sort is topped by junk uploads.
-const QUERIES = [
+const BASE_QUERIES = [
   { route: 'book', q: `mediatype:texts AND collection:gutenberg AND ${ADULT_CLAUSE}` },
   { route: 'audio', q: `mediatype:audio AND collection:librivoxaudio AND ${ADULT_CLAUSE}` },
   { route: 'watch', q: `mediatype:movies AND collection:feature_films AND ${ADULT_CLAUSE}` }
 ];
+
+/** Item queries for the current mode (exported for tests). */
+export function buildSitemapQueries(safeMode = false) {
+  if (!safeMode) return BASE_QUERIES;
+  return BASE_QUERIES.map(({ route, q }) => ({ route, q: `${q} AND ${SAFE_LICENSE_CLAUSE}` }));
+}
 
 // Verified-live fallback (checked against archive.org metadata/search
 // 2026-12-19) + hub pages, used only when every fetch fails or
@@ -71,6 +85,7 @@ function searchUrl(q) {
   const params = new URLSearchParams();
   params.set('q', q);
   params.append('fl[]', 'identifier');
+  params.append('fl[]', 'licenseurl');
   params.append('sort[]', 'downloads desc');
   params.set('rows', String(ROWS_PER_TYPE));
   params.set('page', '1');
@@ -78,7 +93,7 @@ function searchUrl(q) {
   return `https://archive.org/advancedsearch.php?${params.toString()}`;
 }
 
-async function fetchIdentifiers(query, fetchImpl) {
+async function fetchIdentifiers(query, fetchImpl, safeMode = false) {
   const res = await fetchImpl(searchUrl(query.q), {
     headers: { accept: 'application/json' },
     // Edge-cache the archive.org response itself for 6h.
@@ -89,14 +104,19 @@ async function fetchIdentifiers(query, fetchImpl) {
   const docs = json?.response?.docs;
   if (!Array.isArray(docs)) throw new Error('advancedsearch: no docs');
   return docs
+    // Defence in depth (mirrors archiveApi.searchArchive): in Safe
+    // Mode re-check each doc's licenseurl so a Solr wildcard quirk
+    // can never list an unlicensed item.
+    .filter((d) => !safeMode || isLicensedLicense(d))
     .map((d) => String(d?.identifier || '').trim())
     .filter((id) => IDENTIFIER_RE.test(id))
     .map((id) => [query.route, id]);
 }
 
 /** Build the sitemap XML. fetchImpl is injectable for node tests. */
-export async function buildSitemapXml(fetchImpl = fetch) {
-  const settled = await Promise.allSettled(QUERIES.map((q) => fetchIdentifiers(q, fetchImpl)));
+export async function buildSitemapXml(fetchImpl = fetch, { safeMode = false } = {}) {
+  const settled = await Promise.allSettled(
+    buildSitemapQueries(safeMode).map((q) => fetchIdentifiers(q, fetchImpl, safeMode)));
   const seen = new Set();
   const entries = [];
   for (const result of settled) {
@@ -110,7 +130,10 @@ export async function buildSitemapXml(fetchImpl = fetch) {
   }
   const isFallback = entries.length === 0;
   if (isFallback) {
-    for (const [route, id] of FALLBACK) {
+    // Safe Mode fallback: hub pages only — never list an item URL
+    // whose license could not be verified just now.
+    const fallback = safeMode ? FALLBACK.filter(([, id]) => !id) : FALLBACK;
+    for (const [route, id] of fallback) {
       entries.push(id ? `${SITE}/${route}/${encodeURIComponent(id)}` : `${SITE}/${route}`);
     }
   }
@@ -121,7 +144,7 @@ export async function buildSitemapXml(fetchImpl = fetch) {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
     `${urls.join('\n')}\n</urlset>\n`;
-  return { xml, count: entries.length, isFallback };
+  return { xml, count: entries.length, isFallback, safeMode };
 }
 
 export async function onRequest(context) {
@@ -129,12 +152,15 @@ export async function onRequest(context) {
   if (method !== 'GET' && method !== 'HEAD') {
     return new Response('Method Not Allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
   }
-  const { xml, isFallback } = await buildSitemapXml();
+  const safeMode = await isServerSafeModeOn({ env: context.env });
+  const { xml, isFallback } = await buildSitemapXml(fetch, { safeMode });
   return new Response(method === 'HEAD' ? null : xml, {
     headers: {
       'content-type': 'application/xml; charset=UTF-8',
       // Fallback answers cache briefly so recovery is picked up fast.
-      'cache-control': isFallback
+      // Safe Mode answers also cache briefly: the cache key is the URL,
+      // so a mode flip must not keep serving the other mode's list.
+      'cache-control': (isFallback || safeMode)
         ? 'public, max-age=300, s-maxage=300'
         : 'public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400'
     }

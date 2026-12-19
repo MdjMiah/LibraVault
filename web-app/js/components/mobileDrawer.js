@@ -15,25 +15,27 @@
  * personalNav() / appNav() in js/app.js because those are not
  * exported. Keep the two in sync when routes change.
  */
-import { authStore } from '../store/authStore.js?v=20261219f';
-import { libraryStore } from '../store/libraryStore.js?v=20261219f';
-import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261219f';
-import { APP_VERSION } from '../data/updates.js?v=20261219f';
+import { authStore } from '../store/authStore.js?v=20261219g';
+import { libraryStore } from '../store/libraryStore.js?v=20261219g';
+import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261219g';
+import { APP_VERSION } from '../data/updates.js?v=20261219g';
+import { t, onLangChange, languageSwitcherHtml, bindLanguageSwitcher } from '../i18n.js?v=20261219g';
 
 const ARCHIVE_NAV = [
-  { href: '/', label: 'Explore', icon: 'explore', match: (p) => p === '/' },
-  { href: '/books', label: 'Books', icon: 'books', match: (p) => p.startsWith('/books') || p.startsWith('/book/') || p.startsWith('/read/') },
-  { href: '/audio', label: 'Audio', icon: 'audio', match: (p) => p === '/audio' || p.startsWith('/audio/') },
-  { href: '/video', label: 'Video', icon: 'video', match: (p) => p.startsWith('/video') || p.startsWith('/watch/') },
-  { href: '/images', label: 'Images', icon: 'images', match: (p) => p.startsWith('/images') || p.startsWith('/image/') },
-  { href: '/software', label: 'Software', icon: 'software', match: (p) => p.startsWith('/software') },
+  { href: '/', labelKey: 'explore', icon: 'explore', match: (p) => p === '/' },
+  { href: '/books', labelKey: 'books', icon: 'books', match: (p) => p.startsWith('/books') || p.startsWith('/book/') || p.startsWith('/read/') },
+  { href: '/audio', labelKey: 'audio', icon: 'audio', match: (p) => p === '/audio' || p.startsWith('/audio/') },
+  { href: '/video', labelKey: 'video', icon: 'video', match: (p) => p.startsWith('/video') || p.startsWith('/watch/') },
+  { href: '/images', labelKey: 'images', icon: 'images', match: (p) => p.startsWith('/images') || p.startsWith('/image/') },
+  { href: '/software', labelKey: 'software', icon: 'software', match: (p) => p.startsWith('/software') },
   { href: '/bengali', label: 'বাংলা · Bengali', icon: 'books', match: (p) => p.startsWith('/bengali') }
 ];
 
 const PERSONAL_NAV = [
-  { href: '/library', label: 'My Library', icon: 'bookmark', match: (p) => p.startsWith('/library') },
-  { href: '/tools', label: 'Studio Tools', icon: 'tools', match: (p) => p.startsWith('/tools') },
-  { href: '/settings', label: 'Settings', icon: 'settings', match: (p) => p.startsWith('/settings') }
+  { href: '/library', labelKey: 'myLibrary', icon: 'bookmark', match: (p) => p.startsWith('/library') },
+  { href: '/wishlist', labelKey: 'wishlist', icon: 'heart', match: (p) => p.startsWith('/wishlist') },
+  { href: '/tools', labelKey: 'studioTools', icon: 'tools', match: (p) => p.startsWith('/tools') },
+  { href: '/settings', labelKey: 'settings', icon: 'settings', match: (p) => p.startsWith('/settings') }
 ];
 
 // Mirrors appNav() in app.js (incl. Admin Dashboard for local admins),
@@ -41,15 +43,17 @@ const PERSONAL_NAV = [
 const appNav = () => {
   const user = authStore.currentUser();
   return [
-    { href: '/leaderboard', label: 'Leaderboard', icon: 'trophy', match: (p) => p.startsWith('/leaderboard') },
-    { href: '/blog', label: 'Blog', icon: 'books', match: (p) => p.startsWith('/blog') },
-    { href: '/products', label: 'Products', icon: 'bookmark', match: (p) => p.startsWith('/products') || p.startsWith('/product/') },
-    { href: '/pro', label: 'Go Pro', icon: 'check', match: (p) => p === '/pro' },
-    { href: '/donate', label: 'Donate', icon: 'share', match: (p) => p.startsWith('/donate') },
-    { href: '/features', label: 'Features', icon: 'check', match: (p) => p.startsWith('/features') },
-    { href: '/updates', label: 'Version & Updates', icon: 'clock', match: (p) => p.startsWith('/updates') },
+    { href: '/leaderboard', labelKey: 'leaderboard', icon: 'trophy', match: (p) => p.startsWith('/leaderboard') },
+    { href: '/quiz', labelKey: 'dailyQuiz', icon: 'trophy', match: (p) => p.startsWith('/quiz') },
+    { href: '/blog', labelKey: 'blog', icon: 'books', match: (p) => p.startsWith('/blog') },
+    { href: '/products', labelKey: 'products', icon: 'bookmark', match: (p) => p.startsWith('/products') || p.startsWith('/product/') },
+    { href: '/pro', labelKey: 'goPro', icon: 'check', match: (p) => p === '/pro' },
+    { href: '/redeem', labelKey: 'giftRedeem', icon: 'gift', match: (p) => p.startsWith('/redeem') || p.startsWith('/gift') },
+    { href: '/donate', labelKey: 'donate', icon: 'share', match: (p) => p.startsWith('/donate') },
+    { href: '/features', labelKey: 'features', icon: 'check', match: (p) => p.startsWith('/features') },
+    { href: '/updates', labelKey: 'versionUpdates', icon: 'clock', match: (p) => p.startsWith('/updates') },
     ...(user?.role === 'admin'
-      ? [{ href: '/admin', label: 'Admin Dashboard', icon: 'lock', match: (p) => p.startsWith('/admin') }]
+      ? [{ href: '/admin', labelKey: 'adminDashboard', icon: 'lock', match: (p) => p.startsWith('/admin') }]
       : [])
   ];
 };
@@ -104,6 +108,7 @@ function ensureStyles() {
     .lv-drawer-user-action{flex-shrink:0;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--brand-gold-border);border-radius:var(--radius-pill);font-family:var(--font-display);font-weight:700;font-size:.85rem;color:var(--brand-gold);background:var(--brand-gold-soft);cursor:pointer;transition:background var(--transition-fast),color var(--transition-fast)}
     .lv-drawer-user-action svg{flex-shrink:0}
     .lv-drawer-user-action:hover,.lv-drawer-user-action:focus-visible,.lv-drawer-user-action.active{background:var(--brand-gold-soft);color:var(--brand-gold);outline:none}
+    .lv-drawer .lv-lang-opt{min-height:44px;padding:6px 4px;border:1px solid var(--card-border);border-radius:10px;background:var(--pill-bg);color:var(--text-secondary);font-size:.82rem;font-weight:700;cursor:pointer}.lv-drawer .lv-lang-opt[aria-checked="true"]{background:var(--brand-gold-soft);border-color:var(--brand-gold-border);color:var(--brand-gold)}
     button.lv-drawer-user-action{border-color:var(--divider-subtle);color:var(--text-secondary);background:var(--pill-bg)}button.lv-drawer-user-action:hover,button.lv-drawer-user-action:focus-visible{background:rgba(242,104,119,.12);color:var(--brand-crimson);border-color:rgba(242,104,119,.35)}`;
   document.head.appendChild(style);
 }
@@ -112,7 +117,7 @@ function navSection(label, items, activePath, bookmarks) {
   const links = items.map((item) => `
     <a href="${item.href}" class="lv-drawer-link ${item.match(activePath) ? 'active' : ''}" ${item.match(activePath) ? 'aria-current="page"' : ''} data-nav>
       ${icon(item.icon, 20)}
-      <span>${item.label}</span>
+      <span>${item.labelKey ? t(item.labelKey) : item.label}</span>
       ${item.href === '/library' && bookmarks ? `<span class="lv-drawer-badge">${bookmarks}</span>` : ''}
     </a>`).join('');
   return `
@@ -129,44 +134,49 @@ function renderContent() {
 
   panelEl.innerHTML = `
     <div class="lv-drawer-head">
-      <a href="/" class="lv-drawer-brand" data-nav aria-label="LibraVault Home">
+      <a href="/" class="lv-drawer-brand" data-nav aria-label="${t('home')}">
         <span class="brand-mark" aria-hidden="true">L</span>
         <span class="lv-drawer-brand-text">
           <span class="brand-wordmark">LIBRAVAULT</span>
           <span class="lv-drawer-version">v${APP_VERSION}</span>
         </span>
       </a>
-      <button type="button" class="lv-drawer-close" data-drawer-close aria-label="Close navigation menu">
+      <button type="button" class="lv-drawer-close" data-drawer-close aria-label="${t('closeMenu')}">
         ${icon('close', 20)}
       </button>
     </div>
 
     <div class="lv-drawer-scroll">
-      ${navSection('Open Archives', ARCHIVE_NAV, activePath, bookmarks)}
-      ${navSection('Personal Vault', PERSONAL_NAV, activePath, bookmarks)}
-      ${navSection('App', appNav(), activePath, bookmarks)}
+      ${navSection(t('openArchives'), ARCHIVE_NAV, activePath, bookmarks)}
+      ${navSection(t('personalVault'), PERSONAL_NAV, activePath, bookmarks)}
+      ${navSection(t('app'), appNav(), activePath, bookmarks)}
+      <div class="lv-drawer-section">
+        <div class="lv-drawer-section-label">${t('language')}</div>
+        <div style="padding:0 12px">${languageSwitcherHtml()}</div>
+      </div>
     </div>
 
     <div class="lv-drawer-user">
       <div class="lv-drawer-user-card">
-        <a href="${user ? '/dashboard' : '/login'}" class="lv-drawer-user-identity" data-nav aria-label="${user ? 'My Dashboard' : 'Log In'}">
+        <a href="${user ? '/dashboard' : '/login'}" class="lv-drawer-user-identity" data-nav aria-label="${user ? t('myDashboard') : t('logIn')}">
           <span class="lv-drawer-user-avatar" aria-hidden="true">${user ? escapeHtml(getInitials(user.name)) : 'G'}</span>
           <span class="lv-drawer-user-meta">
-            <span class="lv-drawer-user-name">${user ? escapeHtml(user.name) : 'Guest'}</span>
-            <span class="lv-drawer-user-sub">${user ? escapeHtml(user.role === 'admin' ? `Admin · ${user.email}` : user.email) : 'Browsing as guest'}</span>
+            <span class="lv-drawer-user-name">${user ? escapeHtml(user.name) : t('guest')}</span>
+            <span class="lv-drawer-user-sub">${user ? escapeHtml(user.role === 'admin' ? `Admin · ${user.email}` : user.email) : t('browsingAsGuest')}</span>
           </span>
         </a>
         ${user
-          ? `<button type="button" class="lv-drawer-user-action" data-drawer-logout aria-label="Log Out">
+          ? `<button type="button" class="lv-drawer-user-action" data-drawer-logout aria-label="${t('logOut')}">
                ${icon('logout', 18)}
-               <span>Log Out</span>
+               <span>${t('logOut')}</span>
              </button>`
-          : `<a href="/login" class="lv-drawer-user-action ${activePath.startsWith('/login') || activePath.startsWith('/signup') ? 'active' : ''}" data-nav aria-label="Log In">
+          : `<a href="/login" class="lv-drawer-user-action ${activePath.startsWith('/login') || activePath.startsWith('/signup') ? 'active' : ''}" data-nav aria-label="${t('logIn')}">
                ${icon('login', 18)}
-               <span>Log In</span>
+               <span>${t('logIn')}</span>
              </a>`}
       </div>
     </div>`;
+  bindLanguageSwitcher(panelEl);
 }
 
 function syncTriggers() {
@@ -213,7 +223,7 @@ export function initMobileDrawer({ navigate } = {}) {
   rootEl.setAttribute('aria-hidden', 'true');
   rootEl.innerHTML = `
     <div class="lv-drawer-backdrop" data-drawer-backdrop aria-hidden="true"></div>
-    <aside class="lv-drawer" id="mobile-drawer" role="dialog" aria-modal="true" aria-label="Navigation menu"></aside>`;
+    <aside class="lv-drawer" id="mobile-drawer" role="dialog" aria-modal="true" aria-label="${t('navigationMenu')}"></aside>`;
   document.body.appendChild(rootEl);
   panelEl = rootEl.querySelector('.lv-drawer');
   renderContent();
@@ -272,4 +282,6 @@ export function initMobileDrawer({ navigate } = {}) {
 
   // Keep the user card honest if auth changes while the drawer is open.
   authStore.subscribe(() => { if (isOpen) renderContent(); });
+  // Language switch from inside the drawer re-renders it in place.
+  onLangChange(() => { if (isOpen) renderContent(); });
 }

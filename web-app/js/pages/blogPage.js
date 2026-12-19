@@ -7,10 +7,11 @@
  * `gradient` may be a CSS gradient string or a [from, to] colour pair;
  * anything else falls back to a built-in cover gradient.
  */
-import { listPosts, getPostBySlug } from '../services/dataService.js?v=20261219f';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219f';
-import { updatePageSeo } from '../utils/seo.js?v=20261219f';
-import { showToast } from '../components/ui.js?v=20261219f';
+import { listPosts, getPostBySlug } from '../services/dataService.js?v=20261219g';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219g';
+import { updatePageSeo } from '../utils/seo.js?v=20261219g';
+import { showToast } from '../components/ui.js?v=20261219g';
+import { mountNewsletter } from '../components/commerceWidgets.js?v=20261219g';
 
 /* Guards against a slow fetch painting over a newer page. */
 let renderToken = 0;
@@ -215,7 +216,9 @@ export async function renderBlogPage({ root }) {
       ? `<div class="blog-grid">${shown.map(cardHtml).join('')}</div>`
       : `<div class="blog-state"><h2>Nothing under this topic yet</h2>
          <p>There are no posts tagged “${escapeHtml(activeTag)}” right now.</p>
-         <div class="blog-state-actions"><button type="button" class="btn-gold" data-blog-tag="">Show all posts</button></div></div>`}`;
+         <div class="blog-state-actions"><button type="button" class="btn-gold" data-blog-tag="">Show all posts</button></div></div>`}
+    <div data-blog-newsletter style="max-width:720px;margin:30px auto 6px"></div>`;
+    mountNewsletter(root.querySelector('[data-blog-newsletter]'), { source: 'blog' });
     root.querySelectorAll('[data-blog-tag]').forEach((btn) => {
       btn.addEventListener('click', () => { activeTag = btn.dataset.blogTag || ''; paint(); });
     });
@@ -370,7 +373,9 @@ export async function renderBlogPostPage({ root, params } = {}) {
   <section class="post-related" aria-labelledby="post-related-h">
     <h2 id="post-related-h">Keep reading</h2>
     <div class="blog-grid" style="margin-top:0">${related.map(cardHtml).join('')}</div>
-  </section>` : ''}`;
+  </section>` : ''}
+  <div data-post-newsletter style="max-width:720px;margin:30px auto 6px"></div>`;
+  mountNewsletter(root.querySelector('[data-post-newsletter]'), { source: 'blog-post' });
 
   const shareUrl = `${window.location.origin}${postHref(post)}`;
   root.querySelector('#post-copy')?.addEventListener('click', async () => {

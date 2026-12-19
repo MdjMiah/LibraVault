@@ -83,13 +83,13 @@ export const ACCOUNT_CSS = `
 @keyframes authShake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(2px)}30%,50%,70%{transform:translateX(-4px)}40%,60%{transform:translateX(4px)}}
 @keyframes authSpin{to{transform:rotate(360deg)}}
 @keyframes authGlow{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}
-.auth-shell{display:grid;grid-template-columns:1.02fr .98fr;max-width:1080px;margin:6px auto 26px;
+.auth-shell{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);max-width:1080px;margin:6px auto 26px;
   border-radius:28px;overflow:hidden;border:1px solid var(--card-border);
   background:linear-gradient(160deg,var(--card-top),var(--card-bottom));
   box-shadow:0 30px 70px rgba(0,0,0,.35),var(--card-shadow);
   animation:authRise .55s var(--ease-studio) both}
 /* Visual / brand panel — deep obsidian in both themes for contrast */
-.auth-visual{position:relative;overflow:hidden;color:#F3EFE6;
+.auth-visual{position:relative;overflow:hidden;min-width:0;max-width:100%;color:#F3EFE6;
   background:radial-gradient(120% 90% at 85% -10%,rgba(245,183,73,.28),transparent 55%),
     radial-gradient(90% 80% at -10% 110%,rgba(139,108,232,.22),transparent 55%),
     linear-gradient(155deg,#182036 0%,#101625 52%,#0A0D14 100%)}

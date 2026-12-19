@@ -9,15 +9,27 @@
  * - Scrubber, -10s, Prev, Play/Pause, Next, +10s, Speed Selector, Sleep Timer Modal
  * - High-Craft Cleaned Chapters & Tracks Drawer
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219f';
-import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261219f';
-import { audioEngine } from '../components/audioEngine.js?v=20261219f';
-import { libraryStore } from '../store/libraryStore.js?v=20261219f';
-import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219f';
-import { updatePageSeo } from '../utils/seo.js?v=20261219f';
-import { openModal, shareItem, showToast } from '../components/ui.js?v=20261219f';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219g';
+import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261219g';
+import { audioEngine } from '../components/audioEngine.js?v=20261219g';
+import { libraryStore } from '../store/libraryStore.js?v=20261219g';
+import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219g';
+import { updatePageSeo } from '../utils/seo.js?v=20261219g';
+import { openModal, shareItem, showToast } from '../components/ui.js?v=20261219g';
 
-const AUDIO_SPEEDS = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+const AUDIO_SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+const SLEEP_OPTIONS = [
+  { v: '5', l: '5 Minutes' }, { v: '10', l: '10 Minutes' },
+  { v: '15', l: '15 Minutes' }, { v: '30', l: '30 Minutes' },
+  { v: '60', l: '60 Minutes' }, { v: 'track', l: 'End of Chapter' },
+  { v: 'off', l: 'Turn Off Timer' }
+];
+const fmtCountdown = (sec) => {
+  const t = Math.max(0, Math.round(Number(sec) || 0));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), ss = t % 60;
+  const mm = h ? String(m).padStart(2, '0') : String(m);
+  return `${h ? `${h}:` : ''}${mm}:${String(ss).padStart(2, '0')}`;
+};
 
 export async function renderAudioPlayerPage({ root, params, navigate }) {
   const id = params.id;
@@ -140,7 +152,7 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
 
         <!-- Secondary Studio Strip: Speed, Sleep Timer, Bookmark, Item Details -->
         <div class="pill-strip" style="z-index:2;width:100%">
-          <button type="button" class="chip-pill mono-tabular" id="aud-speed-btn">1.0x Speed</button>
+          <button type="button" class="chip-pill mono-tabular" id="aud-speed-btn" title="Playback speed (tap to change, saved on this device)" aria-label="Playback speed">1x Speed</button>
           <button type="button" class="chip-pill" id="aud-sleep-btn">${icon('clock', 15)} <span id="aud-sleep-lbl">Sleep Timer</span></button>
           <button type="button" class="chip-pill ${isSaved ? 'active' : ''}" id="aud-save-btn">${icon(isSaved ? 'bookmarkFill' : 'bookmark', 15)} <span id="aud-save-lbl">${isSaved ? 'Saved' : 'Save'}</span></button>
           <a href="/item/${encodeURIComponent(item.identifier)}" class="chip-pill" data-nav>${icon('files', 15)} Details</a>
@@ -215,12 +227,14 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
     playBtn.innerHTML = icon(snap.isPlaying ? 'pause' : 'play', 26);
     waveBtn.classList.toggle('active', snap.visualizerEnabled);
     speedBtn.textContent = `${snap.speed}x Speed`;
+    speedBtn.setAttribute('aria-label', `Playback speed ${snap.speed}x — tap to change`);
 
-    if (snap.sleepEndOfTrack) sleepLbl.textContent = 'End of Track';
+    if (snap.sleepEndOfTrack) sleepLbl.textContent = 'Sleep: End of Chapter';
     else if (snap.sleepEndAt) {
-      const minsLeft = Math.max(1, Math.ceil((snap.sleepEndAt - Date.now()) / 60000));
-      sleepLbl.textContent = `${minsLeft}m left`;
+      sleepLbl.textContent = `Sleep ${fmtCountdown(snap.sleepRemainingSec)}`;
     } else sleepLbl.textContent = 'Sleep Timer';
+    root.querySelector('#aud-sleep-btn')?.classList.toggle('active',
+      Boolean(snap.sleepEndAt || snap.sleepEndOfTrack));
 
     curTimeEl.textContent = formatTimecode(snap.currentTime);
     durTimeEl.textContent = formatTimecode(snap.duration);
@@ -291,22 +305,31 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
 
   speedBtn.addEventListener('click', () => {
     const cur = audioEngine.getSnapshot().speed;
-    const next = AUDIO_SPEEDS[(AUDIO_SPEEDS.indexOf(cur) + 1) % AUDIO_SPEEDS.length];
+    const idx = AUDIO_SPEEDS.indexOf(cur);
+    const next = AUDIO_SPEEDS[(idx >= 0 ? idx + 1 : AUDIO_SPEEDS.indexOf(1.0)) % AUDIO_SPEEDS.length];
     audioEngine.setSpeed(next);
-    showToast(`Audio speed: ${next}x`);
+    showToast(`Audio speed: ${next}x (saved on this device)`);
   });
 
   root.querySelector('#aud-sleep-btn')?.addEventListener('click', () => {
+    const snap = audioEngine.getSnapshot();
+    const activeVal = snap.sleepEndOfTrack ? 'track'
+      : snap.sleepMinutes ? String(snap.sleepMinutes) : 'off';
     openModal('Sleep Timer', `
+      <p style="margin:0 0 12px;font-size:.88rem;color:var(--text-secondary);line-height:1.6">
+        ${snap.sleepEndAt
+          ? `Timer running — pauses in <strong class="mono-tabular">${fmtCountdown(snap.sleepRemainingSec)}</strong>, fading out over the last 10 seconds.`
+          : snap.sleepEndOfTrack
+            ? 'Timer running — fades out and stops at the end of this chapter.'
+            : 'Playback fades out gently, then pauses. Pick a time:'}
+      </p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        ${[
-          { v: '15', l: '15 Minutes' },
-          { v: '30', l: '30 Minutes' },
-          { v: '45', l: '45 Minutes' },
-          { v: '60', l: '60 Minutes' },
-          { v: 'track', l: 'End of Chapter' },
-          { v: 'off', l: 'Turn Off Timer' }
-        ].map((opt) => `<button type="button" class="btn-glass" data-sleep="${opt.v}">${opt.l}</button>`).join('')}
+        ${SLEEP_OPTIONS.map((opt) => `
+        <button type="button" class="btn-glass" data-sleep="${opt.v}"
+          aria-pressed="${opt.v === activeVal}"
+          style="${opt.v === activeVal && opt.v !== 'off' ? 'border-color:var(--brand-gold);color:var(--brand-gold);font-weight:800' : ''}${opt.v === 'off' ? ';grid-column:1/-1' : ''}">
+          ${opt.l}${opt.v === activeVal && opt.v !== 'off' ? ' ✓' : ''}
+        </button>`).join('')}
       </div>
     `, (modalEl, close) => {
       modalEl.querySelectorAll('[data-sleep]').forEach((b) => {
@@ -317,7 +340,6 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
       });
     });
   });
-
   root.querySelector('#aud-save-btn')?.addEventListener('click', (e) => {
     isSaved = libraryStore.toggleBookmark(item);
     e.currentTarget.classList.toggle('active', isSaved);

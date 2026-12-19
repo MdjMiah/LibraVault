@@ -3,26 +3,28 @@
  * Hero Spotlight Carousel, Continue Rail (localStorage), 4 Live Curated Shelves,
  * and Subject Collections Grid.
  */
-import { searchArchive } from '../services/archiveApi.js?v=20261219f';
-import { libraryStore } from '../store/libraryStore.js?v=20261219f';
-import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261219f';
-import { updatePageSeo } from '../utils/seo.js?v=20261219f';
+import { searchArchive, isSafeModeOn } from '../services/archiveApi.js?v=20261219g';
+import { t } from '../i18n.js?v=20261219g';
+import { mountDailyCard } from '../components/dailyCard.js?v=20261219g';
+import { libraryStore } from '../store/libraryStore.js?v=20261219g';
+import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261219g';
+import { updatePageSeo } from '../utils/seo.js?v=20261219g';
 import {
   renderMediaCard,
   renderSkeletonCards,
   bindImageFallbacks,
   getItemRoute
-} from '../components/ui.js?v=20261219f';
+} from '../components/ui.js?v=20261219g';
 
 const SUBJECT_COLLECTIONS = [
-  { title: 'Science Fiction', query: 'subject:"science fiction"', sub: 'Classic futures & pulp', type: 'texts' },
-  { title: 'Philosophy & Ethics', query: 'subject:"philosophy"', sub: 'Stoics to Enlightenment', type: 'texts' },
-  { title: 'LibriVox Audiobooks', query: 'collection:librivoxaudio', sub: 'Human-read classics', type: 'audio' },
-  { title: 'Classic Cinema', query: 'collection:feature_films', sub: 'Golden Age & Noir', type: 'movies' },
-  { title: 'World History', query: 'subject:"history"', sub: 'Chronicles & manuscripts', type: 'texts' },
-  { title: 'NASA & Astronomy', query: 'collection:nasa', sub: 'Space imagery & films', type: 'image' },
-  { title: 'Vintage Posters', query: 'subject:"posters"', sub: 'Retro art & illustration', type: 'image' },
-  { title: 'Classical Symphonies', query: 'subject:"classical music"', sub: 'Orchestral recordings', type: 'audio' }
+  { titleKey: 'subjectSciFi', subKey: 'subjectSciFiSub', query: 'subject:"science fiction"', type: 'texts' },
+  { titleKey: 'subjectPhilosophy', subKey: 'subjectPhilosophySub', query: 'subject:"philosophy"', type: 'texts' },
+  { titleKey: 'subjectLibrivox', subKey: 'subjectLibrivoxSub', query: 'collection:librivoxaudio', type: 'audio' },
+  { titleKey: 'subjectCinema', subKey: 'subjectCinemaSub', query: 'collection:feature_films', type: 'movies' },
+  { titleKey: 'subjectHistory', subKey: 'subjectHistorySub', query: 'subject:"history"', type: 'texts' },
+  { titleKey: 'subjectNasa', subKey: 'subjectNasaSub', query: 'collection:nasa', type: 'image' },
+  { titleKey: 'subjectPosters', subKey: 'subjectPostersSub', query: 'subject:"posters"', type: 'image' },
+  { titleKey: 'subjectClassical', subKey: 'subjectClassicalSub', query: 'subject:"classical music"', type: 'audio' }
 ];
 
 export async function renderExplorePage({ root, navigate }) {
@@ -52,14 +54,16 @@ export async function renderExplorePage({ root, navigate }) {
       </div>
     </section>
 
+    <div id="daily-card-slot"></div>
+
     ${history.length ? `
       <section class="fade-in-up">
         <div class="section-head">
           <div>
-            <div class="section-eyebrow">Pick Up Where You Left Off</div>
-            <h2 class="section-title">Continue Exploring</h2>
+            <div class="section-eyebrow">${t('pickUpWhere')}</div>
+            <h2 class="section-title">${t('continueExploring')}</h2>
           </div>
-          <a href="/library?tab=history" class="section-more" data-nav>History ${icon('chevronRight', 16)}</a>
+          <a href="/library?tab=history" class="section-more" data-nav>${t('history')} ${icon('chevronRight', 16)}</a>
         </div>
         <div class="pill-strip continue-strip" style="gap:12px">
           ${history.slice(0, 8).map((item) => {
@@ -82,10 +86,10 @@ export async function renderExplorePage({ root, navigate }) {
     <section>
       <div class="section-head">
         <div>
-          <div class="section-eyebrow" style="color:var(--accent-books)">Curated Reading Room</div>
-          <h2 class="section-title">Trending Books &amp; Classics</h2>
+          <div class="section-eyebrow" style="color:var(--accent-books)">${t('curatedReadingRoom')}</div>
+          <h2 class="section-title">${t('trendingBooks')}</h2>
         </div>
-        <a href="/books" class="section-more" data-nav>Browse All ${icon('chevronRight', 16)}</a>
+        <a href="/books" class="section-more" data-nav>${t('browseAll')} ${icon('chevronRight', 16)}</a>
       </div>
       <div id="shelf-books" class="shelf-rail">${renderSkeletonCards(6)}</div>
     </section>
@@ -93,10 +97,10 @@ export async function renderExplorePage({ root, navigate }) {
     <section>
       <div class="section-head">
         <div>
-          <div class="section-eyebrow" style="color:var(--accent-audio)">LibriVox &amp; Spoken Word</div>
-          <h2 class="section-title">Classic Audiobooks &amp; Sound</h2>
+          <div class="section-eyebrow" style="color:var(--accent-audio)">${t('librivoxSpoken')}</div>
+          <h2 class="section-title">${t('classicAudiobooks')}</h2>
         </div>
-        <a href="/audio" class="section-more" data-nav>Listen All ${icon('chevronRight', 16)}</a>
+        <a href="/audio" class="section-more" data-nav>${t('listenAll')} ${icon('chevronRight', 16)}</a>
       </div>
       <div id="shelf-audio" class="shelf-rail">${renderSkeletonCards(6)}</div>
     </section>
@@ -104,10 +108,10 @@ export async function renderExplorePage({ root, navigate }) {
     <section>
       <div class="section-head">
         <div>
-          <div class="section-eyebrow" style="color:var(--accent-video)">Cinema Vault</div>
-          <h2 class="section-title">Featured Cinema &amp; Short Films</h2>
+          <div class="section-eyebrow" style="color:var(--accent-video)">${t('cinemaVault')}</div>
+          <h2 class="section-title">${t('featuredCinema')}</h2>
         </div>
-        <a href="/video" class="section-more" data-nav>Watch All ${icon('chevronRight', 16)}</a>
+        <a href="/video" class="section-more" data-nav>${t('watchAll')} ${icon('chevronRight', 16)}</a>
       </div>
       <div id="shelf-video" class="shelf-rail landscape-rail">${renderSkeletonCards(5, true)}</div>
     </section>
@@ -115,10 +119,10 @@ export async function renderExplorePage({ root, navigate }) {
     <section>
       <div class="section-head">
         <div>
-          <div class="section-eyebrow" style="color:var(--accent-images)">Gallery &amp; Plates</div>
-          <h2 class="section-title">Vintage Visual Archives</h2>
+          <div class="section-eyebrow" style="color:var(--accent-images)">${t('galleryPlates')}</div>
+          <h2 class="section-title">${t('vintageVisual')}</h2>
         </div>
-        <a href="/images" class="section-more" data-nav>Explore Gallery ${icon('chevronRight', 16)}</a>
+        <a href="/images" class="section-more" data-nav>${t('exploreGallery')} ${icon('chevronRight', 16)}</a>
       </div>
       <div id="shelf-images" class="shelf-rail">${renderSkeletonCards(6)}</div>
     </section>
@@ -126,20 +130,22 @@ export async function renderExplorePage({ root, navigate }) {
     <section>
       <div class="section-head">
         <div>
-          <div class="section-eyebrow">Curated Topics</div>
-          <h2 class="section-title">Browse by Subject Collection</h2>
+          <div class="section-eyebrow">${t('curatedTopics')}</div>
+          <h2 class="section-title">${t('browseBySubject')}</h2>
         </div>
       </div>
       <div class="subject-grid">
         ${SUBJECT_COLLECTIONS.map((s) => `
           <button type="button" class="subject-tile" data-subject-q="${escapeHtml(s.query)}" data-subject-type="${escapeHtml(s.type)}">
-            <span class="subject-tile-title">${escapeHtml(s.title)}</span>
-            <span class="subject-tile-sub">${escapeHtml(s.sub)}</span>
+            <span class="subject-tile-title">${escapeHtml(t(s.titleKey))}</span>
+            <span class="subject-tile-sub">${escapeHtml(t(s.subKey))}</span>
           </button>
         `).join('')}
       </div>
     </section>
   `;
+
+  const unmountDaily = mountDailyCard(root.querySelector('#daily-card-slot'), { safeMode: isSafeModeOn() });
 
   root.querySelectorAll('[data-subject-q]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -163,7 +169,7 @@ export async function renderExplorePage({ root, navigate }) {
       bindImageFallbacks(el);
       return settled.value.docs;
     }
-    el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><p>Could not load this shelf from Internet Archive right now.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn-gold" onclick="location.reload()">Retry</button><a href="/search" class="btn-glass" data-nav>Search Archives</a></div></div>`;
+    el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><p>${t('shelfError')}</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn-gold" onclick="location.reload()">${t('retry')}</button><a href="/search" class="btn-glass" data-nav>${t('searchArchives')}</a></div></div>`;
     return [];
   };
 
@@ -186,12 +192,12 @@ export async function renderExplorePage({ root, navigate }) {
       slot.innerHTML = `
         <div class="hero-spotlight fade-in-up">
           <div class="hero-copy">
-            <span class="hero-pill">Open Archive • Free Forever</span>
-            <h1 class="hero-title">Open Books, Audio &amp; Cinema</h1>
-            <p class="hero-meta">Explore millions of public domain works streamed directly from the Internet Archive.</p>
+            <span class="hero-pill">${t('openArchiveFree')}</span>
+            <h1 class="hero-title">${t('heroFallbackTitle')}</h1>
+            <p class="hero-meta">${t('heroFallbackMeta')}</p>
             <div class="hero-actions">
-              <a href="/books" class="btn-gold" data-nav>${icon('books', 18)} Browse Books</a>
-              <a href="/search" class="btn-glass" data-nav>${icon('search', 18)} Search Archives</a>
+              <a href="/books" class="btn-gold" data-nav>${icon('books', 18)} ${t('browseBooks')}</a>
+              <a href="/search" class="btn-glass" data-nav>${icon('search', 18)} ${t('searchArchives')}</a>
             </div>
           </div>
         </div>
@@ -200,21 +206,21 @@ export async function renderExplorePage({ root, navigate }) {
     }
     const item = heroItems[activeSlide];
     const meta = mediaTypeMeta(item.mediatype);
-    const primaryLabel = item.mediatype === 'movies' ? 'Watch Now' : item.mediatype === 'audio' ? 'Listen Now' : 'Open Work';
+    const primaryLabel = item.mediatype === 'movies' ? t('watchNow') : item.mediatype === 'audio' ? t('listenNow') : t('openWork');
 
     slot.innerHTML = `
       <div class="hero-spotlight fade-in-up">
         <div class="hero-backdrop" style="background-image:url('${escapeHtml(item.thumbnail)}')"></div>
         <div class="hero-scrim"></div>
         <div class="hero-copy">
-          <span class="hero-pill">Featured ${escapeHtml(meta.label)} • Open Archive</span>
+          <span class="hero-pill">${escapeHtml(t('featured', { type: meta.label }))}</span>
           <h1 class="hero-title line-clamp-2">${escapeHtml(item.title)}</h1>
           <p class="hero-meta line-clamp-2">
             ${escapeHtml(item.description || `Curated from the Internet Archive by ${item.creator}. Stream directly with zero tracking.`)}
           </p>
           <div class="hero-actions">
             <a href="${getItemRoute(item)}" class="btn-gold" data-nav>${icon('play', 18)} ${primaryLabel}</a>
-            <a href="/item/${encodeURIComponent(item.identifier)}" class="btn-glass" data-nav>${icon('files', 18)} Details &amp; Files</a>
+            <a href="/item/${encodeURIComponent(item.identifier)}" class="btn-glass" data-nav>${icon('files', 18)} ${t('detailsFiles')}</a>
           </div>
         </div>
         <div class="hero-visual">
@@ -246,5 +252,6 @@ export async function renderExplorePage({ root, navigate }) {
 
   return () => {
     if (heroTimer) clearInterval(heroTimer);
+    unmountDaily();
   };
 }

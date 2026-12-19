@@ -4,9 +4,9 @@
  * manages the Floating Mini Audio Player, Web Audio AnalyserNode (with graceful
  * synthetic fallback), Sleep Timer, Resume Position, and Media Session API.
  */
-import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219f';
-import { libraryStore } from '../store/libraryStore.js?v=20261219f';
-import { showToast } from './ui.js?v=20261219f';
+import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219g';
+import { libraryStore } from '../store/libraryStore.js?v=20261219g';
+import { showToast } from './ui.js?v=20261219g';
 
 class GlobalAudioEngine {
   constructor() {
@@ -14,10 +14,14 @@ class GlobalAudioEngine {
     this.item = null;
     this.tracks = [];
     this.trackIndex = 0;
-    this.speed = 1.0;
-    this.sleepTimerId = null;
+    const savedSpeed = Number(libraryStore.getState().settings.audioSpeed);
+    this.speed = Number.isFinite(savedSpeed) && savedSpeed > 0
+      ? Math.max(0.5, Math.min(2, savedSpeed)) : 1.0;
+    this.sleepTimerId = null;   // 1s countdown interval while timer runs
     this.sleepEndAt = null;
+    this.sleepMinutes = null;
     this.sleepEndOfTrack = false;
+    this._sleepBaseVolume = null; // volume before fade-out, restored after
     this.visualizerEnabled = libraryStore.getState().settings.visualizerEnabled !== false;
     this.audioCtx = null;
     this.analyser = null;
@@ -37,6 +41,7 @@ class GlobalAudioEngine {
     this.navigateFn = navigateFn;
     this.audio = document.getElementById('global-audio-el');
     if (!this.audio) return;
+    this.audio.playbackRate = this.speed;
 
     this.audio.addEventListener('timeupdate', () => {
       if (!this.audio.paused && !this.audio.ended) {
@@ -44,6 +49,7 @@ class GlobalAudioEngine {
         if (!this.isActuallyPlaying) this.isActuallyPlaying = true;
       }
       this.syncMiniProgress();
+      this._applySleepFade(); // end-of-track fade (timed fade runs on the 1s tick)
       const cur = Math.floor(this.audio.currentTime || 0);
       if (this.item && Math.abs(cur - this.lastSavedSec) >= 5) {
         this.lastSavedSec = cur;
@@ -80,6 +86,7 @@ class GlobalAudioEngine {
     });
 
     this.audio.addEventListener('pause', () => {
+      this._restoreSleepVolume();
       this.isActuallyPlaying = false;
       this.updateMediaSession();
       this.renderMiniPlayer();
@@ -94,7 +101,7 @@ class GlobalAudioEngine {
     this.audio.addEventListener('ended', () => {
       this.isActuallyPlaying = false;
       if (this.sleepEndOfTrack) {
-        this.sleepEndOfTrack = false;
+        this._clearSleepTimer();
         showToast('Sleep timer stopped at end of chapter');
         this.emit();
         return;
@@ -138,6 +145,9 @@ class GlobalAudioEngine {
       speed: this.speed,
       visualizerEnabled: this.visualizerEnabled,
       sleepEndAt: this.sleepEndAt,
+      sleepMinutes: this.sleepMinutes,
+      sleepRemainingSec: this.sleepEndAt
+        ? Math.max(0, Math.ceil((this.sleepEndAt - Date.now()) / 1000)) : null,
       sleepEndOfTrack: this.sleepEndOfTrack
     };
   }
@@ -277,9 +287,12 @@ class GlobalAudioEngine {
   }
 
   setSpeed(rate) {
-    this.speed = Number(rate) || 1.0;
+    const r = Number(rate);
+    this.speed = Number.isFinite(r) && r > 0 ? Math.max(0.5, Math.min(2, r)) : 1.0;
     if (this.audio) this.audio.playbackRate = this.speed;
+    libraryStore.updateSettings({ audioSpeed: this.speed }); // persisted
     this.emit();
+    return this.speed;
   }
 
   toggleVisualizer() {
@@ -288,28 +301,73 @@ class GlobalAudioEngine {
     this.emit();
   }
 
-  setSleepTimer(option) {
-    if (this.sleepTimerId) clearTimeout(this.sleepTimerId);
+  /** Seconds until the timed sleep pause, or null when no timed timer. */
+  sleepRemainingSec() {
+    return this.sleepEndAt
+      ? Math.max(0, Math.ceil((this.sleepEndAt - Date.now()) / 1000)) : null;
+  }
+
+  _restoreSleepVolume() {
+    if (this.audio && this._sleepBaseVolume != null) {
+      this.audio.volume = this._sleepBaseVolume;
+    }
+    this._sleepBaseVolume = null;
+  }
+
+  /**
+   * Fade the last 10 seconds before a sleep pause (timed or
+   * end-of-chapter) instead of cutting off abruptly. Volume is always
+   * restored when the timer ends, is cancelled, or playback pauses.
+   */
+  _applySleepFade() {
+    if (!this.audio || this.audio.paused) return;
+    let remaining = null;
+    if (this.sleepEndAt) remaining = (this.sleepEndAt - Date.now()) / 1000;
+    else if (this.sleepEndOfTrack && Number.isFinite(this.audio.duration)) {
+      remaining = this.audio.duration - this.audio.currentTime;
+    }
+    if (remaining == null || remaining > 10) return;
+    if (this._sleepBaseVolume == null) this._sleepBaseVolume = this.audio.volume;
+    this.audio.volume = Math.max(0, this._sleepBaseVolume * Math.max(0, remaining) / 10);
+  }
+
+  _clearSleepTimer() {
+    if (this.sleepTimerId) clearInterval(this.sleepTimerId);
     this.sleepTimerId = null;
     this.sleepEndAt = null;
+    this.sleepMinutes = null;
     this.sleepEndOfTrack = false;
+    this._restoreSleepVolume();
+  }
 
+  /**
+   * Sleep timer: '5'|'10'|'15'|'30'|'60' minutes, 'track' (end of
+   * chapter) or 'off'. Timed mode ticks every second so the UI can
+   * show a live mm:ss countdown; the last 10s fade out, then pause.
+   */
+  setSleepTimer(option) {
+    this._clearSleepTimer();
     if (option === 'off') {
       showToast('Sleep timer cleared');
     } else if (option === 'track') {
       this.sleepEndOfTrack = true;
-      showToast('Will stop at end of current chapter');
+      showToast('Will fade out and stop at end of current chapter');
     } else {
       const mins = Number(option);
-      if (mins > 0) {
+      if ([5, 10, 15, 30, 60].includes(mins) || mins > 0) {
+        this.sleepMinutes = mins;
         this.sleepEndAt = Date.now() + mins * 60000;
-        this.sleepTimerId = setTimeout(() => {
-          this.audio?.pause();
-          this.sleepEndAt = null;
-          this.sleepTimerId = null;
-          showToast('Sleep timer paused playback');
-          this.emit();
-        }, mins * 60000);
+        this.sleepTimerId = setInterval(() => {
+          if (Date.now() >= this.sleepEndAt) {
+            this._clearSleepTimer();
+            this.audio?.pause();
+            showToast('Sleep timer paused playback');
+            this.emit();
+            return;
+          }
+          this._applySleepFade();
+          this.emit(); // live countdown for subscribers
+        }, 1000);
         showToast(`Sleep timer set for ${mins} minutes`);
       }
     }
@@ -317,6 +375,7 @@ class GlobalAudioEngine {
   }
 
   stopAndClose() {
+    this._clearSleepTimer();
     this.isActuallyPlaying = false;
     if (this.audio) {
       this.audio.pause();

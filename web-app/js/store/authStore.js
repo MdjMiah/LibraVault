@@ -41,8 +41,9 @@ import {
   demoPasswordHash,
   firebaseAuthSignup,
   firebaseAuthLogin,
-  firebaseAuthLogout
-} from '../services/dataService.js?v=20261219f';
+  firebaseAuthLogout,
+  firebaseAuthGoogle
+} from '../services/dataService.js?v=20261219g';
 
 const SESSION_KEY = 'libravault_auth_session_v1';
 const SESSION_DAYS = 30;
@@ -117,7 +118,9 @@ const publicUser = (u) => (u ? {
   createdAt: u.createdAt,
   lastLoginAt: u.lastLoginAt || null,
   referralCode: u.referralCode || null,
-  referredBy: u.referredBy || null
+  referredBy: u.referredBy || null,
+  provider: u.provider || 'password',
+  avatarUrl: u.avatarUrl || ''
 } : null);
 
 /** Expired Pro: proUntil set and in the past. */
@@ -308,6 +311,50 @@ export const authStore = {
     startSession(user);
     emit();
     return normaliseUser(user);
+  },
+
+  /**
+   * Continue with Google.
+   *  - Firebase configured: real Google sign-in (popup) via dataService.
+   *  - Demo mode: signs in a clearly-labelled DEMO Google account
+   *    (created once in the local demo DB, reused after). It is NOT a
+   *    real Google account and nothing leaves this browser — the UI
+   *    says so. Returns { user, demo } so callers can word the toast.
+   */
+  async loginWithGoogle() {
+    const fbUser = await firebaseAuthGoogle();
+    if (fbUser) {
+      const user = patchCache(normaliseUser(fbUser));
+      startSession(user);
+      emit();
+      return { user, demo: false };
+    }
+    const email = 'google.reader@libravault.demo';
+    const existing = await getUserAuthByEmail(email);
+    let record = existing;
+    if (!record) {
+      record = await createUser({
+        id: `u_${randomHex(8)}`,
+        name: 'Demo Google Reader',
+        email,
+        salt: '',
+        passwordHash: '', // no password login for the demo Google account
+        role: 'user',
+        proUntil: null,
+        provider: 'demo-google',
+        avatarUrl: '',
+        createdAt: Date.now(),
+        lastLoginAt: Date.now()
+      });
+    } else {
+      record = await updateUser(record.id, {
+        lastLoginAt: Date.now(), provider: 'demo-google'
+      }).catch(() => record);
+    }
+    const user = patchCache(normaliseUser(record));
+    startSession(user);
+    emit();
+    return { user, demo: true };
   },
 
   logout() {

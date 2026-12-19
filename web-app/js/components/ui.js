@@ -11,8 +11,9 @@ import {
   buildCitations,
   licenseLabel,
   icon
-} from '../utils/format.js?v=20261219f';
-import { APP_VERSION } from '../data/updates.js?v=20261219f';
+} from '../utils/format.js?v=20261219g';
+import { APP_VERSION } from '../data/updates.js?v=20261219g';
+import { t } from '../i18n.js?v=20261219g';
 
 export function showToast(message) {
   const root = document.getElementById('toast-root');
@@ -277,86 +278,97 @@ export function renderGlobalFooter() {
     <div class="footer-inner">
       <div class="footer-grid">
         <div class="footer-brand-col">
-          <a href="/" class="footer-brand-link" data-nav aria-label="LibraVault — home">
+          <a href="/" class="footer-brand-link" data-nav aria-label="${t('home')}">
             <span class="brand-mark" aria-hidden="true">L</span>
             <span class="footer-brand-text">
               <span class="footer-brand-name">LIBRAVAULT</span>
-              <span class="footer-brand-tagline">Open Knowledge Atelier</span>
+              <span class="footer-brand-tagline">${t('footerTagline')}</span>
             </span>
-            <span class="footer-version-pill" title="Current version">v${APP_VERSION}</span>
+            <span class="footer-version-pill" title="${t('currentVersion')}">v${APP_VERSION}</span>
           </a>
-          <p class="footer-brand-desc">
-            Books, audiobooks, cinema, images and software streamed straight from the
-            Internet Archive — 100% browser-direct, local-first, zero tracking.
-          </p>
+          <p class="footer-brand-desc">${t('footerDesc')}</p>
           <div class="footer-badges" aria-label="LibraVault principles">
-            <span class="footer-badge">${icon('external', 12)} DIRECT ARCHIVE.ORG</span>
-            <span class="footer-badge">${icon('lock', 12)} LOCAL-FIRST PRIVACY</span>
-            <span class="footer-badge">${icon('check', 12)} ZERO TRACKING</span>
+            <span class="footer-badge">${icon('external', 12)} ${t('badgeDirect')}</span>
+            <span class="footer-badge">${icon('lock', 12)} ${t('badgeLocalFirst')}</span>
+            <span class="footer-badge">${icon('check', 12)} ${t('badgeZeroTracking')}</span>
           </div>
           <div class="footer-socials" aria-label="LibraVault shortcuts">
             <a class="footer-social-btn" href="https://archive.org" target="_blank" rel="noopener noreferrer" title="Internet Archive" aria-label="Internet Archive (opens in a new tab)">${icon('explore', 18)}</a>
-            <a class="footer-social-btn" href="/search" data-nav title="Search the archive" aria-label="Search the archive">${icon('search', 18)}</a>
-            <a class="footer-social-btn" href="/library" data-nav title="My Library" aria-label="My Library">${icon('bookmark', 18)}</a>
-            <button type="button" class="footer-social-btn" id="footer-share-btn" title="Share LibraVault" aria-label="Share LibraVault">${icon('share', 18)}</button>
+            <a class="footer-social-btn" href="/search" data-nav title="${t('searchArchive')}" aria-label="${t('searchArchive')}">${icon('search', 18)}</a>
+            <a class="footer-social-btn" href="/library" data-nav title="${t('myLibrary')}" aria-label="${t('myLibrary')}">${icon('bookmark', 18)}</a>
+            <button type="button" class="footer-social-btn" id="footer-share-btn" title="${t('shareLibraVault')}" aria-label="${t('shareLibraVault')}">${icon('share', 18)}</button>
           </div>
         </div>
 
-        <nav class="footer-col" aria-label="Browse">
-          <h4>Browse</h4>
+        <nav class="footer-col" aria-label="${t('browse')}">
+          <h4>${t('browse')}</h4>
           <ul class="footer-links">
-            <li><a href="/" data-nav>Explore</a></li>
-            <li><a href="/books" data-nav>Books &amp; Texts</a></li>
-            <li><a href="/audio" data-nav>Audiobooks &amp; Audio</a></li>
-            <li><a href="/video" data-nav>Cinema &amp; Video</a></li>
-            <li><a href="/images" data-nav>High-Res Images</a></li>
-            <li><a href="/software" data-nav>Software</a></li>
-            <li><a href="/bengali" data-nav>বাংলা · Bengali Collection</a></li>
+            <li><a href="/" data-nav>${t('explore')}</a></li>
+            <li><a href="/books" data-nav>${t('booksTexts')}</a></li>
+            <li><a href="/audio" data-nav>${t('audiobooksAudio')}</a></li>
+            <li><a href="/video" data-nav>${t('cinemaVideo')}</a></li>
+            <li><a href="/images" data-nav>${t('highResImages')}</a></li>
+            <li><a href="/software" data-nav>${t('software')}</a></li>
+            <li><a href="/bengali" data-nav>বাংলা · ${t('bengaliCollection')}</a></li>
           </ul>
         </nav>
 
-        <nav class="footer-col" aria-label="Library and tools">
-          <h4>Library &amp; Tools</h4>
+        <nav class="footer-col" aria-label="${t('libraryTools')}">
+          <h4>${t('libraryTools')}</h4>
           <ul class="footer-links">
-            <li><a href="/library" data-nav>My Library</a></li>
-            <li><a href="/library?tab=watchlater" data-nav>Watch Later</a></li>
-            <li><a href="/tools" data-nav>Studio Tools &amp; Backup</a></li>
-            <li><a href="/settings" data-nav>Appearance &amp; Settings</a></li>
-            <li><a href="/search" data-nav>Advanced Search</a></li>
+            <li><a href="/library" data-nav>${t('myLibrary')}</a></li>
+            <li><a href="/library?tab=watchlater" data-nav>${t('watchLater')}</a></li>
+            <li><a href="/tools" data-nav>${t('studioToolsBackup')}</a></li>
+            <li><a href="/settings" data-nav>${t('appearanceSettings')}</a></li>
+            <li><a href="/search" data-nav>${t('advancedSearch')}</a></li>
           </ul>
         </nav>
 
-        <nav class="footer-col" aria-label="App">
-          <h4>App</h4>
+        <nav class="footer-col" aria-label="${t('app')}">
+          <h4>${t('app')}</h4>
           <ul class="footer-links">
-            <li><a href="/blog" data-nav>Blog</a></li>
-            <li><a href="/products" data-nav>Products</a></li>
-            <li><a href="/pro" data-nav>Go Pro</a></li>
-            <li><a href="/donate" data-nav>Donate</a></li>
-            <li><a href="/features" data-nav>Features</a></li>
-            <li><a href="/updates" data-nav>Version &amp; Updates</a></li>
-            <li><a href="/dashboard" data-nav>My Dashboard</a></li>
-            <li><a href="/login" data-nav>Log In / Sign Up</a></li>
-            <li><a href="/about" data-nav>About LibraVault</a></li>
-            <li><a href="/contact" data-nav>Contact</a></li>
-            <li><a href="/faq" data-nav>FAQ</a></li>
+            <li><a href="/blog" data-nav>${t('blog')}</a></li>
+            <li><a href="/products" data-nav>${t('products')}</a></li>
+            <li><a href="/wishlist" data-nav>${t('wishlist')}</a></li>
+            <li><a href="/quiz" data-nav>${t('dailyQuiz')}</a></li>
+            <li><a href="/pro" data-nav>${t('goPro')}</a></li>
+            <li><a href="/redeem" data-nav>${t('giftRedeem')}</a></li>
+            <li><a href="/donate" data-nav>${t('donate')}</a></li>
+            <li><a href="/features" data-nav>${t('features')}</a></li>
+            <li><a href="/updates" data-nav>${t('versionUpdates')}</a></li>
+            <li><a href="/dashboard" data-nav>${t('myDashboard')}</a></li>
+            <li><a href="/login" data-nav>${t('logIn')} / ${t('signUp')}</a></li>
+            <li><a href="/about" data-nav>${t('about')}</a></li>
+            <li><a href="/contact" data-nav>${t('contact')}</a></li>
+            <li><a href="/faq" data-nav>${t('faq')}</a></li>
           </ul>
         </nav>
       </div>
 
+      <div data-footer-newsletter style="max-width:640px;margin:26px 0 4px"></div>
+
       <div class="footer-bottom">
-        <span class="footer-copyright">© ${year} LibraVault — Open Knowledge Atelier.</span>
-        <span class="footer-credit">Powered by <a href="https://archive.org" target="_blank" rel="noopener noreferrer">Internet Archive ${icon('external', 12)}</a></span>
+        <span class="footer-copyright">${t('footerCopyright', { year })}</span>
+        <span class="footer-credit">${t('poweredBy')} <a href="https://archive.org" target="_blank" rel="noopener noreferrer">Internet Archive ${icon('external', 12)}</a></span>
         <span class="footer-legal">
-          <a href="/privacy" data-nav>Privacy</a>
+          <a href="/privacy" data-nav>${t('privacy')}</a>
           <span class="footer-legal-sep" aria-hidden="true">·</span>
-          <a href="/terms" data-nav>Terms of Use</a>
+          <a href="/terms" data-nav>${t('terms')}</a>
           <span class="footer-legal-sep" aria-hidden="true">·</span>
-          <a href="/dmca" data-nav>DMCA / Copyright</a>
+          <a href="/dmca" data-nav>${t('dmca')}</a>
         </span>
       </div>
     </div>
   `;
+
+  // Newsletter signup (dynamic import: commerceWidgets imports showToast
+  // from this module, so a static import would be circular).
+  import('./commerceWidgets.js?v=20261219g')
+    .then(({ mountNewsletter }) => {
+      const slot = footer.querySelector('[data-footer-newsletter]');
+      if (slot) mountNewsletter(slot, { source: 'footer', variant: 'footer' });
+    })
+    .catch(() => {});
 
   footer.querySelector('#footer-share-btn')?.addEventListener('click', () => {
     shareItem({ title: 'LibraVault — Open Knowledge Atelier', url: `${window.location.origin}/` });

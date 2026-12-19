@@ -2,16 +2,19 @@
  * Login / Signup pages (/login, /signup) — LOCAL accounts only.
  * There is no backend: accounts live in this browser's localStorage.
  * Studio split layout: brand/visual panel + form panel.
- * Social buttons are UI only (coming-soon toast) — never fake auth.
+ * Google button: real Firebase Google sign-in when Firebase is
+ * configured; in demo mode it signs in a clearly-labelled demo Google
+ * account (nothing leaves the browser). Facebook/GitHub are UI only
+ * (coming-soon toast) — never fake auth.
  */
-import { authStore } from '../store/authStore.js?v=20261219f';
+import { authStore } from '../store/authStore.js?v=20261219g';
 import {
   isDemoMode, getSettings, findReferrerByCode, applyReferral, normalizeReferralCode
-} from '../services/dataService.js?v=20261219f';
-import { icon, escapeHtml } from '../utils/format.js?v=20261219f';
-import { updatePageSeo } from '../utils/seo.js?v=20261219f';
-import { showToast } from '../components/ui.js?v=20261219f';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261219f';
+} from '../services/dataService.js?v=20261219g';
+import { icon, escapeHtml } from '../utils/format.js?v=20261219g';
+import { updatePageSeo } from '../utils/seo.js?v=20261219g';
+import { showToast } from '../components/ui.js?v=20261219g';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261219g';
 
 const REMEMBER_KEY = 'libravault_remember_email_v1';
 
@@ -109,10 +112,15 @@ function renderAuthPage({ root, navigate, query }, mode) {
         </div>
 
         <div class="auth-social" style="--d:.16s">
-          ${SOCIAL.map((s) => `
+          ${SOCIAL.map((s) => s.name === 'Google' ? `
+          <button type="button" class="auth-social-btn" id="auth-google-btn"
+            aria-label="Continue with Google${isDemoMode() ? ' (demo account — Firebase not connected yet)' : ''}">
+            <span style="display:inline-flex;flex-shrink:0">${s.svg}</span><span>Google</span>${isDemoMode() ? '<span style="flex-shrink:0;font-size:.62rem;font-weight:800;letter-spacing:.08em;padding:2px 7px;border-radius:999px;color:var(--brand-gold,#9a7b1c);border:1px solid var(--brand-gold-border,rgba(201,162,39,.45))">DEMO</span>' : ''}
+          </button>` : `
           <button type="button" class="auth-social-btn" data-social="${s.name}" aria-label="Continue with ${s.name} (coming soon)">
             ${s.svg}<span>${s.name}</span>
           </button>`).join('')}
+          ${isDemoMode() ? '<p style="grid-column:1/-1;margin:2px 0 0;font-size:.76rem;line-height:1.5;color:var(--text-muted,#8a7a5c)">Google sign-in needs Firebase connect for real accounts — in demo mode it opens a labelled demo Google account stored only in this browser.</p>' : ''}
         </div>
 
         <div class="auth-divider" style="--d:.22s" aria-hidden="true"><span>or continue with email</span></div>
@@ -257,8 +265,40 @@ function renderAuthPage({ root, navigate, query }, mode) {
 
   root.querySelectorAll('[data-social]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      showToast(`${btn.dataset.social} sign-in is coming soon — use your local account for now.`);
+      showToast(`${btn.dataset.social} sign-in is coming soon — use Google or your local account for now.`);
     });
+  });
+
+  root.querySelector('#auth-google-btn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    if (btn.disabled) return;
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    errorBox.classList.remove('show');
+    try {
+      const { user, demo } = await authStore.loginWithGoogle();
+      let referralNote = '';
+      if (refCode) {
+        try {
+          const ref = await applyReferral({ code: refCode, newUser: user });
+          if (ref.ok && ref.bonusDays > 0) {
+            referralNote = ` 🎁 Referral bonus: ${ref.bonusDays} days of Pro added!`;
+            await authStore.refresh().catch(() => {});
+          }
+        } catch { /* signed in either way */ }
+      }
+      showToast(demo
+        ? `Demo Google sign-in — welcome, ${user.name}. Connect Firebase for real Google accounts.${referralNote}`
+        : `Welcome, ${user.name} (Google)${referralNote}`);
+      navigate(next, { replace: true });
+    } catch (err) {
+      errorBox.textContent = err?.message || 'Google sign-in failed. Please try again.';
+      errorBox.classList.remove('show');
+      void errorBox.offsetWidth;
+      errorBox.classList.add('show');
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+    }
   });
 
   root.querySelector('#auth-forgot')?.addEventListener('click', () => {

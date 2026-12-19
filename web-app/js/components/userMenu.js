@@ -9,11 +9,12 @@
  * authStore.currentUser()). Links carry data-nav for the router's global
  * interception; Log Out uses authStore and the navigate callback passed in.
  */
-import { authStore } from '../store/authStore.js?v=20261219f';
-import { libraryStore } from '../store/libraryStore.js?v=20261219f';
-import { icon, escapeHtml } from '../utils/format.js?v=20261219f';
-import { APP_VERSION } from '../data/updates.js?v=20261219f';
-import { getCachedStreak } from '../services/activityService.js?v=20261219f';
+import { authStore } from '../store/authStore.js?v=20261219g';
+import { libraryStore } from '../store/libraryStore.js?v=20261219g';
+import { icon, escapeHtml } from '../utils/format.js?v=20261219g';
+import { APP_VERSION } from '../data/updates.js?v=20261219g';
+import { getCachedStreak } from '../services/activityService.js?v=20261219g';
+import { t, languageSwitcherHtml, bindLanguageSwitcher } from '../i18n.js?v=20261219g';
 
 // Logout glyph in the same stroke style as utils/format.js icon()
 // (no logout glyph exists there, and that file is outside this ownership).
@@ -97,13 +98,13 @@ export function mountUserMenu(slot, { navigate } = {}) {
   wrap.className = 'user-menu-wrap';
   wrap.innerHTML = `
     <button type="button" class="icon-btn" id="user-menu-toggle"
-      title="${user ? escapeHtml(user.name) : 'Account'}"
-      aria-label="${user ? `Account menu for ${escapeHtml(user.name)}` : 'Account menu'}"
+      title="${user ? escapeHtml(user.name) : t('account')}"
+      aria-label="${user ? t('accountMenuFor', { name: escapeHtml(user.name) }) : t('accountMenu')}"
       aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu">
       ${icon('users', 19)}
     </button>
     <div class="user-menu" id="user-menu" role="menu"
-      aria-label="${user ? 'Account and tools' : 'Account and tools — not logged in'}" hidden>
+      aria-label="${t('accountAndTools')}" hidden>
       ${user ? `
         <div class="user-menu-head">
           <div class="user-menu-name">${escapeHtml(user.name)}</div>
@@ -112,42 +113,46 @@ export function mountUserMenu(slot, { navigate } = {}) {
           ${(user.role === 'pro' || (user.proUntil && user.proUntil > Date.now())) ? '<span class="user-menu-badge">PRO</span>' : ''}
           ${getCachedStreak() > 0 ? `<span class="user-menu-badge">🔥 ${getCachedStreak()}-day streak</span>` : ''}
         </div>
-        ${item('/dashboard', 'users', 'Dashboard')}
-        ${user.role === 'admin' ? item('/admin', 'lock', 'Admin Dashboard') : ''}
+        ${item('/dashboard', 'users', t('dashboard'))}
+        ${user.role === 'admin' ? item('/admin', 'lock', t('adminDashboard')) : ''}
       ` : `
         <div class="user-menu-head">
-          <div class="user-menu-name">Welcome to LibraVault</div>
-          <div class="user-menu-sub">Local account — stored only in this browser.</div>
+          <div class="user-menu-name">${t('welcome')}</div>
+          <div class="user-menu-sub">${t('localAccountNote')}</div>
         </div>
-        ${item('/login', 'lock', 'Log In')}
-        ${item('/signup', 'users', 'Sign Up')}
+        ${item('/login', 'lock', t('logIn'))}
+        ${item('/signup', 'users', t('signUp'))}
       `}
-      ${item('/leaderboard', 'trophy', 'Leaderboard', getCachedStreak() > 0 ? `🔥 ${getCachedStreak()}` : '')}
-      ${item('/library', 'bookmark', 'Saved / My Library')}
-      ${item('/tools', 'tools', 'Studio Tools')}
-      ${item('/settings', 'settings', 'Settings')}
-      ${item('/updates', 'clock', 'Version & Updates', `v${APP_VERSION}`)}
-      ${item('/pro', 'check', 'Go Pro')}
-      ${item('/donate', 'share', 'Donate')}
-      ${item('/blog', 'books', 'Blog')}
-      ${item('/products', 'bookmark', 'Products')}
-      ${item('/features', 'check', 'Features')}
+      ${item('/leaderboard', 'trophy', t('leaderboard'), getCachedStreak() > 0 ? `🔥 ${getCachedStreak()}` : '')}
+      ${item('/library', 'bookmark', t('savedLibrary'))}
+      ${item('/tools', 'tools', t('studioTools'))}
+      ${item('/settings', 'settings', t('settings'))}
+      ${item('/updates', 'clock', t('versionUpdates'), `v${APP_VERSION}`)}
+      ${item('/pro', 'check', t('goPro'))}
+      ${item('/donate', 'share', t('donate'))}
+      ${item('/blog', 'books', t('blog'))}
+      ${item('/products', 'bookmark', t('products'))}
+      ${item('/features', 'check', t('features'))}
       <div class="user-menu-sep" role="separator"></div>
       <div class="user-menu-theme">
-        <div class="user-menu-theme-label">${icon('moon', 18)}<span>Theme</span></div>
-        <div class="user-menu-theme-opts" role="radiogroup" aria-label="Theme">
+        <div class="user-menu-theme-label">${icon('moon', 18)}<span>${t('theme')}</span></div>
+        <div class="user-menu-theme-opts" role="radiogroup" aria-label="${t('theme')}">
           ${['dark', 'light', 'system'].map((mode) => `
             <button type="button" class="user-menu-theme-opt" role="radio"
               data-theme-mode="${mode}"
               aria-checked="${libraryStore.getState().settings.themeMode === mode}">
-              ${mode[0].toUpperCase() + mode.slice(1)}
+              ${t('theme' + mode[0].toUpperCase() + mode.slice(1))}
             </button>`).join('')}
         </div>
+      </div>
+      <div class="user-menu-theme">
+        <div class="user-menu-theme-label">${icon('explore', 18)}<span>${t('language')}</span></div>
+        ${languageSwitcherHtml()}
       </div>
       ${user ? `
         <div class="user-menu-sep" role="separator"></div>
         <button type="button" class="user-menu-item is-danger" role="menuitem" id="user-menu-logout">
-          ${LOGOUT_ICON}<span>Log Out</span>
+          ${LOGOUT_ICON}<span>${t('logOut')}</span>
         </button>` : ''}
     </div>`;
   slot.replaceChildren(wrap);
@@ -199,6 +204,8 @@ export function mountUserMenu(slot, { navigate } = {}) {
         b.setAttribute('aria-checked', String(b === btn)));
     });
   });
+
+  bindLanguageSwitcher(menu);
 
   wrap.querySelector('#user-menu-logout')?.addEventListener('click', () => {
     closeMenu();

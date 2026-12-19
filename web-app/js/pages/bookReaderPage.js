@@ -4,11 +4,13 @@
  * Fallback Mode: Direct PDF view & plain-text archival reader (.txt)
  * Tracks daily reading minutes live toward the user's Reading Goal!
  */
-import { getItemMetadata, getBookEmbedUrl, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219f';
-import { libraryStore } from '../store/libraryStore.js?v=20261219f';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219f';
-import { updatePageSeo } from '../utils/seo.js?v=20261219f';
-import { showToast } from '../components/ui.js?v=20261219f';
+import { getItemMetadata, getBookEmbedUrl, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219g';
+import { libraryStore } from '../store/libraryStore.js?v=20261219g';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219g';
+import { updatePageSeo } from '../utils/seo.js?v=20261219g';
+import { showToast } from '../components/ui.js?v=20261219g';
+import { saveOfflineBook, isSavedOffline } from '../services/offlineService.js?v=20261219g';
+import { formatBytes } from '../utils/format.js?v=20261219g';
 
 export async function renderBookReaderPage({ root, params, navigate }) {
   const id = params.id;
@@ -48,6 +50,7 @@ export async function renderBookReaderPage({ root, params, navigate }) {
   let mode = savedPos && modeAvailable(savedPos.mode) ? savedPos.mode : 'embed'; // 'embed' | 'pdf' | 'txt'
   let sessionMinutes = 0;
   let txtScrollTop = Number(savedPos?.scrollTop) || 0;
+  let cachedTxt = ''; // plain text once fetched (reused by Save Offline)
   let txtScrollRatio = Number(savedPos?.scrollRatio) || 0;
   const resumed = Boolean(savedPos && (mode !== 'embed' || txtScrollRatio > 0.01));
 
@@ -115,6 +118,10 @@ export async function renderBookReaderPage({ root, params, navigate }) {
             <button type="button" class="reader-font-btn" id="reader-font-inc" aria-label="Increase reader font size">A+</button>
           </div>
           <button type="button" class="icon-btn" id="reader-fs-btn" title="Toggle Fullscreen" aria-label="Toggle fullscreen">${icon('fullscreen', 18)}</button>
+          <button type="button" class="btn-glass reader-download" id="reader-offline-btn" style="min-height:40px;padding:0 14px;font-size:0.82rem"
+            aria-label="Save this book's text for offline reading">
+            ${icon('download', 16)} <span id="reader-offline-lbl">Save Offline</span>
+          </button>
           <a class="btn-glass reader-download" style="min-height:40px;padding:0 14px;font-size:0.82rem" href="${escapeHtml(pdfFile?.url || epubFile?.url || getArchiveDetailsUrl(item.identifier))}" target="_blank" rel="noopener noreferrer" ${pdfFile || epubFile ? `download data-download-wait data-dl-name="${escapeHtml((pdfFile || epubFile).name || '')}" data-dl-size="${(pdfFile || epubFile).size || ''}"` : ''}>
             ${icon('download', 16)} ${pdfFile ? 'PDF' : epubFile ? 'EPUB' : 'Archive'}
           </a>
@@ -178,6 +185,7 @@ export async function renderBookReaderPage({ root, params, navigate }) {
         const res = await fetch(txtFile.url);
         if (!res.ok) throw new Error('Text stream blocked');
         const text = await res.text();
+        cachedTxt = text;
         stage.innerHTML = `<article class="reader-text-view" tabindex="0" aria-label="Book plain text">${escapeHtml(text.slice(0, 250000))}</article>`;
         const view = stage.querySelector('.reader-text-view');
         if (view) {
@@ -250,6 +258,51 @@ export async function renderBookReaderPage({ root, params, navigate }) {
       shell.requestFullscreen?.().catch(() => {});
     } else {
       document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  // Save Offline: store the book's plain text on this device
+  // (IndexedDB/localStorage) for the Library → Offline tab + /offline.
+  const offlineBtn = root.querySelector('#reader-offline-btn');
+  const offlineLbl = root.querySelector('#reader-offline-lbl');
+  const paintOfflineBtn = (saved) => {
+    if (offlineLbl) offlineLbl.textContent = saved ? 'Saved Offline ✓' : 'Save Offline';
+    offlineBtn?.classList.toggle('active', Boolean(saved));
+  };
+  isSavedOffline(item.identifier).then(paintOfflineBtn).catch(() => {});
+  offlineBtn?.addEventListener('click', async () => {
+    if (!txtFile) {
+      showToast('No plain-text edition for this book, so offline text saving is unavailable — use the PDF/EPUB download instead.');
+      return;
+    }
+    if (offlineBtn.disabled) return;
+    offlineBtn.disabled = true;
+    if (offlineLbl) offlineLbl.textContent = 'Saving…';
+    try {
+      let text = cachedTxt;
+      if (!text) {
+        const res = await fetch(txtFile.url);
+        if (!res.ok) throw new Error('Text stream blocked');
+        text = await res.text();
+        cachedTxt = text;
+      }
+      const saved = await saveOfflineBook({
+        identifier: item.identifier,
+        title: item.title,
+        creator: item.creator,
+        thumbnail: item.thumbnail,
+        text,
+        sourceUrl: txtFile.url
+      });
+      paintOfflineBtn(true);
+      showToast(saved.truncated
+        ? `Saved offline (${formatBytes(saved.sizeBytes)}, first part — very long book). Find it in My Library → Offline.`
+        : `Saved offline (${formatBytes(saved.sizeBytes)}). Find it in My Library → Offline, no internet needed.`);
+    } catch (err) {
+      paintOfflineBtn(false);
+      showToast(err?.message || 'Could not save this book offline. Check your connection and try again.');
+    } finally {
+      offlineBtn.disabled = false;
     }
   });
 

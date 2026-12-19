@@ -4,13 +4,14 @@
  * checkout via the payment service, thank-you state and a donor wall.
  * In demo mode no real money moves.
  */
-import { escapeHtml, icon, getInitials } from '../utils/format.js?v=20261219f';
-import { updatePageSeo } from '../utils/seo.js?v=20261219f';
-import { showToast } from '../components/ui.js?v=20261219f';
-import { authStore } from '../store/authStore.js?v=20261219f';
-import { getSettings, addDonation, listDonations, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219f';
-import { pay } from '../services/paymentService.js?v=20261219f';
-import { mountCouponField } from '../components/couponField.js?v=20261219f';
+import { escapeHtml, icon, getInitials } from '../utils/format.js?v=20261219g';
+import { updatePageSeo } from '../utils/seo.js?v=20261219g';
+import { showToast } from '../components/ui.js?v=20261219g';
+import { authStore } from '../store/authStore.js?v=20261219g';
+import { getSettings, addDonation, listDonations, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219g';
+import { pay } from '../services/paymentService.js?v=20261219g';
+import { mountCouponField } from '../components/couponField.js?v=20261219g';
+import { mountNewsletter } from '../components/commerceWidgets.js?v=20261219g';
 
 const inr = (n) => {
   const v = Number(n) || 0;
@@ -191,6 +192,8 @@ export function renderDonatePage({ root }) {
       </section>
     </div>
 
+    <div data-don-newsletter style="max-width:720px;margin:28px auto 0"></div>
+
     <p class="don-foot">
       Every contribution matters — thank you.<br/>
       <a href="/" data-nav>Explore the archive</a> · <a href="/pro" data-nav>Go Pro</a> · <a href="/products" data-nav>Visit the shop</a>
@@ -205,6 +208,8 @@ export function renderDonatePage({ root }) {
   const errorEl = root.querySelector('[data-don-error]');
   const submitBtn = root.querySelector('[data-don-submit]');
   const wallEl = root.querySelector('[data-don-wall]');
+  mountNewsletter(root.querySelector('[data-don-newsletter]'),
+    { source: 'donate', user: currentUser() });
 
   const currentAmount = () => {
     const custom = Number(customInput.value);

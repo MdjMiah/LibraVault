@@ -7,11 +7,11 @@
  * once per activity type per day: read 10, play 8, download 6,
  * visit 2. All-time and last-7-days views share one fetch.
  */
-import { authStore } from '../store/authStore.js?v=20261219f';
-import { escapeHtml, icon, getInitials } from '../utils/format.js?v=20261219f';
-import { updatePageSeo } from '../utils/seo.js?v=20261219f';
-import { getLeaderboard, getMyStreak, ACTIVITY_POINTS } from '../services/activityService.js?v=20261219f';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261219f';
+import { authStore } from '../store/authStore.js?v=20261219g';
+import { escapeHtml, icon, getInitials } from '../utils/format.js?v=20261219g';
+import { updatePageSeo } from '../utils/seo.js?v=20261219g';
+import { getLeaderboard, getMyStreak, ACTIVITY_POINTS } from '../services/activityService.js?v=20261219g';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261219g';
 
 const LB_CSS = `
 .lb-hero{text-align:center;padding:26px 16px 4px}
@@ -157,6 +157,7 @@ export async function renderLeaderboardPage({ root }) {
         <span class="lb-point">${icon('play', 15)} Play audio / video <b>+${ACTIVITY_POINTS.play}</b></span>
         <span class="lb-point">${icon('download', 15)} Download <b>+${ACTIVITY_POINTS.download}</b></span>
         <span class="lb-point">${icon('explore', 15)} Daily visit <b>+${ACTIVITY_POINTS.visit}</b></span>
+        <a class="lb-point" href="/quiz" data-nav style="text-decoration:none;color:inherit">${icon('trophy', 15)} Daily quiz <b>up to +75</b></a>
       </div>
 
       <div class="lb-note">

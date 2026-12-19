@@ -3,13 +3,15 @@
  * Demo catalogue from the data service; checkout via the payment service.
  * In demo mode no real money moves and delivery is simulated.
  */
-import { escapeHtml, icon, getCoverPalette, getInitials } from '../utils/format.js?v=20261219f';
-import { updatePageSeo } from '../utils/seo.js?v=20261219f';
-import { showToast } from '../components/ui.js?v=20261219f';
-import { authStore } from '../store/authStore.js?v=20261219f';
-import { getSettings, listProducts, getProduct, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219f';
-import { pay } from '../services/paymentService.js?v=20261219f';
-import { mountCouponField } from '../components/couponField.js?v=20261219f';
+import { escapeHtml, icon, getCoverPalette, getInitials } from '../utils/format.js?v=20261219g';
+import { updatePageSeo } from '../utils/seo.js?v=20261219g';
+import { showToast } from '../components/ui.js?v=20261219g';
+import { authStore } from '../store/authStore.js?v=20261219g';
+import { getSettings, listProducts, getProduct, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219g';
+import { pay } from '../services/paymentService.js?v=20261219g';
+import { mountCouponField } from '../components/couponField.js?v=20261219g';
+import { COMMERCE_CSS, heartButtonHtml, bindWishlistHearts, mountPriceAlert }
+  from '../components/commerceWidgets.js?v=20261219g';
 
 const inr = (n) => {
   const v = Number(n) || 0;
@@ -203,7 +205,7 @@ export function renderProductsPage({ root }) {
   });
 
   root.innerHTML = `
-  <style>${SHOP_CSS}</style>
+  <style>${SHOP_CSS}${COMMERCE_CSS}</style>
   <div class="shop-wrap" data-lv-page="products">
     <section class="shop-hero fade-in-up">
       <div class="eyebrow">LibraVault Shop</div>
@@ -219,6 +221,8 @@ export function renderProductsPage({ root }) {
       <p class="sr-only" role="status">Loading products…</p>
     </div>
     <p class="shop-foot">
+      Tap the heart to wishlist a product, then track it in
+      <a href="/wishlist" data-nav>your wishlist</a> with price-drop alerts.<br/>
       Prefer to give directly? <a href="/donate" data-nav>Donate</a> or
       <a href="/pro" data-nav>go Pro</a> for instant, ad-free downloads.
     </p>
@@ -266,19 +270,24 @@ export function renderProductsPage({ root }) {
     let filter = 'All';
 
     const cardHtml = (p) => `
-      <a class="shop-card" href="/product/${encodeURIComponent(p.id)}" data-nav
-         aria-label="${escapeHtml(p.name)} — ${inr(p.price)}">
-        ${coverHtml(p)}
+      <article class="shop-card" style="position:relative">
+        ${heartButtonHtml(p, currentUser())}
+        <a href="/product/${encodeURIComponent(p.id)}" data-nav
+           aria-label="${escapeHtml(p.name)} — ${inr(p.price)}" style="text-decoration:none;display:block">
+          ${coverHtml(p)}
+        </a>
         <div class="shop-card-body">
           <span class="shop-cat">${escapeHtml(p.category)}</span>
-          <h2 class="shop-name">${escapeHtml(p.name)}</h2>
+          <h2 class="shop-name"><a href="/product/${encodeURIComponent(p.id)}" data-nav
+            style="color:inherit;text-decoration:none">${escapeHtml(p.name)}</a></h2>
           ${p.desc ? `<p class="shop-desc">${escapeHtml(p.desc)}</p>` : ''}
           <div class="shop-card-foot">
             ${priceHtml(p)}
-            <span class="shop-view">View ${icon('chevronRight', 14)}</span>
+            <a class="shop-view" href="/product/${encodeURIComponent(p.id)}" data-nav
+               style="text-decoration:none">View ${icon('chevronRight', 14)}</a>
           </div>
         </div>
-      </a>`;
+      </article>`;
 
     function render() {
       const shown = filter === 'All' ? products : products.filter((p) => p.category === filter);
@@ -299,6 +308,8 @@ export function renderProductsPage({ root }) {
         btn.addEventListener('click', () => { filter = btn.dataset.cat; render(); });
       });
       main.querySelector('[data-shop-all]')?.addEventListener('click', () => { filter = 'All'; render(); });
+      const byId = new Map(products.map((p) => [String(p.id), p]));
+      bindWishlistHearts(main, (id) => byId.get(String(id)), { user: currentUser() });
     }
 
     render();
@@ -313,7 +324,7 @@ export function renderProductDetailPage({ root, params }) {
   });
 
   root.innerHTML = `
-  <style>${SHOP_CSS}</style>
+  <style>${SHOP_CSS}${COMMERCE_CSS}</style>
   <div class="shop-wrap" data-lv-page="product">
     <a class="shop-back" href="/products" data-nav>${icon('back', 16)} Back to shop</a>
     <div data-shop-detail>
@@ -324,7 +335,8 @@ export function renderProductDetailPage({ root, params }) {
       <p class="sr-only" role="status">Loading product…</p>
     </div>
     <p class="shop-foot">
-      <a href="/products" data-nav>All products</a> · <a href="/donate" data-nav>Donate</a> ·
+      <a href="/products" data-nav>All products</a> · <a href="/wishlist" data-nav>My wishlist</a> ·
+      <a href="/donate" data-nav>Donate</a> ·
       <a href="/pro" data-nav>Go Pro</a> · <a href="/" data-nav>Explore the archive</a>
     </p>
   </div>`;
@@ -399,14 +411,18 @@ export function renderProductDetailPage({ root, params }) {
                 <button type="button" data-qty="1" aria-label="Increase quantity" ${soldOut || maxQty <= 1 ? 'disabled' : ''}>+</button>
               </div>
               <button type="button" class="btn-gold shop-buy" data-shop-buy ${soldOut ? 'disabled' : ''}></button>
+              ${heartButtonHtml(product, user, { inline: true })}
             </div>
             <div class="shop-mode-row">${modeBadgeHtml()}
               <span>${soldOut ? 'Join the waitlist by donating — restocks follow demand.' : 'Secure checkout. Demo orders are delivered instantly on this device.'}</span>
             </div>
             <div class="shop-error" data-shop-error role="alert"></div>
           </div>
+          <div data-shop-price-alert></div>
         </section>
       </div>`;
+    bindWishlistHearts(slot, () => product, { user });
+    mountPriceAlert(slot.querySelector('[data-shop-price-alert]'), product, { user });
 
     const buyBtn = slot.querySelector('[data-shop-buy]');
     const qtyOut = slot.querySelector('[data-qty-out]');

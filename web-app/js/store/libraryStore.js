@@ -36,7 +36,8 @@ const DEFAULT_STATE = {
     sidebarCollapsed: false,
     visualizerEnabled: true,
     readerTheme: 'night', // 'paper' | 'sepia' | 'night'
-    readerFontSize: 18 // px, clamped 14–28
+    readerFontSize: 18, // px, clamped 14–28
+    audioSpeed: 1 // playback rate, clamped 0.5–2 (persisted)
   }
 };
 
@@ -57,6 +58,9 @@ function sanitizeExtras(s) {
   // Legacy ambiance name 'light' is now 'paper'.
   if (s.settings.readerTheme === 'light') s.settings.readerTheme = 'paper';
   if (!READER_THEMES.includes(s.settings.readerTheme)) s.settings.readerTheme = 'night';
+  const spd = Number(s.settings.audioSpeed);
+  s.settings.audioSpeed = Number.isFinite(spd) && spd > 0
+    ? Math.max(0.5, Math.min(2, spd)) : 1;
   const fs = Number(s.settings.readerFontSize);
   s.settings.readerFontSize = Number.isFinite(fs)
     ? Math.max(READER_FONT_MIN, Math.min(READER_FONT_MAX, Math.round(fs)))

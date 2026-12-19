@@ -6,10 +6,11 @@
  * Coordinator wiring: import { renderAdminPage } and route /admin here.
  * Guard: logged-out visitors get a login CTA; non-admins get access denied.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261219f';
-import { updatePageSeo } from '../utils/seo.js?v=20261219f';
-import { showToast } from '../components/ui.js?v=20261219f';
-import { authStore } from '../store/authStore.js?v=20261219f';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219g';
+import { updatePageSeo, SEO_PAGES, sanitizeSeoOverrides, setSeoOverrides,
+  effectiveSeoTitle, SEO_TITLE_MAX, SEO_DESCRIPTION_MAX } from '../utils/seo.js?v=20261219g';
+import { showToast } from '../components/ui.js?v=20261219g';
+import { authStore } from '../store/authStore.js?v=20261219g';
 import {
   isDemoMode, getSettings, saveSettings,
   listUsers, updateUser, deleteUser,
@@ -17,7 +18,12 @@ import {
   listPosts, savePost, deletePost,
   listDonations, getStats, listDownloadEvents, clearDownloadEvents,
   listCoupons, saveCoupon, deleteCoupon, couponStatus, listReferrals
-} from '../services/dataService.js?v=20261219f';
+} from '../services/dataService.js?v=20261219g';
+import { SAFE_MODE_DEFAULT } from '../config/siteMode.js?v=20261219g';
+import {
+  commerceStats, listSubscribers, removeSubscriber, listGifts, revokeGift,
+  listPriceAlerts, removePriceAlert, listQuizResults
+} from '../services/commerceService.js?v=20261219g';
 
 const esc = escapeHtml;
 const TABS = [
@@ -31,6 +37,8 @@ const TABS = [
   ['payments', 'Payments', 'lock'],
   ['subscriptions', 'Subscriptions', 'bookmark'],
   ['coupons', 'Coupons', 'like'],
+  ['engagement', 'Engagement', 'heart'],
+  ['seo', 'SEO', 'search'],
   ['settings', 'Settings', 'settings']
 ];
 
@@ -81,7 +89,8 @@ function readSettings() {
     proPlansActive: { monthly: s.proPlansActive?.monthly !== false,
       yearly: s.proPlansActive?.yearly !== false },
     proMonthly: num(s.proMonthly, 149),
-    proYearly: num(s.proYearly, 999)
+    proYearly: num(s.proYearly, 999),
+    seoPages: sanitizeSeoOverrides(s.seoPages)
   };
 }
 
@@ -198,6 +207,7 @@ const CSS = `
   border-radius:999px;cursor:pointer;font-size:.82rem;font-weight:700;border:1px solid var(--card-border);
   background:var(--pill-bg);color:var(--text-primary);margin:2px 6px 2px 0;text-decoration:none}
 .adm-mini:hover{border-color:var(--card-border-hover)}
+.adm-mini[hidden]{display:none}
 .adm-mini.danger{color:var(--brand-crimson)}
 .adm-mini:disabled{opacity:.5;cursor:not-allowed}
 .adm-empty{margin-top:14px;padding:26px 20px;border-radius:16px;border:1px dashed var(--card-border);
@@ -259,6 +269,39 @@ const CSS = `
 .adm-top-bar{height:7px;border-radius:99px;background:var(--pill-bg);overflow:hidden;margin-top:6px}
 .adm-top-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand-gold),var(--brand-gold-highlight))}
 .adm-top-row .adm-pill{margin-top:0;flex:0 0 auto}
+.adm-seo-chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch}
+.adm-seo-chips::-webkit-scrollbar{display:none}
+.adm-seo-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:9px 15px;
+  border-radius:999px;cursor:pointer;border:1px solid var(--card-border);background:var(--pill-bg);
+  color:var(--text-secondary);font-size:.87rem;font-weight:700;white-space:nowrap}
+.adm-seo-chip:hover{border-color:var(--card-border-hover);color:var(--text-primary)}
+.adm-seo-chip[aria-pressed="true"]{border-color:transparent;color:var(--text-inverse);
+  background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold))}
+.adm-seo-dot{width:8px;height:8px;border-radius:50%;background:var(--brand-emerald);flex:0 0 auto}
+.adm-seo-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:20px;align-items:start}
+.adm-seo-labelrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px}
+.adm-seo-labelrow label{margin-bottom:0}
+.adm-seo-count{flex:0 0 auto;font-size:.76rem;font-weight:800;color:var(--text-muted);
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.adm-seo-count.ok{color:var(--brand-emerald)}
+.adm-seo-count.warn{color:var(--brand-gold)}
+.adm-seo-count.over{color:var(--brand-crimson)}
+.adm-seo-snip{border:1px solid var(--card-border);border-radius:16px;padding:18px;
+  background:var(--bg-surface-low);min-width:0}
+.adm-seo-snip .site{display:flex;align-items:center;gap:10px;min-width:0}
+.adm-seo-snip .fav{flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-weight:800;font-size:.85rem;color:var(--text-inverse);
+  background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold))}
+.adm-seo-snip .site b{display:block;color:var(--text-primary);font-size:.9rem;line-height:1.25}
+.adm-seo-snip .site span{display:block;color:var(--text-muted);font-size:.78rem;overflow-wrap:anywhere}
+.adm-seo-snip .t{margin-top:12px;font-size:1.18rem;line-height:1.35;color:#8ab4f8;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-theme="light"] .adm-seo-snip .t{color:#1a0dab}
+.adm-seo-snip .d{margin-top:5px;color:var(--text-secondary);font-size:.9rem;line-height:1.55;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.adm-seo-path{font-family:var(--font-mono);font-size:.8rem;color:var(--brand-gold);overflow-wrap:anywhere}
+@media (max-width:900px){.adm-seo-grid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:719px){
   .adm-form{grid-template-columns:minmax(0,1fr)}
   .adm-card{padding:16px}
@@ -308,7 +351,7 @@ function guardHtml(kind, user) {
     </div>`;
 }
 
-export function renderAdminPage({ root }) {
+export function renderAdminPage({ root, query }) {
   updatePageSeo({
     title: 'Admin Dashboard | LibraVault',
     description: 'LibraVault admin — site mode, users, products, blog, donations and settings.'
@@ -321,7 +364,9 @@ export function renderAdminPage({ root }) {
   }
 
   const state = {
-    tab: 'overview', loading: true, loadError: '', demo: true,
+    tab: TABS.some(([id]) => id === query?.get('tab')) ? query.get('tab') : 'overview',
+    seoKey: 'home', seoSitemaps: null, seoSitemapLoading: false,
+    loading: true, loadError: '', demo: true,
     settings: readSettings(), users: [], products: [], posts: [],
     donations: [], stats: null, userQuery: '', transactions: null,
     plans: null, subscriptions: null, editingPlanId: '',
@@ -411,7 +456,7 @@ export function renderAdminPage({ root }) {
     state.stats = stats.status === 'fulfilled' ? stats.value : null;
     state.transactions = null; state.plans = null; state.subscriptions = null;
     try {
-      const ds = await import('../services/dataService.js?v=20261219f');
+      const ds = await import('../services/dataService.js?v=20261219g');
       dsExtra = ds;
       if (typeof ds.listTransactions === 'function') {
         const tx = await ds.listTransactions();
@@ -498,6 +543,7 @@ export function renderAdminPage({ root }) {
         <button type="button" class="adm-btn" data-goto="products">${icon('bookmark', 15)} Add a product</button>
         <button type="button" class="adm-btn" data-goto="blog">${icon('books', 15)} Write a blog post</button>
         <button type="button" class="adm-btn" data-goto="coupons">${icon('like', 15)} Coupons &amp; referrals</button>
+        <button type="button" class="adm-btn" data-goto="seo">${icon('search', 15)} SEO titles</button>
         <button type="button" class="adm-btn" data-goto="settings">${icon('settings', 15)} Settings</button>
       </div></section>`;
   }
@@ -527,6 +573,22 @@ export function renderAdminPage({ root }) {
           <ul><li>Entire catalogue, every licence</li><li>More content, more discovery</li>
           <li>Copyright / takedown risk is yours</li></ul></div>
       </div>
+      <p class="sub" style="margin-top:14px">${SAFE_MODE_DEFAULT
+        ? '<b>Safe Mode is forced ON site-wide by the deployed switch</b> '
+          + '(<code>SAFE_MODE_DEFAULT</code> in <code>js/config/siteMode.js</code> + '
+          + '<code>functions/_safeMode.js</code>). This toggle cannot turn it off — '
+          + 'set both constants back to <code>false</code> and deploy to return to Full Mode.'
+        : state.demo
+          ? '<b>Scope of this toggle:</b> Firebase is not connected yet, so this switch is '
+            + 'saved <b>only in this browser</b> — other visitors still see Full Mode. '
+            + 'To turn Safe Mode on for <b>everyone</b> (e.g. for AdSense review), set '
+            + '<code>SAFE_MODE_DEFAULT = true</code> in <code>js/config/siteMode.js</code> and '
+            + '<code>SAFE_MODE_SERVER_DEFAULT = true</code> in <code>functions/_safeMode.js</code>, '
+            + 'then deploy. Connecting Firebase also makes this toggle global.'
+          : '<b>Scope of this toggle:</b> Firebase is connected, so this switch applies to '
+            + 'all visitors. The download proxy and item sitemap follow it once the '
+            + '<code>FIREBASE_PROJECT_ID</code> / <code>FIREBASE_API_KEY</code> env vars are set '
+            + 'in Cloudflare Pages (see <code>functions/_safeMode.js</code>).'}</p>
     </section>
     <section class="adm-card">
       <div class="adm-switch-row">
@@ -1253,10 +1315,195 @@ export function renderAdminPage({ root }) {
     </section>`;
   }
 
+
+  /* ---------- SEO tab ---------- */
+  const seoCountClass = (kind, len) => kind === 'title'
+    ? (len >= 30 && len <= 60 ? 'ok' : len <= 70 ? 'warn' : 'over')
+    : (len >= 120 && len <= 160 ? 'ok' : len <= 180 ? 'warn' : 'over');
+  const seoPage = () => SEO_PAGES.find((x) => x.key === state.seoKey) || SEO_PAGES[0];
+  const seoResolved = (page) => {
+    const entry = state.settings.seoPages[page.key] || {};
+    return { title: entry.title || page.title,
+      description: entry.description || page.description,
+      customized: Boolean(entry.title || entry.description) };
+  };
+
+  function viewSeo() {
+    const page = seoPage();
+    const cur = seoResolved(page);
+    const customCount = Object.keys(state.settings.seoPages).length;
+    const crumb = page.path === '/' ? 'ebookmela.co.in'
+      : `ebookmela.co.in › ${page.path.slice(1)}`;
+    const sm = state.seoSitemaps;
+    const smRow = (id, name, href, note) => `
+      <div class="adm-method"><div><b>${name}</b>
+        <p id="adm-seo-${id}-note">${note}</p></div>
+        <span style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span class="adm-pill" id="adm-seo-${id}-pill" style="margin-top:0">${sm ? '' : 'Checking…'}</span>
+          <a class="adm-mini" id="adm-seo-${id}-link" href="${href}" target="_blank" rel="noopener"
+            ${sm && !sm[id].ok ? 'hidden' : ''}>Open ${icon('external', 13)}</a>
+        </span></div>`;
+    return `${demoBanner()}${errorBanner()}
+    <section class="adm-card"><h2><span class="ic">${icon('search', 19)}</span>Page titles &amp; descriptions
+      <span class="adm-pill ${customCount ? 'on' : ''}" style="margin-top:0">${customCount} customised</span></h2>
+      <p class="sub">Edit the Google title and description for each main page. Changes apply on the
+      site immediately (browser tab, meta description and social-share tags) and search engines pick
+      them up on their next crawl. Book, film and blog-post pages keep their own item titles.
+      ${state.demo ? 'In demo mode edits are saved in this browser only — connect Firebase (Settings tab) to publish them for every visitor.'
+        : 'Edits are saved in Firebase and apply for every visitor.'}
+      A green dot marks pages you have customised.</p>
+      <div class="adm-seo-chips" role="group" aria-label="Choose a page to edit">
+        ${SEO_PAGES.map((x) => `<button type="button" class="adm-seo-chip" data-seo-key="${x.key}"
+          aria-pressed="${x.key === page.key}" title="${esc(x.path)}">${state.settings.seoPages[x.key]
+            ? '<span class="adm-seo-dot" aria-label="customised"></span>' : ''}${esc(x.label)}</button>`).join('')}
+      </div>
+      <div class="adm-seo-grid">
+        <form id="adm-seo-form">
+          <p style="margin:0 0 14px"><b style="color:var(--text-primary)">${esc(page.label)}</b>
+            <span class="adm-seo-path">${esc(page.path)}</span>
+            ${cur.customized ? '<span class="adm-pill on" style="margin:0 0 0 6px">Customised</span>'
+              : '<span class="adm-pill" style="margin:0 0 0 6px">Default</span>'}</p>
+          <div class="adm-field" style="margin-bottom:14px">
+            <div class="adm-seo-labelrow"><label for="adm-seo-title">Title</label>
+              <span class="adm-seo-count ${seoCountClass('title', effectiveSeoTitle(cur.title).length)}"
+                id="adm-seo-title-count">${effectiveSeoTitle(cur.title).length} / 60 ideal</span></div>
+            <input id="adm-seo-title" maxlength="${SEO_TITLE_MAX}" value="${esc(cur.title)}"
+              autocomplete="off" />
+            <div class="hint">Aim for 50–60 characters. “| LibraVault” is added automatically if you leave it out.</div>
+          </div>
+          <div class="adm-field" style="margin-bottom:16px">
+            <div class="adm-seo-labelrow"><label for="adm-seo-desc">Description</label>
+              <span class="adm-seo-count ${seoCountClass('desc', cur.description.length)}"
+                id="adm-seo-desc-count">${cur.description.length} / 160 ideal</span></div>
+            <textarea id="adm-seo-desc" maxlength="${SEO_DESCRIPTION_MAX}" rows="4">${esc(cur.description)}</textarea>
+            <div class="hint">Aim for 150–160 characters — anything past 160 is cut off in the meta tag.</div>
+          </div>
+          <div class="adm-form-actions">
+            <button type="submit" class="adm-btn gold">${icon('check', 15)} Save SEO for ${esc(page.label)}</button>
+            ${cur.customized ? `<button type="button" class="adm-btn danger" id="adm-seo-reset">Reset to default</button>` : ''}
+            <a class="adm-btn" href="${esc(page.path)}" target="_blank" rel="noopener">Open page ${icon('external', 14)}</a>
+          </div>
+        </form>
+        <div>
+          <p style="margin:0 0 10px;color:var(--text-muted);font-size:.82rem;font-weight:700;
+            letter-spacing:.06em;text-transform:uppercase">Google preview</p>
+          <div class="adm-seo-snip" aria-label="Search result preview">
+            <div class="site"><span class="fav" aria-hidden="true">L</span>
+              <div><b>LibraVault</b><span>${esc(crumb)}</span></div></div>
+            <div class="t" id="adm-seo-prev-title">${esc(effectiveSeoTitle(cur.title))}</div>
+            <div class="d" id="adm-seo-prev-desc">${esc(cur.description)}</div>
+          </div>
+          <p class="hint" style="margin-top:10px;color:var(--text-muted);font-size:.8rem;line-height:1.55">
+            Preview only — Google may rewrite titles/descriptions to match a search.
+            Default title: “${esc(page.title)}”</p>
+          ${customCount ? `<div class="adm-form-actions" style="margin-top:12px">
+            <button type="button" class="adm-btn danger" id="adm-seo-reset-all">
+              Reset all ${customCount} customised page${customCount === 1 ? '' : 's'}</button></div>` : ''}
+        </div>
+      </div>
+    </section>
+    <section class="adm-card"><h2><span class="ic">${icon('files', 19)}</span>Sitemaps &amp; robots</h2>
+      <p class="sub">The files search engines use to discover LibraVault. Submit both sitemaps in
+      Google Search Console after publishing.</p>
+      ${smRow('main', 'Main sitemap — /sitemap.xml', '/sitemap.xml',
+        'Every main page (home, hubs, blog, shop, legal pages).')}
+      ${smRow('items', 'Item sitemap — /sitemap-items.xml', '/sitemap-items.xml',
+        'Individual book / film / audio item pages, so they can rank directly.')}
+      ${smRow('robots', 'Robots rules — /robots.txt', '/robots.txt',
+        'Crawler rules; it already points crawlers at both sitemaps above.')}
+    </section>`;
+  }
+
+
+  /* Engagement: wishlist / price alerts / Gift Pro / newsletter / quiz.
+     Demo/local-first records from commerceService (this device) until
+     Firebase + a mail service are connected. */
+  function viewEngagement() {
+    const st = commerceStats();
+    const subs = listSubscribers();
+    const gifts = listGifts();
+    const alerts = listPriceAlerts();
+    const quiz = listQuizResults().slice(0, 20);
+    const cards = [
+      ['mail', st.subscribers, `Newsletter subscribers${st.unsubscribed ? ` (${st.unsubscribed} unsubscribed)` : ''}`],
+      ['gift', st.activeGifts, `Active gift codes (${st.redeemedGifts} redeemed)`],
+      ['bell', st.activeAlerts, `Watching price alerts (${st.triggeredAlerts} triggered)`],
+      ['heart', st.wishlistItems, 'Wishlisted products (this device)'],
+      ['trophy', st.quizPlays, 'Daily quiz plays (this device)']
+    ];
+    const table = (head, rows, empty) => rows.length
+      ? `<div class="adm-table-wrap"><table class="adm-table">
+          <thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
+          <tbody>${rows.join('')}</tbody></table></div>`
+      : `<div class="adm-empty">${empty}</div>`;
+    return `${demoBanner()}${errorBanner()}
+    <div class="adm-stats">${cards.map(([ic, n, l]) => `
+      <div class="adm-stat"><div class="n">${esc(n)}</div>
+      <div class="l"><span class="ic">${icon(ic, 15)}</span>${esc(l)}</div></div>`).join('')}</div>
+
+    <section class="adm-card"><h2><span class="ic">${icon('mail', 19)}</span>Newsletter — The Vault Letter
+      <span class="adm-pill on">${st.subscribers} active</span></h2>
+      <p class="sub">Demo subscriber list stored on this device (footer, blog, donate, redeem signups).
+        Export before connecting a mail service; sending itself needs that service.</p>
+      ${subs.length ? `<div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:6px">
+        <button type="button" class="adm-btn" id="adm-eng-export">${icon('download', 15)} Export subscribers CSV</button>
+        <a class="adm-btn" href="/blog" data-nav>View signup on blog</a></div>` : ''}
+      ${table(['Email', 'Source', 'Status', 'Since', 'Action'], subs.map((x) => `<tr>
+        <td data-label="Email"><span class="cell"><b>${esc(x.email)}</b></span></td>
+        <td data-label="Source"><span class="cell">${esc(x.source || 'footer')}</span></td>
+        <td data-label="Status"><span class="cell">${x.status === 'active' ? 'Active' : 'Unsubscribed'}</span></td>
+        <td data-label="Since"><span class="cell">${fmtDate(x.createdAt)}</span></td>
+        <td data-label="Action"><span class="cell">
+          <button type="button" class="adm-btn danger" data-eng-remove-sub="${esc(x.id)}">Remove</button></span></td>
+      </tr>`), '<b>No subscribers yet.</b><br/>Signups from the footer, blog and donate pages will appear here.')}
+    </section>
+
+    <section class="adm-card"><h2><span class="ic">${icon('gift', 19)}</span>Gift Pro codes
+      <span class="adm-pill on">${st.activeGifts} active</span></h2>
+      <p class="sub">Codes minted at gift checkout (/pro, /redeem). Redeeming adds the plan days to the
+        recipient account. Revoke an active code to cancel it before use.</p>
+      ${table(['Code', 'Recipient', 'Plan', 'Amount', 'Status', 'Action'], gifts.map((g) => `<tr>
+        <td data-label="Code"><span class="cell"><b>${esc(g.code)}</b><br/>${fmtDate(g.createdAt)} · ${esc(g.mode || 'demo')}</span></td>
+        <td data-label="Recipient"><span class="cell"><b>${esc(g.recipientName || '—')}</b><br/>${esc(g.recipientEmail)}</span></td>
+        <td data-label="Plan"><span class="cell">${esc(g.planName)} · ${g.days} days</span></td>
+        <td data-label="Amount"><span class="cell">${money(g.amount)}</span></td>
+        <td data-label="Status"><span class="cell">${esc(g.status)}${g.redeemedAt ? `<br/>${fmtDate(g.redeemedAt)}` : ''}</span></td>
+        <td data-label="Action"><span class="cell">${g.status === 'active'
+          ? `<button type="button" class="adm-btn danger" data-eng-revoke-gift="${esc(g.id)}">Revoke</button>` : '—'}</span></td>
+      </tr>`), '<b>No gifts yet.</b><br/>When someone gifts Pro, the code and recipient will be listed here.')}
+    </section>
+
+    <section class="adm-card"><h2><span class="ic">${icon('bell', 19)}</span>Price alerts
+      <span class="adm-pill on">${st.activeAlerts} watching</span></h2>
+      <p class="sub">Product price-drop signups. In demo mode a simulated drop triggers them;
+        live alerts need a mail service to actually send.</p>
+      ${table(['Product', 'Email', 'Target', 'Status', 'Action'], alerts.map((a) => `<tr>
+        <td data-label="Product"><span class="cell"><b>${esc(a.productName)}</b></span></td>
+        <td data-label="Email"><span class="cell">${esc(a.email)}</span></td>
+        <td data-label="Target"><span class="cell">${money(a.targetPrice)}</span></td>
+        <td data-label="Status"><span class="cell">${a.status === 'triggered'
+          ? `Triggered at ${money(a.notifiedPrice)}` : 'Watching'}</span></td>
+        <td data-label="Action"><span class="cell">
+          <button type="button" class="adm-btn danger" data-eng-remove-alert="${esc(a.id)}">Remove</button></span></td>
+      </tr>`), '<b>No price alerts yet.</b><br/>Alerts set on product pages will appear here.')}
+    </section>
+
+    <section class="adm-card"><h2><span class="ic">${icon('trophy', 19)}</span>Recent daily-quiz plays</h2>
+      <p class="sub">Latest results on this device. Points feed the leaderboard as each reader’s best score of the day.</p>
+      ${table(['Reader', 'Date', 'Score', 'Points'], quiz.map((q) => `<tr>
+        <td data-label="Reader"><span class="cell"><b>${esc(q.name || q.userId)}</b></span></td>
+        <td data-label="Date"><span class="cell">${esc(q.date)}</span></td>
+        <td data-label="Score"><span class="cell">${q.correct}/${q.total} correct</span></td>
+        <td data-label="Points"><span class="cell"><b>${q.points} pts</b></span></td>
+      </tr>`), '<b>No quiz plays yet.</b><br/>Results from <a href="/quiz" data-nav style="color:var(--brand-gold);font-weight:700">/quiz</a> will appear here.')}
+    </section>`;
+  }
+
   const VIEWS = { overview: viewOverview, analytics: viewAnalytics, mode: viewMode, users: viewUsers,
     products: viewProducts, blog: viewBlog, donations: viewDonations,
     payments: viewPayments, subscriptions: viewSubscriptions, coupons: viewCoupons,
-    settings: viewSettings };
+    engagement: viewEngagement,
+    seo: viewSeo, settings: viewSettings };
 
   function renderPanel() {
     if (!alive()) return;
@@ -1274,8 +1521,100 @@ export function renderAdminPage({ root }) {
     try { const v = await loader(); if (Array.isArray(v)) state[key] = v; } catch { /* keep current */ }
   }
 
+
+  /* SEO tab: live sitemap/robots status. Counts <url> entries; a host SPA
+     fallback returning index.html for a missing file counts as not found,
+     so the tab never links to a dead end. DOM is patched in place (no
+     re-render) so unsaved SEO edits in the form are never wiped. */
+  function paintSeoSitemaps() {
+    const sm = state.seoSitemaps;
+    if (!sm) return;
+    const paint = (id, pillText, pillClass, note) => {
+      const pill = panel.querySelector(`#adm-seo-${id}-pill`);
+      if (!pill) return;
+      pill.textContent = pillText;
+      pill.className = `adm-pill ${pillClass}`;
+      pill.style.marginTop = '0';
+      const noteEl = panel.querySelector(`#adm-seo-${id}-note`);
+      if (noteEl && note) noteEl.textContent = note;
+      const link = panel.querySelector(`#adm-seo-${id}-link`);
+      if (link) link.hidden = !sm[id].ok;
+    };
+    paint('main', sm.main.ok ? `${sm.main.count} URLs` : 'Not found',
+      sm.main.ok ? 'on' : 'off',
+      sm.main.ok ? `Live — ${sm.main.count} main-page URLs listed for search engines.`
+        : 'sitemap.xml is missing — search engines have no page list. Regenerate and redeploy it.');
+    paint('items', sm.items.ok ? `${sm.items.count} item URLs` : 'Not generated yet',
+      sm.items.ok ? 'on' : 'warn',
+      sm.items.ok ? `Live — ${sm.items.count} individual item URLs listed, so books/films can rank directly.`
+        : 'sitemap-items.xml is not on the site yet, but robots.txt already references it — generate it before submitting to Search Console (or remove that robots line until it exists).');
+    paint('robots', sm.robots.ok ? 'Live' : 'Not found',
+      sm.robots.ok ? 'on' : 'off',
+      sm.robots.ok ? 'Live — crawlers are pointed at the sitemaps above.'
+        : 'robots.txt is missing — crawlers get no sitemap pointers. Restore it on deploy.');
+  }
+  async function loadSeoSitemaps() {
+    if (state.seoSitemaps) { paintSeoSitemaps(); return; }
+    if (state.seoSitemapLoading) return;
+    state.seoSitemapLoading = true;
+    const get = async (path) => {
+      try {
+        const r = await fetch(path, { cache: 'no-store' });
+        if (!r.ok) return { ok: false, count: 0 };
+        return { ok: true, text: await r.text() };
+      } catch { return { ok: false, count: 0 }; }
+    };
+    const xml = (r) => {
+      const isXml = r.ok && /<(urlset|sitemapindex)[\s>]/.test(r.text || '');
+      return { ok: isXml,
+        count: isXml ? ((r.text.match(/<url>/g) || []).length
+          + (r.text.match(/<sitemap>/g) || []).length) : 0 };
+    };
+    const [main, items, robots] = await Promise.all([
+      get('/sitemap.xml'), get('/sitemap-items.xml'), get('/robots.txt')]);
+    state.seoSitemaps = {
+      main: xml(main), items: xml(items),
+      robots: { ok: Boolean(robots.ok && /user-agent/i.test(robots.text || '')), count: 0 }
+    };
+    state.seoSitemapLoading = false;
+    if (alive() && state.tab === 'seo') paintSeoSitemaps();
+  }
+
   function bindPanel() {
     panel.querySelector('[data-retry]')?.addEventListener('click', loadAll);
+
+    /* Engagement tab actions */
+    panel.querySelectorAll('[data-eng-remove-sub]').forEach((btn) =>
+      btn.addEventListener('click', async () => {
+        if (!await confirmBox('Remove subscriber?', 'This deletes the signup record on this device.', 'Remove')) return;
+        removeSubscriber(btn.dataset.engRemoveSub);
+        showToast('Subscriber removed');
+        if (alive()) renderPanel();
+      }));
+    panel.querySelectorAll('[data-eng-revoke-gift]').forEach((btn) =>
+      btn.addEventListener('click', async () => {
+        if (!await confirmBox('Revoke gift code?', 'The recipient will no longer be able to redeem it.', 'Revoke')) return;
+        revokeGift(btn.dataset.engRevokeGift);
+        showToast('Gift code revoked');
+        if (alive()) renderPanel();
+      }));
+    panel.querySelectorAll('[data-eng-remove-alert]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        removePriceAlert(btn.dataset.engRemoveAlert);
+        showToast('Price alert removed');
+        if (alive()) renderPanel();
+      }));
+    panel.querySelector('#adm-eng-export')?.addEventListener('click', () => {
+      const rows = [['email', 'source', 'status', 'createdAt'],
+        ...listSubscribers().map((x) => [x.email, x.source || '', x.status,
+          new Date(x.createdAt || 0).toISOString()])];
+      const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'libravault-subscribers.csv'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast('Subscribers CSV downloaded');
+    });
     panel.querySelectorAll('[data-goto]').forEach((b) =>
       b.addEventListener('click', () => goto(b.dataset.goto)));
     panel.querySelector('#adm-analytics-clear')?.addEventListener('click', async () => {
@@ -1798,6 +2137,79 @@ export function renderAdminPage({ root }) {
         days ? `Referral bonus set to ${days} Pro days for both sides` : 'Referral bonus switched off');
       if (ok && alive()) renderPanel();
     });
+
+    /* SEO */
+    const seoTitleInput = panel.querySelector('#adm-seo-title');
+    if (seoTitleInput) {
+      const page = seoPage();
+      const descInput = panel.querySelector('#adm-seo-desc');
+      const paintSeoPreview = () => {
+        const title = effectiveSeoTitle(seoTitleInput.value);
+        const desc = descInput.value;
+        panel.querySelector('#adm-seo-prev-title').textContent = title;
+        panel.querySelector('#adm-seo-prev-desc').textContent = desc;
+        const tc = panel.querySelector('#adm-seo-title-count');
+        tc.textContent = `${title.length} / 60 ideal`;
+        tc.className = `adm-seo-count ${seoCountClass('title', title.length)}`;
+        const dc = panel.querySelector('#adm-seo-desc-count');
+        dc.textContent = `${desc.length} / 160 ideal`;
+        dc.className = `adm-seo-count ${seoCountClass('desc', desc.length)}`;
+      };
+      seoTitleInput.addEventListener('input', paintSeoPreview);
+      descInput.addEventListener('input', paintSeoPreview);
+      const seoDirty = () => {
+        const cur = seoResolved(page);
+        return seoTitleInput.value.trim() !== cur.title
+          || descInput.value.trim() !== cur.description;
+      };
+      panel.querySelectorAll('[data-seo-key]').forEach((btn) =>
+        btn.addEventListener('click', async () => {
+          if (btn.dataset.seoKey === state.seoKey) return;
+          if (seoDirty() && !await confirmBox('Discard unsaved SEO edits?',
+            `Your changes for ${page.label} have not been saved yet. Switch pages and lose them?`,
+            'Discard edits')) return;
+          state.seoKey = btn.dataset.seoKey;
+          if (alive()) renderPanel();
+        }));
+      panel.querySelector('#adm-seo-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = seoTitleInput.value.replace(/\s+/g, ' ').trim();
+        const description = descInput.value.replace(/\s+/g, ' ').trim();
+        if (!title) { showToast('Title cannot be empty — write one, or use Reset to default.'); seoTitleInput.focus(); return; }
+        if (!description) { showToast('Description cannot be empty — write one, or use Reset to default.'); descInput.focus(); return; }
+        const next = sanitizeSeoOverrides({
+          ...state.settings.seoPages, [page.key]: { title, description } });
+        const btn = e.target.querySelector('[type="submit"]'); btn.disabled = true;
+        const ok = await persistSettings({ seoPages: next },
+          next[page.key] ? `SEO saved for ${page.label} — live on the site now`
+            : `${page.label} SEO matches the default — nothing customised`);
+        if (ok) setSeoOverrides(next);
+        if (alive()) renderPanel();
+      });
+      panel.querySelector('#adm-seo-reset')?.addEventListener('click', async (e) => {
+        const resetBtn = e.currentTarget; // currentTarget is null after an await
+        if (!await confirmBox(`Reset ${page.label} SEO to default?`,
+          `The custom title/description for ${page.path} will be removed and the built-in default (“${page.title}”) will be used again.`,
+          'Reset to default')) return;
+        const next = { ...state.settings.seoPages };
+        delete next[page.key];
+        resetBtn.disabled = true;
+        const ok = await persistSettings({ seoPages: next }, `${page.label} SEO reset to default`);
+        if (ok) setSeoOverrides(next);
+        if (alive()) renderPanel();
+      });
+      panel.querySelector('#adm-seo-reset-all')?.addEventListener('click', async (e) => {
+        const resetAllBtn = e.currentTarget;
+        if (!await confirmBox('Reset all customised SEO?',
+          'Every page will go back to its built-in default title and description.',
+          'Reset all')) return;
+        resetAllBtn.disabled = true;
+        const ok = await persistSettings({ seoPages: {} }, 'All SEO reset to defaults');
+        if (ok) setSeoOverrides({});
+        if (alive()) renderPanel();
+      });
+      loadSeoSitemaps();
+    }
 
     /* Settings */
     panel.querySelector('#adm-settings-form')?.addEventListener('submit', async (e) => {

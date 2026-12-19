@@ -9,6 +9,8 @@
  * - NEVER proxies videos, audio, PDFs, or images.
  */
 
+import { isServerSafeModeOn, isLicensedLicense } from './_safeMode.js';
+
 const BOT_UA_REGEX = /googlebot|bingbot|duckduckbot|yandex|slurp|baiduspider|facebookexternalhit|twitterbot|whatsapp|telegrambot|linkedinbot|discordbot|applebot/i;
 const ITEM_ROUTE_REGEX = /^\/(item|book|watch|audio|read|image)\/([^/?#]+)/i;
 
@@ -61,6 +63,10 @@ export async function onRequest(context) {
       const allowed = routeKind === primary
         || routeKind === 'item'
         || (routeKind === 'read' && primary === 'book');
+      // Safe Mode: unlicensed items get no bot SEO injection (generic shell only)
+      if (await isServerSafeModeOn({ env }) && !isLicensedLicense(checkData?.metadata)) {
+        return next();
+      }
       if (mt && !allowed) {
         // Preserve the query string (e.g. /book/<film>?ep=2 -> /watch/<film>?ep=2)
         return Response.redirect(`${url.origin}/${primary}/${encodeURIComponent(identifier)}${url.search}`, 301);

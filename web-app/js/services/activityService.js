@@ -18,10 +18,10 @@
  * synchronously at render time; it is refreshed after every record
  * and leaderboard/streak fetch.
  */
-import { authStore } from '../store/authStore.js?v=20261219f';
+import { authStore } from '../store/authStore.js?v=20261219g';
 import {
   ACTIVITY_POINTS, isDemoMode, getCachedUsers, listActivity, recordActivity
-} from './dataService.js?v=20261219f';
+} from './dataService.js?v=20261219g';
 
 export { ACTIVITY_POINTS };
 
@@ -59,7 +59,7 @@ function loadGuestActivity() {
   } catch { return []; }
 }
 
-function recordGuestActivity(type) {
+function recordGuestActivity(type, points = 0) {
   const date = localDayKey();
   const rows = loadGuestActivity();
   let row = rows.find((r) => r.date === date);
@@ -69,7 +69,13 @@ function recordGuestActivity(type) {
   }
   row.types = [...new Set([...(row.types || []), type])];
   row.count = (row.count || 0) + 1;
-  row.points = row.types.reduce((sum, t) => sum + (ACTIVITY_POINTS[t] || 0), 0);
+  // Quiz bonus mirrors dataService: day's best score only, cap 75.
+  row.extraPoints = type === 'quiz'
+    ? Math.max(Number(row.extraPoints) || 0,
+        Math.min(75, Math.max(0, Math.floor(Number(points) || 0))))
+    : (Number(row.extraPoints) || 0);
+  row.points = row.types.reduce((sum, t) => sum + (ACTIVITY_POINTS[t] || 0), 0) +
+    row.extraPoints;
   row.updatedAt = Date.now();
   try { localStorage.setItem(GUEST_KEY, JSON.stringify(rows.slice(-120))); } catch {}
   return row;
@@ -194,15 +200,17 @@ export function getCachedStreak() {
  * No-ops when that type was already recorded today. Never throws —
  * activity tracking must not break navigation.
  */
-export async function recordReaderActivity(type) {
-  if (!ACTIVITY_POINTS[type]) return null;
+export async function recordReaderActivity(type, { points = 0, force = false } = {}) {
+  if (!(type in ACTIVITY_POINTS)) return null;
   const reader = currentReader();
-  if (alreadyPinged(reader.id, type)) return null;
+  // force (quiz retries) re-records so a better score can replace the
+  // day's bonus; recordActivity keeps the max, so it cannot stack.
+  if (!force && alreadyPinged(reader.id, type)) return null;
   markPinged(reader.id, type); // mark first: a slow write must not double-fire
   try {
     const row = reader.isGuest
-      ? recordGuestActivity(type)
-      : await recordActivity({ userId: reader.id, name: reader.name, type });
+      ? recordGuestActivity(type, points)
+      : await recordActivity({ userId: reader.id, name: reader.name, type, points });
     const summary = await getMyStreak().catch(() => null);
     try {
       window.dispatchEvent(new CustomEvent('libravault-activity', {

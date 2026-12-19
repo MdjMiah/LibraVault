@@ -3,19 +3,21 @@
  * Local accounts only (see js/store/authStore.js) — all data shown here
  * comes from this browser: libraryStore + local auth users + app data files.
  */
-import { authStore } from '../store/authStore.js?v=20261219f';
-import { libraryStore } from '../store/libraryStore.js?v=20261219f';
-import { escapeHtml, icon, formatTimecode } from '../utils/format.js?v=20261219f';
-import { updatePageSeo } from '../utils/seo.js?v=20261219f';
-import { getItemRoute, showToast } from '../components/ui.js?v=20261219f';
-import { APP_VERSION, UPDATES } from '../data/updates.js?v=20261219f';
-import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261219f';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261219f';
-import { getMyStreak, getLeaderboard, getCachedStreak } from '../services/activityService.js?v=20261219f';
-import { notificationCardHtml, bindNotificationCard } from '../components/notificationCard.js?v=20261219f';
+import { authStore } from '../store/authStore.js?v=20261219g';
+import { libraryStore } from '../store/libraryStore.js?v=20261219g';
+import { escapeHtml, icon, formatTimecode } from '../utils/format.js?v=20261219g';
+import { updatePageSeo } from '../utils/seo.js?v=20261219g';
+import { getItemRoute, showToast } from '../components/ui.js?v=20261219g';
+import { APP_VERSION, UPDATES } from '../data/updates.js?v=20261219g';
+import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261219g';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261219g';
+import { getMyStreak, getLeaderboard, getCachedStreak } from '../services/activityService.js?v=20261219g';
+import { notificationCardHtml, bindNotificationCard } from '../components/notificationCard.js?v=20261219g';
 import {
   getSettings, ensureReferralCode, buildReferralLink, listReferralsForUser
-} from '../services/dataService.js?v=20261219f';
+} from '../services/dataService.js?v=20261219g';
+import { listWishlist, listPriceAlerts, bestQuizToday }
+  from '../services/commerceService.js?v=20261219g';
 
 const fmtDate = (ts) => ts
   ? new Date(ts).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
@@ -134,6 +136,24 @@ export function renderDashboardPage({ root, navigate }) {
       <h2><span class="ic">${icon('bell', 20)}</span>Notifications</h2>
       <p class="sub">Announcements and streak nudges as browser notifications on this device.</p>
       ${notificationCardHtml()}
+    </section>
+
+    <section class="dash-section">
+      <h2><span class="ic">${icon('heart', 20)}</span>Wishlist, quiz &amp; gifts</h2>
+      <p class="sub">${(() => {
+        const wish = listWishlist(user.id);
+        const alerts = listPriceAlerts(user.email || '');
+        const best = bestQuizToday(user.id);
+        return `${wish.length} wishlisted product${wish.length === 1 ? '' : 's'}` +
+          ` · ${alerts.length} price alert${alerts.length === 1 ? '' : 's'}` +
+          (best ? ` · today's quiz best <b>${best.points} pts</b>` : ' · today’s quiz not played yet');
+      })()}</p>
+      <div class="dash-shortcuts">
+        <a class="dash-btn gold" href="/wishlist" data-nav>${icon('heart', 15)} My wishlist</a>
+        <a class="dash-btn" href="/quiz" data-nav>${icon('trophy', 15)} Daily quiz</a>
+        <a class="dash-btn" href="/redeem" data-nav>${icon('gift', 15)} Gift Pro / redeem</a>
+        <a class="dash-btn" href="/products" data-nav>${icon('bookmark', 15)} Shop</a>
+      </div>
     </section>
 
     <section class="dash-section">

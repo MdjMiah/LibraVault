@@ -11,9 +11,22 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.9.1';
+export const APP_VERSION = '1.9.2';
 
 export const UPDATES = [
+  {
+    version: '1.9.2',
+    date: '2026-12-19',
+    time: 'Evening IST',
+    title: 'Safe Mode complete + reviews, quiz, offline, gift Pro',
+    summary: 'Safe Mode now guards direct watch/audio/read/image links, downloads and sitemap. Plus Google login, wishlist, reviews, sleep timer, offline reading, daily quote, quiz, newsletter, BN/EN/HI UI, gift Pro and admin SEO tool.',
+    items: [
+      { tag: 'Fixed', text: 'Safe Mode direct-link, download proxy and sitemap gaps closed.' },
+      { tag: 'New', text: 'Reviews and ratings, wishlist with price alerts, gift Pro.' },
+      { tag: 'New', text: 'Offline reading, daily quote and Book of the Day, quiz with points.' },
+      { tag: 'New', text: 'Bangla/English/Hindi UI switch, newsletter, admin SEO tool.' }
+    ]
+  },
   {
     version: '1.9.1',
     date: '2026-12-19',

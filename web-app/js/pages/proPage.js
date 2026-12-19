@@ -4,14 +4,15 @@
  * upgrade checkout. Payment + account upgrade go through the shared
  * data/payment services; in demo mode no real money moves.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261219f';
-import { updatePageSeo } from '../utils/seo.js?v=20261219f';
-import { showToast } from '../components/ui.js?v=20261219f';
-import { authStore } from '../store/authStore.js?v=20261219f';
-import { getSettings, updateUser, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219f';
-import * as dataService from '../services/dataService.js?v=20261219f';
-import { pay } from '../services/paymentService.js?v=20261219f';
-import { mountCouponField } from '../components/couponField.js?v=20261219f';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219g';
+import { updatePageSeo } from '../utils/seo.js?v=20261219g';
+import { showToast } from '../components/ui.js?v=20261219g';
+import { authStore } from '../store/authStore.js?v=20261219g';
+import { getSettings, updateUser, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219g';
+import * as dataService from '../services/dataService.js?v=20261219g';
+import { pay } from '../services/paymentService.js?v=20261219g';
+import { mountCouponField } from '../components/couponField.js?v=20261219g';
+import { mountGiftPro, mountRedeemGift } from '../components/commerceWidgets.js?v=20261219g';
 
 const inr = (n) => {
   const v = Number(n) || 0;
@@ -277,6 +278,15 @@ export function renderProPage({ root }) {
       color:var(--text-muted);font-size:.85rem;line-height:1.55"></p>
     <div class="pro-mode-row">${modeBadgeHtml()}<span>Secure checkout — cancel any time, Pro stays active until the period ends.</span></div>
     <div class="pro-error" data-pro-error role="alert"></div>
+
+    <section class="pro-section" aria-labelledby="pro-gift-h">
+      <h2 id="pro-gift-h"><span class="ic">${icon('gift', 19)}</span> Gift Pro &amp; redeem</h2>
+      <p class="sub">Buy Pro for a friend and share the gift code — or redeem a code you received.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px;align-items:start">
+        <div data-pro-gift-slot></div>
+        <div data-pro-redeem-slot></div>
+      </div>
+    </section>
 
     <section class="pro-section" aria-labelledby="pro-why">
       <h2 id="pro-why"><span class="ic">${icon('bookmarkFill', 19)}</span> Why go Pro?</h2>
@@ -554,6 +564,8 @@ export function renderProPage({ root }) {
   });
 
   renderAction(!user ? 'login' : pro ? 'active' : 'buy');
+  mountGiftPro(root.querySelector('[data-pro-gift-slot]'), { user });
+  mountRedeemGift(root.querySelector('[data-pro-redeem-slot]'), { user });
 
   // Real plans from the data service when available; otherwise the
   // monthly/yearly settings toggle above stays as the fallback.

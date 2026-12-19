@@ -11,7 +11,15 @@
  * hardcoded to archive.org, traversal/credentials/control chars are
  * rejected, so this can never become an open proxy/redirect.
  * Range requests pass through (resumable downloads, media seeking).
+ *
+ * SAFE MODE: when the server switch in functions/_safeMode.js is on
+ * (deployed constant, SAFE_MODE=true env var, or Firebase
+ * settings/site), the item's license is verified from its archive.org
+ * metadata BEFORE anything streams. Unlicensed -> 403 friendly page;
+ * metadata unreachable -> 503 friendly page (fail closed, retryable).
+ * When Safe Mode is off this proxy behaves exactly as before.
  */
+import { fetchItemLicensed, isServerSafeModeOn } from '../_safeMode.js';
 
 const ITEM_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
@@ -37,8 +45,57 @@ export function parseDlPath(segments) {
   return decoded;
 }
 
+function escHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/** Friendly standalone block page (both colour schemes, no dead end). */
+export function safeModeBlockResponse({ status, heading, message, itemId }) {
+  const html = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${escHtml(heading)} | LibraVault</title>
+<style>
+  :root{color-scheme:light dark;--bg:#F5EFE3;--card:#FFFDF9;--text:#241A08;--muted:#6B5B3E;--gold:#A85A06;--border:rgba(194,108,8,.34)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0A0D14;--card:#111622;--text:#F3EFE6;--muted:#A79E8C;--gold:#F5B749;--border:rgba(245,183,73,.36)}}
+  *{box-sizing:border-box}body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;
+    background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:20px}
+  main{max-width:560px;width:100%;background:var(--card);border:1px solid var(--border);
+    border-radius:22px;padding:36px 28px;text-align:center}
+  .kicker{margin:0 0 6px;font-size:.7rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+  h1{margin:0 0 12px;font-size:clamp(1.3rem,4vw,1.7rem);line-height:1.25}
+  p{margin:0 auto 22px;color:var(--muted);line-height:1.65;max-width:460px;overflow-wrap:anywhere}
+  .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  a{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:999px;
+    text-decoration:none;font-weight:700;color:var(--text);border:1px solid var(--border)}
+  a.primary{background:var(--gold);border-color:transparent;color:#1A1206}
+  @media (prefers-color-scheme:dark){a.primary{color:#1A1206}}
+</style></head><body><main>
+  <p class="kicker">LibraVault · Safe Mode</p>
+  <h1>${escHtml(heading)}</h1>
+  <p>${escHtml(message)}</p>
+  <div class="actions">
+    <a class="primary" href="/">Explore licensed works</a>
+    <a href="/search?license=cc">Search Creative Commons</a>
+    <a href="/dmca">Copyright / DMCA</a>
+  </div>
+</main></body></html>`;
+  return new Response(html, {
+    status,
+    headers: {
+      'content-type': 'text/html; charset=UTF-8',
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+      ...(itemId ? { 'x-libravault-safe-mode': 'blocked' } : {})
+    }
+  });
+}
+
 export async function onRequest(context) {
-  const { request, params } = context;
+  const { request, params, env } = context;
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
   }
@@ -51,6 +108,34 @@ export async function onRequest(context) {
   }
   const parts = parseDlPath(segments);
   if (!parts) return badRequest('Invalid download path.');
+
+  // Safe Mode gate: verify the item license before streaming a byte.
+  if (await isServerSafeModeOn({ env })) {
+    let licensed;
+    try {
+      licensed = await fetchItemLicensed(parts[0]);
+    } catch {
+      return safeModeBlockResponse({
+        status: 503,
+        heading: "We couldn't verify this download",
+        message: 'Safe Mode checks each work\'s license before downloading, but '
+          + 'archive.org didn\'t answer the check just now. To stay safe, nothing '
+          + 'was downloaded. Please try again in a moment, or explore licensed works.',
+        itemId: parts[0]
+      });
+    }
+    if (!licensed) {
+      return safeModeBlockResponse({
+        status: 403,
+        heading: 'This download is blocked in Safe Mode',
+        message: `The work "${parts[0]}" has no Creative Commons or public-domain `
+          + 'license in its Internet Archive metadata, so LibraVault cannot offer '
+          + 'it for download while Safe Mode is on. This protects creators\' '
+          + 'copyright — Safe Mode only allows clearly licensed works. Nothing was downloaded.',
+        itemId: parts[0]
+      });
+    }
+  }
 
   const upstreamUrl = 'https://archive.org/download/' + parts.map(encodeURIComponent).join('/');
   const upstreamHeaders = { 'user-agent': 'LibraVault/1.0 (+https://ebookmela.co.in)' };

@@ -1,6 +1,188 @@
 /**
  * Dynamic SEO Head Manager: title, description, canonical, OpenGraph, and JSON-LD
+ *
+ * Admin SEO overrides (Admin → SEO tab): per-main-route title/description
+ * edits are stored in the data layer as `settings.seoPages`
+ * ({ [pageKey]: { title?, description? } }, only fields that differ from
+ * the defaults below). They are applied on every route change by app.js
+ * (applyRouteSeo) AND honoured inside updatePageSeo itself, so a page's
+ * own hardcoded updatePageSeo() call can never clobber an admin override
+ * for its exact route. Detail routes (/item/:id, /blog/:slug, …) are not
+ * in the registry and always keep their item-specific titles.
+ *
+ * This module deliberately does not import dataService (it is loaded by
+ * nearly every page, including the home page): app.js pushes the
+ * authoritative settings in via setSeoOverrides() after its dynamic
+ * dataService import, and until then overrides are read synchronously
+ * from the settings cache dataService maintains in localStorage.
  */
+
+/** Main public routes editable in Admin → SEO. Defaults = current titles. */
+export const SEO_PAGES = [
+  { key: 'home', path: '/', label: 'Home / Explore',
+    title: 'LibraVault — Open Books, Audiobooks, Cinema & Visual Archives',
+    description: 'Explore millions of public domain books, classic audiobooks, cinema films, and high-resolution historical images streamed directly from the Internet Archive.' },
+  { key: 'books', path: '/books', label: 'Books',
+    title: 'Books & Literary Archives | LibraVault',
+    description: 'Public domain classics, historical manuscripts, science, philosophy, and illustrated editions.' },
+  { key: 'audio', path: '/audio', label: 'Audio',
+    title: 'Audiobooks & Sound Studio | LibraVault',
+    description: 'Human-read LibriVox audiobooks, vintage radio dramas, lectures, and classical recordings.' },
+  { key: 'video', path: '/video', label: 'Video / Cinema',
+    title: 'Cinema & Moving Image Vault | LibraVault',
+    description: 'Classic feature films, noir cinema, historical documentaries, animation, and open movies.' },
+  { key: 'images', path: '/images', label: 'Images',
+    title: 'High-Res Visual Gallery | LibraVault',
+    description: 'Museum artworks, botanical illustrations, NASA astronomy photography, maps, and vintage posters.' },
+  { key: 'software', path: '/software', label: 'Software',
+    title: 'Software & Retro Computing Vault | LibraVault',
+    description: 'Preserved programs and games for MS-DOS, Apple II, Commodore 64, Amiga, and classic platforms.' },
+  { key: 'search', path: '/search', label: 'Search',
+    title: 'Search Open Archives | LibraVault',
+    description: 'Search millions of books, audiobooks, cinema films, and high-res images directly from the Internet Archive.' },
+  { key: 'bengali', path: '/bengali', label: 'Bengali Collection',
+    title: 'বাংলা সংগ্রহ · Bengali Collection | LibraVault',
+    description: 'Bengali books, audiobooks and films from the Internet Archive — বাংলা বই, অডিও ও ভিডিও এক জায়গায়, free to read, listen and watch on LibraVault.' },
+  { key: 'blog', path: '/blog', label: 'Blog',
+    title: 'Blog | LibraVault',
+    description: 'Guides, reading lists and news from LibraVault — making the most of free books, audiobooks and classic cinema from the Internet Archive.' },
+  { key: 'products', path: '/products', label: 'Products / Shop',
+    title: 'Shop | LibraVault',
+    description: 'The LibraVault shop — reading gear, bundles and supporter goodies that help keep the open archive free for everyone.' },
+  { key: 'pro', path: '/pro', label: 'Pro',
+    title: 'LibraVault Pro | LibraVault',
+    description: 'Go Pro: instant downloads with no countdown, an ad-free waiting page, a gold Pro badge and priority support — while keeping the whole open archive free for everyone.' },
+  { key: 'donate', path: '/donate', label: 'Donate',
+    title: 'Donate | LibraVault',
+    description: 'Support LibraVault with a donation of any size. Your contribution keeps the open library of books, audiobooks and cinema free for every reader.' },
+  { key: 'about', path: '/about', label: 'About',
+    title: 'About | LibraVault',
+    description: 'LibraVault is a free, local-first library for open books, audiobooks, classic cinema and images from the Internet Archive — no account needed.' },
+  { key: 'faq', path: '/faq', label: 'FAQ',
+    title: 'FAQ | LibraVault',
+    description: 'LibraVault frequently asked questions: downloads, Pro, Safe Mode, copyright and licences, accounts and privacy.' },
+  { key: 'features', path: '/features', label: 'Features',
+    title: 'Features | LibraVault',
+    description: 'Everything LibraVault can do today — books, audiobooks, cinema, reader, players, library, PWA — and what is coming next.' },
+  { key: 'updates', path: '/updates', label: 'Updates',
+    title: 'Updates & Version History | LibraVault',
+    description: 'Every LibraVault release on one public timeline — new features, improvements and fixes, version by version.' },
+  { key: 'leaderboard', path: '/leaderboard', label: 'Leaderboard',
+    title: 'Reading Leaderboard | LibraVault',
+    description: 'Daily reading streaks and points — see who is keeping the flame alive on LibraVault.' },
+  { key: 'library', path: '/library', label: 'My Library',
+    title: 'My Library | LibraVault',
+    description: 'Your personal bookmarks, watch later queue, followed creators, and browsing history stored privately in your browser.' },
+  { key: 'tools', path: '/tools', label: 'Studio Tools',
+    title: 'Studio Tools & JSON Backup | LibraVault',
+    description: 'Track your daily reading goal, generate academic citations, customize Dark/Light theme, and export/import local JSON backups.' },
+  { key: 'contact', path: '/contact', label: 'Contact',
+    title: 'Contact | LibraVault',
+    description: 'Contact the LibraVault team — questions, bug reports, feedback and copyright requests. Email contact@ebookmela.co.in.' },
+  { key: 'privacy', path: '/privacy', label: 'Privacy Policy',
+    title: 'Privacy Policy | LibraVault',
+    description: 'LibraVault privacy policy: local-first storage, no data sale, what archive.org receives, cookies, ads, and your choices.' },
+  { key: 'terms', path: '/terms', label: 'Terms of Use',
+    title: 'Terms of Use | LibraVault',
+    description: 'LibraVault terms of use: the service, archive.org content and licences, acceptable use, downloads, Pro and donations.' },
+  { key: 'dmca', path: '/dmca', label: 'Copyright & DMCA',
+    title: 'Copyright & DMCA Removal | LibraVault',
+    description: 'How rights holders request removal from LibraVault: what to send, where to send it, and how we review and act on copyright notices.' }
+];
+
+const SEO_BY_KEY = new Map(SEO_PAGES.map((p) => [p.key, p]));
+const SEO_BY_PATH = new Map(SEO_PAGES.map((p) => [p.path, p]));
+
+/** Length caps for stored overrides (meta description is cut at 160). */
+export const SEO_TITLE_MAX = 140;
+export const SEO_DESCRIPTION_MAX = 320;
+
+/**
+ * Keep only known page keys with non-empty string fields that actually
+ * differ from the default — a stored override therefore always means
+ * "customised", and resetting a page is just deleting its key.
+ */
+export function sanitizeSeoOverrides(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [key, value] of Object.entries(raw)) {
+    const page = SEO_BY_KEY.get(key);
+    if (!page || !value || typeof value !== 'object') continue;
+    const entry = {};
+    const title = String(value.title || '').replace(/\s+/g, ' ').trim().slice(0, SEO_TITLE_MAX);
+    const description = String(value.description || '').replace(/\s+/g, ' ').trim().slice(0, SEO_DESCRIPTION_MAX);
+    if (title && title !== page.title) entry.title = title;
+    if (description && description !== page.description) entry.description = description;
+    if (entry.title || entry.description) out[key] = entry;
+  }
+  return out;
+}
+
+/* In-memory overrides pushed by app.js / the Admin SEO tab. Null means
+   "not pushed yet — fall back to the localStorage settings cache". */
+let pushedOverrides = null;
+
+export function setSeoOverrides(raw) {
+  pushedOverrides = sanitizeSeoOverrides(raw);
+  return { ...pushedOverrides };
+}
+
+function readStoredOverrides() {
+  try {
+    // dataService writes this cache on every saveSettings() in both demo
+    // and Firebase mode, so a present seoPages (even {}) is authoritative.
+    const cache = JSON.parse(localStorage.getItem('libravault_settings_cache_v1') || 'null');
+    if (cache && typeof cache === 'object' && 'seoPages' in cache) {
+      return sanitizeSeoOverrides(cache.seoPages);
+    }
+    const db = JSON.parse(localStorage.getItem('libravault_db_v1') || 'null');
+    return sanitizeSeoOverrides(db?.settings?.seoPages);
+  } catch {
+    return {};
+  }
+}
+
+export function getSeoOverrides() {
+  return pushedOverrides ? { ...pushedOverrides } : readStoredOverrides();
+}
+
+const normalizePath = (pathname) => {
+  const p = String(pathname || '/').split('?')[0];
+  return p.length > 1 ? p.replace(/\/+$/, '') : '/';
+};
+
+export function seoPageForPath(pathname) {
+  return SEO_BY_PATH.get(normalizePath(pathname)) || null;
+}
+
+/** Effective title/description for a registry page (override or default). */
+export function resolveSeoPage(page, overrides = getSeoOverrides()) {
+  if (!page) return null;
+  const entry = overrides[page.key] || {};
+  return {
+    ...page,
+    title: entry.title || page.title,
+    description: entry.description || page.description,
+    customized: Boolean(entry.title || entry.description)
+  };
+}
+
+/** The exact document.title updatePageSeo will produce for a title. */
+export function effectiveSeoTitle(title) {
+  const t = String(title || '').trim();
+  return t.includes('LibraVault') ? t : `${t} | LibraVault`;
+}
+
+function currentPathname() {
+  try {
+    if (window.location.protocol === 'file:') {
+      return window.location.hash.replace(/^#/, '').split('?')[0] || '/';
+    }
+    return window.location.pathname || '/';
+  } catch {
+    return '/';
+  }
+}
 
 function setMeta(attr, key, value) {
   if (!value) return;
@@ -20,7 +202,16 @@ export function updatePageSeo({
   type = 'website',
   jsonLd = null
 } = {}) {
-  const fullTitle = title.includes('LibraVault') ? title : `${title} | LibraVault`;
+  // Admin override for this exact main route wins over the page's own
+  // hardcoded title/description (image/type/JSON-LD stay the page's).
+  const page = seoPageForPath(currentPathname());
+  if (page) {
+    const entry = getSeoOverrides()[page.key];
+    if (entry?.title) title = entry.title;
+    if (entry?.description) description = entry.description;
+  }
+
+  const fullTitle = effectiveSeoTitle(title);
   document.title = fullTitle;
 
   const cleanDesc = String(description || '').replace(/\s+/g, ' ').slice(0, 160);
@@ -35,7 +226,9 @@ export function updatePageSeo({
 
   const canonical = document.getElementById('canonical-link');
   if (canonical && window.location.protocol.startsWith('http')) {
-    canonical.setAttribute('href', window.location.origin + window.location.pathname);
+    const url = window.location.origin + window.location.pathname;
+    canonical.setAttribute('href', url);
+    setMeta('property', 'og:url', url);
   }
 
   const ldEl = document.getElementById('ld-json-root');
@@ -48,4 +241,19 @@ export function updatePageSeo({
     };
     ldEl.textContent = JSON.stringify(schema);
   }
+}
+
+/**
+ * Route-change hook (app.js): apply the registry title/description for a
+ * main route immediately, before the page handler runs. The handler's own
+ * updatePageSeo() then re-applies the same values (override-aware above),
+ * so dynamic titles like Search "query" still win when nothing is customised.
+ * Returns true when the path is a registry route.
+ */
+export function applyRouteSeo(pathname) {
+  const page = seoPageForPath(pathname);
+  if (!page) return false;
+  const resolved = resolveSeoPage(page);
+  updatePageSeo({ title: resolved.title, description: resolved.description });
+  return true;
 }

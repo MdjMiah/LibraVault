@@ -29,7 +29,8 @@
  * payments need a server that creates the order and verifies the
  * payment signature; the browser checkout alone is not proof of payment.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from '../config/firebase.js?v=20261219f';
+import { FIREBASE_CONFIG, isFirebaseConfigured } from '../config/firebase.js?v=20261219g';
+import { SAFE_MODE_DEFAULT, resolveSafeMode } from '../config/siteMode.js?v=20261219g';
 
 const DB_KEY = 'libravault_db_v1';
 const SETTINGS_CACHE_KEY = 'libravault_settings_cache_v1';
@@ -41,11 +42,13 @@ const FIREBASE_SDK_VERSION = '10.12.2';
  * Leaderboard points per activity type, earned once per type per day
  * (see recordActivity). Reading is worth most; a plain visit least.
  */
-export const ACTIVITY_POINTS = { visit: 2, read: 10, play: 8, download: 6 };
+// quiz has no fixed value: its points are the day's best quiz score,
+// passed as `points` to recordActivity and stored as extraPoints.
+export const ACTIVITY_POINTS = { visit: 2, read: 10, play: 8, download: 6, quiz: 0 };
 
 export const DEFAULT_SETTINGS = {
   siteName: 'LibraVault',
-  safeMode: false,
+  safeMode: SAFE_MODE_DEFAULT, // deployed default — see js/config/siteMode.js (one-line site-wide switch)
   adultFilter: true,
   announcement: '',
   amazonAffiliateTag: '', // Amazon Associates tag for "Buy on Amazon" ('' = plain search link)
@@ -485,7 +488,14 @@ function setSettingsCache(settings) {
 
 /** Synchronous settings for render-time use. Always returns a copy. */
 export function getSettings() {
-  return clone(settingsCache);
+  const settings = clone(settingsCache);
+  // Deployed Safe Mode switch (js/config/siteMode.js) is a floor: when
+  // SAFE_MODE_DEFAULT is true every visitor gets Safe Mode, whatever
+  // safeMode value is stored in this browser / Firestore. The stored
+  // value itself is left untouched, so flipping the constant back to
+  // false + deploy restores the previous per-browser/Firebase choice.
+  settings.safeMode = resolveSafeMode(settings.safeMode);
+  return settings;
 }
 
 /**
@@ -494,7 +504,12 @@ export function getSettings() {
  * the write lands (localStorage in demo mode, Firestore otherwise).
  */
 export async function saveSettings(patch) {
-  const next = setSettingsCache({ ...settingsCache, ...(patch || {}) });
+  const cleanPatch = { ...(patch || {}) };
+  // While Safe Mode is forced by the deployed switch, ignore safeMode
+  // writes: admin saves echo the floored getSettings() value back, and
+  // persisting that echo would lose the pre-forced stored choice.
+  if (SAFE_MODE_DEFAULT === true) delete cleanPatch.safeMode;
+  const next = setSettingsCache({ ...settingsCache, ...cleanPatch });
   const fb = await ensureFirebase();
   if (fb) {
     await fb.db.collection('settings').doc('site').set(clone(next), { merge: true });
@@ -1151,13 +1166,19 @@ export async function listActivity() {
  * for a user today (local date). Returns the day's record, or null
  * when userId/type are missing or unknown.
  */
-export async function recordActivity({ userId, name, type } = {}) {
-  if (!userId || !ACTIVITY_POINTS[type]) return null;
+export async function recordActivity({ userId, name, type, points = 0 } = {}) {
+  if (!userId || !(type in ACTIVITY_POINTS)) return null;
   const d = new Date();
   const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const id = `act_${userId}_${date}`;
   const existing = await getDoc('activity', id);
   const types = [...new Set([...(existing?.types || []), type])];
+  // Quiz bonus: keep only the day's BEST score (retries can improve it,
+  // never stack it), capped at the quiz maximum of 75.
+  const extraPoints = type === 'quiz'
+    ? Math.max(Number(existing?.extraPoints) || 0,
+        Math.min(75, Math.max(0, Math.floor(Number(points) || 0))))
+    : (Number(existing?.extraPoints) || 0);
   return putDoc('activity', {
     id,
     userId,
@@ -1165,7 +1186,8 @@ export async function recordActivity({ userId, name, type } = {}) {
     date,
     types,
     count: (existing?.count || 0) + 1,
-    points: types.reduce((sum, t) => sum + (ACTIVITY_POINTS[t] || 0), 0),
+    extraPoints,
+    points: types.reduce((sum, t) => sum + (ACTIVITY_POINTS[t] || 0), 0) + extraPoints,
     updatedAt: now()
   });
 }
@@ -1262,18 +1284,25 @@ function friendlyAuthError(err) {
     'auth/wrong-password': 'Wrong password. Please try again.',
     'auth/invalid-credential': 'Wrong email or password. Please try again.',
     'auth/too-many-requests': 'Too many attempts. Please wait a moment and try again.',
-    'auth/network-request-failed': 'Network problem. Check your connection and try again.'
+    'auth/network-request-failed': 'Network problem. Check your connection and try again.',
+    'auth/popup-closed-by-user': 'Google sign-in was closed before finishing. Please try again.',
+    'auth/popup-blocked': 'Your browser blocked the Google sign-in popup. Allow popups for this site and try again.',
+    'auth/cancelled-popup-request': 'Google sign-in was interrupted. Please try again.',
+    'auth/account-exists-with-different-credential': 'An account with this email already exists with a different sign-in method. Log in with your password instead.',
+    'auth/operation-not-allowed': 'Google sign-in is not enabled yet. Enable it in Firebase Console → Authentication → Sign-in method → Google.'
   };
   return new Error(map[code] || err?.message || 'Authentication failed. Please try again.');
 }
 
-async function ensureProfile(fb, authUser, name) {
+async function ensureProfile(fb, authUser, name, provider = 'password') {
   const ref = fb.db.collection('users').doc(authUser.uid);
   const snap = await ref.get();
   if (snap.exists) {
     const profile = { id: snap.id, ...snap.data() };
-    await ref.set({ lastLoginAt: now() }, { merge: true }).catch(() => {});
-    return publicUser({ ...profile, lastLoginAt: now() });
+    const patch = { lastLoginAt: now(), provider };
+    if (authUser.photoURL) patch.avatarUrl = authUser.photoURL;
+    await ref.set(patch, { merge: true }).catch(() => {});
+    return publicUser({ ...profile, ...patch });
   }
   // First account while the users collection is empty becomes admin.
   let role = 'user';
@@ -1285,7 +1314,8 @@ async function ensureProfile(fb, authUser, name) {
     id: authUser.uid,
     name: name || authUser.displayName || 'Reader',
     email: String(authUser.email || '').toLowerCase(),
-    role, proUntil: null, createdAt: now(), lastLoginAt: now()
+    role, proUntil: null, createdAt: now(), lastLoginAt: now(),
+    provider, avatarUrl: authUser.photoURL || ''
   };
   profile.referralCode = derivedReferralCode(profile);
   const { id, ...data } = profile;
@@ -1319,4 +1349,22 @@ export async function firebaseAuthLogout() {
   if (!fb) return false;
   await fb.auth.signOut().catch(() => {});
   return true;
+}
+
+/**
+ * Google sign-in via Firebase Auth (GoogleAuthProvider popup).
+ * Returns null in demo mode / SDK-load fallback (authStore then offers
+ * the clearly-labelled demo Google account), the public profile on
+ * success, and throws a friendly Error on real failures. Requires
+ * Google enabled in Firebase Console → Authentication → Sign-in method.
+ */
+export async function firebaseAuthGoogle() {
+  const fb = await ensureFirebase();
+  if (!fb) return null;
+  try {
+    const provider = new globalThis.firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const cred = await fb.auth.signInWithPopup(provider);
+    return await ensureProfile(fb, cred.user, cred.user.displayName, 'google');
+  } catch (err) { throw friendlyAuthError(err); }
 }

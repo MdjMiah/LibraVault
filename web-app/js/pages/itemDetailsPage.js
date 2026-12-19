@@ -5,12 +5,12 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata } from '../services/archiveApi.js?v=20261219f';
-import { getSettings } from '../services/dataService.js?v=20261219f';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219f';
-import { libraryStore } from '../store/libraryStore.js?v=20261219f';
-import { licenseLabel, escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219f';
-import { updatePageSeo } from '../utils/seo.js?v=20261219f';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata } from '../services/archiveApi.js?v=20261219g';
+import { getSettings } from '../services/dataService.js?v=20261219g';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219g';
+import { libraryStore } from '../store/libraryStore.js?v=20261219g';
+import { licenseLabel, escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219g';
+import { updatePageSeo } from '../utils/seo.js?v=20261219g';
 import {
   renderMediaCard,
   renderSkeletonCards,
@@ -18,7 +18,9 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261219f';
+} from '../components/ui.js?v=20261219g';
+import { reviewsSectionHtml, bindReviewsSection } from '../components/reviewSection.js?v=20261219g';
+import { listReviews, reviewSummary } from '../services/reviewService.js?v=20261219g';
 
 /** Safe Mode from settings, guarded — any failure means Full mode. */
 function safeModeOn() {
@@ -271,6 +273,7 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
           ${item.language ? `<span class="chip-pill" style="min-height:32px;font-size:0.76rem">Lang: ${escapeHtml(item.language)}</span>` : ''}
           ${item.runtime ? `<span class="chip-pill mono-tabular" style="min-height:32px;font-size:0.76rem">${escapeHtml(item.runtime)}</span>` : ''}
           ${item.groupedFiles.length ? `<span class="chip-pill mono-tabular" style="min-height:32px;font-size:0.76rem">${item.groupedFiles.length} grouped files</span>` : ''}
+          ${(() => { const rs = reviewSummary(listReviews(item.identifier)); return rs.count ? `<button type="button" class="chip-pill mono-tabular" id="detail-rating-chip" style="min-height:32px;font-size:0.76rem;cursor:pointer" aria-label="LibraVault rating ${rs.average.toFixed(1)} from ${rs.count} reviews — jump to reviews">★ ${rs.average.toFixed(1)} (${rs.count})</button>` : ''; })()}
         </div>
 
         <div class="detail-primary-row">
@@ -352,9 +355,11 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
       ` : ''}
     </section>
 
+    ${reviewsSectionHtml(item)}
+
     <section class="surface-card">
       <h3>
-        <span>Community Reviews</span>
+        <span>Internet Archive Community Reviews</span>
         ${item.reviewsSummary.count ? `<span class="mono-tabular" style="font-size:0.8rem;color:var(--brand-gold)">★ ${item.reviewsSummary.avg.toFixed(1)} (${item.reviewsSummary.count})</span>` : ''}
       </h3>
       <div id="detail-reviews-slot">${renderReviewsHtml()}</div>
@@ -372,6 +377,10 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
   `;
 
   bindImageFallbacks(root);
+  bindReviewsSection(root, item);
+  root.querySelector('#detail-rating-chip')?.addEventListener('click', () => {
+    root.querySelector('#lv-reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 
   const toggleSave = () => {
     isSaved = libraryStore.toggleBookmark(item);
