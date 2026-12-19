@@ -11,9 +11,20 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.9.4';
+export const APP_VERSION = '1.9.5';
 
 export const UPDATES = [
+  {
+    version: '1.9.5',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'Profile photo + dashboard footer removed',
+    summary: 'Upload a profile photo shown across dashboards and menus. Main site footer no longer appears inside dashboards.',
+    items: [
+      { tag: 'New', text: 'Profile photo upload in dashboard and admin settings.' },
+      { tag: 'Fixed', text: 'Footer hidden inside admin and user dashboards.' }
+    ]
+  },
   {
     version: '1.9.4',
     date: '2026-12-19',

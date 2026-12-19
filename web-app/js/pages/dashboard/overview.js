@@ -1,6 +1,6 @@
 /** Dashboard section: Overview (stats at a glance). */
-import { icon } from '../../utils/format.js?v=20261219i';
-import { getCachedStreak } from '../../services/activityService.js?v=20261219i';
+import { icon } from '../../utils/format.js?v=20261219j';
+import { getCachedStreak } from '../../services/activityService.js?v=20261219j';
 
 export function render({ st }) {
   const goal = st.readingGoal;

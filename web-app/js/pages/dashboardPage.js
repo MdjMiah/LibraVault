@@ -8,29 +8,30 @@
  * NOTE: /admin is routed to js/pages/adminPage.js; renderAdminPage
  * below is the in-file variant kept working in the same shell.
  */
-import { authStore } from '../store/authStore.js?v=20261219i';
-import { libraryStore } from '../store/libraryStore.js?v=20261219i';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219i';
-import { updatePageSeo } from '../utils/seo.js?v=20261219i';
-import { showToast } from '../components/ui.js?v=20261219i';
-import { APP_VERSION, UPDATES } from '../data/updates.js?v=20261219i';
-import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261219i';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261219i';
-import { getMyStreak, getLeaderboard, getCachedStreak } from '../services/activityService.js?v=20261219i';
-import { fmtDate } from './dashboard/shared.js?v=20261219i';
+import { authStore } from '../store/authStore.js?v=20261219j';
+import { libraryStore } from '../store/libraryStore.js?v=20261219j';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219j';
+import { updatePageSeo } from '../utils/seo.js?v=20261219j';
+import { showToast } from '../components/ui.js?v=20261219j';
+import { APP_VERSION, UPDATES } from '../data/updates.js?v=20261219j';
+import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261219j';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261219j';
+import { getMyStreak, getLeaderboard, getCachedStreak } from '../services/activityService.js?v=20261219j';
+import { fmtDate } from './dashboard/shared.js?v=20261219j';
+import { avatarHtml, avatarCss } from '../components/avatar.js?v=20261219j';
 
 /* One file per user-menu section; loaded lazily on first selection. */
 const SECTIONS = [
-  ['overview', 'explore', 'Overview', () => import('./dashboard/overview.js?v=20261219i')],
-  ['streak', 'flame', 'Streak', () => import('./dashboard/streak.js?v=20261219i')],
-  ['goal', 'trophy', 'Goal', () => import('./dashboard/goal.js?v=20261219i')],
-  ['notifications', 'bell', 'Notifications', () => import('./dashboard/notifications.js?v=20261219i')],
-  ['following', 'users', 'Following', () => import('./dashboard/following.js?v=20261219i')],
-  ['wishlist', 'heart', 'Wishlist', () => import('./dashboard/wishlist.js?v=20261219i')],
-  ['referral', 'gift', 'Referral', () => import('./dashboard/referral.js?v=20261219i')],
-  ['continue', 'clock', 'Continue', () => import('./dashboard/continue.js?v=20261219i')],
-  ['bookmarks', 'bookmark', 'Bookmarks', () => import('./dashboard/bookmarks.js?v=20261219i')],
-  ['settings', 'settings', 'Settings', () => import('./dashboard/settings.js?v=20261219i')]
+  ['overview', 'explore', 'Overview', () => import('./dashboard/overview.js?v=20261219j')],
+  ['streak', 'flame', 'Streak', () => import('./dashboard/streak.js?v=20261219j')],
+  ['goal', 'trophy', 'Goal', () => import('./dashboard/goal.js?v=20261219j')],
+  ['notifications', 'bell', 'Notifications', () => import('./dashboard/notifications.js?v=20261219j')],
+  ['following', 'users', 'Following', () => import('./dashboard/following.js?v=20261219j')],
+  ['wishlist', 'heart', 'Wishlist', () => import('./dashboard/wishlist.js?v=20261219j')],
+  ['referral', 'gift', 'Referral', () => import('./dashboard/referral.js?v=20261219j')],
+  ['continue', 'clock', 'Continue', () => import('./dashboard/continue.js?v=20261219j')],
+  ['bookmarks', 'bookmark', 'Bookmarks', () => import('./dashboard/bookmarks.js?v=20261219j')],
+  ['settings', 'settings', 'Settings', () => import('./dashboard/settings.js?v=20261219j')]
 ];
 const ADMIN_ANCHORS = [
   ['dash-overview', 'explore', 'Overview'],
@@ -70,7 +71,7 @@ function dashSidebar(user, { admin = false, activeSection = 'overview' } = {}) {
       </nav>
       <div class="dash-side-foot">
         <div class="dash-side-user">
-          <div class="dash-avatar" aria-hidden="true">${initial}</div>
+          ${avatarHtml(user, 'dash-avatar')}
           <div class="dash-user-meta">
             <strong>${escapeHtml(user.name)}<span class="dash-role">${escapeHtml(user.role)}</span></strong>
             <small>${escapeHtml(user.email)}</small>
@@ -92,7 +93,7 @@ function dashTopbar(user, { admin = false, themeMode = 'dark' } = {}) {
           <p>${escapeHtml(user.email)} • local account since ${fmtDate(user.createdAt)} • stored only in this browser</p>
         </div>
         <div class="dash-topbar-actions">
-          ${admin ? '' : `<a class="dash-streak-pill" href="/leaderboard" data-nav title="Reading leaderboard">
+          ${avatarHtml(user, 'dash-avatar dash-top-avatar')}${admin ? '' : `<a class="dash-streak-pill" href="/leaderboard" data-nav title="Reading leaderboard">
             🔥 <span id="dash-top-streak-count">${getCachedStreak() || '—'}</span><span class="dash-streak-word"> day streak</span></a>`}
           ${admin
             ? '<a class="dash-btn" href="/dashboard" data-nav>My Dashboard</a>'

@@ -9,12 +9,13 @@
  * authStore.currentUser()). Links carry data-nav for the router's global
  * interception; Log Out uses authStore and the navigate callback passed in.
  */
-import { authStore } from '../store/authStore.js?v=20261219i';
-import { libraryStore } from '../store/libraryStore.js?v=20261219i';
-import { icon, escapeHtml } from '../utils/format.js?v=20261219i';
-import { APP_VERSION } from '../data/updates.js?v=20261219i';
-import { getCachedStreak } from '../services/activityService.js?v=20261219i';
-import { t, languageSwitcherHtml, bindLanguageSwitcher } from '../i18n.js?v=20261219i';
+import { authStore } from '../store/authStore.js?v=20261219j';
+import { libraryStore } from '../store/libraryStore.js?v=20261219j';
+import { icon, escapeHtml } from '../utils/format.js?v=20261219j';
+import { APP_VERSION } from '../data/updates.js?v=20261219j';
+import { getCachedStreak } from '../services/activityService.js?v=20261219j';
+import { t, languageSwitcherHtml, bindLanguageSwitcher } from '../i18n.js?v=20261219j';
+import { avatarHtml, avatarUrl } from './avatar.js?v=20261219j';
 
 // Logout glyph in the same stroke style as utils/format.js icon()
 // (no logout glyph exists there, and that file is outside this ownership).
@@ -55,7 +56,8 @@ function ensureStyles() {
     .user-menu-wrap{position:relative;display:inline-flex;flex-shrink:0}
     .user-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:60;width:min(284px,calc(100vw - 24px));max-height:calc(100dvh - 96px);overflow:auto;background:var(--bg-glass-strong);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--card-border);border-radius:18px;padding:8px;box-shadow:var(--card-shadow);color:var(--text-primary)}
     .user-menu[hidden]{display:none}
-    .user-menu-head{padding:10px 12px 12px;border-bottom:1px solid var(--divider-subtle);margin-bottom:6px}
+    .lv-avatar-img{overflow:hidden;padding:0!important}.lv-avatar-img img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.user-menu-toggle-avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold));color:#0B0E16;font-weight:800;font-size:.8rem}.user-menu-head-avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold));color:#0B0E16;font-weight:800;margin-bottom:8px}.user-menu-head{padding:10px 12px 12px;border-bottom:1px solid var(--divider-subtle);margin-bottom:6px}
     .user-menu-name{font-weight:700;font-size:0.95rem;line-height:1.3;overflow-wrap:anywhere}
     .user-menu-sub{color:var(--text-muted);font-size:0.8rem;line-height:1.4;overflow-wrap:anywhere}
     .user-menu-badge{display:inline-block;margin-top:6px;padding:2px 9px;border-radius:999px;background:var(--brand-gold-soft);border:1px solid var(--brand-gold-border);color:var(--brand-gold);font-size:0.68rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase}
@@ -101,13 +103,13 @@ export function mountUserMenu(slot, { navigate } = {}) {
       title="${user ? escapeHtml(user.name) : t('account')}"
       aria-label="${user ? t('accountMenuFor', { name: escapeHtml(user.name) }) : t('accountMenu')}"
       aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu">
-      ${icon('users', 19)}
+      ${user ? avatarHtml(user, 'user-menu-toggle-avatar') : icon('users', 19)}
     </button>
     <div class="user-menu" id="user-menu" role="menu"
       aria-label="${t('accountAndTools')}" hidden>
       ${user ? `
         <div class="user-menu-head">
-          <div class="user-menu-name">${escapeHtml(user.name)}</div>
+          ${avatarHtml(user, 'user-menu-head-avatar')}<div class="user-menu-name">${escapeHtml(user.name)}</div>
           <div class="user-menu-sub">${escapeHtml(user.email)}</div>
           ${user.role === 'admin' ? '<span class="user-menu-badge">Admin</span>' : ''}
           ${(user.role === 'pro' || (user.proUntil && user.proUntil > Date.now())) ? '<span class="user-menu-badge">PRO</span>' : ''}

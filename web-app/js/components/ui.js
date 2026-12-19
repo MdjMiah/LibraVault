@@ -11,9 +11,9 @@ import {
   buildCitations,
   licenseLabel,
   icon
-} from '../utils/format.js?v=20261219i';
-import { APP_VERSION } from '../data/updates.js?v=20261219i';
-import { t } from '../i18n.js?v=20261219i';
+} from '../utils/format.js?v=20261219j';
+import { APP_VERSION } from '../data/updates.js?v=20261219j';
+import { t } from '../i18n.js?v=20261219j';
 
 export function showToast(message) {
   const root = document.getElementById('toast-root');
@@ -363,7 +363,7 @@ export function renderGlobalFooter() {
 
   // Newsletter signup (dynamic import: commerceWidgets imports showToast
   // from this module, so a static import would be circular).
-  import('./commerceWidgets.js?v=20261219i')
+  import('./commerceWidgets.js?v=20261219j')
     .then(({ mountNewsletter }) => {
       const slot = footer.querySelector('[data-footer-newsletter]');
       if (slot) mountNewsletter(slot, { source: 'footer', variant: 'footer' });

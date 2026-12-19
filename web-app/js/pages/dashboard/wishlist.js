@@ -1,7 +1,7 @@
 /** Dashboard section: Wishlist, quiz & gifts. */
-import { icon } from '../../utils/format.js?v=20261219i';
+import { icon } from '../../utils/format.js?v=20261219j';
 import { listWishlist, listPriceAlerts, bestQuizToday }
-  from '../../services/commerceService.js?v=20261219i';
+  from '../../services/commerceService.js?v=20261219j';
 
 export function render({ user }) {
   const wish = listWishlist(user.id);

@@ -5,8 +5,8 @@
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
 import { esc, icon } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219i';
-import { SAFE_MODE_DEFAULT } from '../../config/siteMode.js?v=20261219i';
+import { showToast } from '../../components/ui.js?v=20261219j';
+import { SAFE_MODE_DEFAULT } from '../../config/siteMode.js?v=20261219j';
 
 export function view(ctx) {
   const { state, me, panel, alive, renderPanel, goto, confirmBox,

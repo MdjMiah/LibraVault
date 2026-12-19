@@ -5,13 +5,15 @@
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
 import { esc, icon, num, activeRazorpayKey } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219i';
+import { showToast } from '../../components/ui.js?v=20261219j';
+import { photoUploadHtml, bindPhotoUpload } from '../../components/avatar.js?v=20261219j';
 
 export function view(ctx) {
   const { state, me, panel, alive, renderPanel, goto, confirmBox,
     persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra } = ctx;
   const s = state.settings;
   return `${demoBanner()}
+  <section class="adm-card"><h2>Profile photo</h2><p class="sub">Your admin avatar — shown in the sidebar, topbar and user menu.</p>${photoUploadHtml(me, 'adm-btn gold')}</section>
   <section class="adm-card"><h2><span class="ic">${icon('settings', 19)}</span>Site settings</h2>
     <p class="sub">Name, donation amounts and Pro pricing shown to visitors.</p>
     <form class="adm-form" id="adm-settings-form">
@@ -50,6 +52,7 @@ export function view(ctx) {
 export function bind(ctx) {
   const { state, me, panel, alive, renderPanel, goto, confirmBox,
     persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra } = ctx;
+  bindPhotoUpload(panel, () => location.reload());
   /* Settings */
   panel.querySelector('#adm-settings-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();

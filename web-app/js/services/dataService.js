@@ -33,8 +33,8 @@
  * payments need a server that creates the order and verifies the
  * payment signature; the browser checkout alone is not proof of payment.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from '../config/firebase.js?v=20261219i';
-import { SAFE_MODE_DEFAULT, resolveSafeMode } from '../config/siteMode.js?v=20261219i';
+import { FIREBASE_CONFIG, isFirebaseConfigured } from '../config/firebase.js?v=20261219j';
+import { SAFE_MODE_DEFAULT, resolveSafeMode } from '../config/siteMode.js?v=20261219j';
 
 const DB_KEY = 'libravault_db_v1';
 const SETTINGS_CACHE_KEY = 'libravault_settings_cache_v1';

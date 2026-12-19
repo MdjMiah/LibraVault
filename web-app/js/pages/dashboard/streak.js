@@ -1,6 +1,6 @@
 /** Dashboard section: Reading streak & leaderboard. */
-import { icon, escapeHtml } from '../../utils/format.js?v=20261219i';
-import { getMyStreak, getLeaderboard } from '../../services/activityService.js?v=20261219i';
+import { icon, escapeHtml } from '../../utils/format.js?v=20261219j';
+import { getMyStreak, getLeaderboard } from '../../services/activityService.js?v=20261219j';
 
 export function render() {
   return `

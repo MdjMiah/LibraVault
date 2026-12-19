@@ -5,8 +5,8 @@
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
 import { esc, icon } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219i';
-import { SEO_PAGES, sanitizeSeoOverrides, setSeoOverrides, effectiveSeoTitle, SEO_TITLE_MAX, SEO_DESCRIPTION_MAX } from '../../utils/seo.js?v=20261219i';
+import { showToast } from '../../components/ui.js?v=20261219j';
+import { SEO_PAGES, sanitizeSeoOverrides, setSeoOverrides, effectiveSeoTitle, SEO_TITLE_MAX, SEO_DESCRIPTION_MAX } from '../../utils/seo.js?v=20261219j';
 
 /* ---------- SEO tab ---------- */
 const seoCountClass = (kind, len) => kind === 'title'

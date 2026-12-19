@@ -1,6 +1,6 @@
 /** Shared helpers for user-dashboard section modules (js/pages/dashboard/*). */
-import { escapeHtml } from '../../utils/format.js?v=20261219i';
-import { getItemRoute } from '../../components/ui.js?v=20261219i';
+import { escapeHtml } from '../../utils/format.js?v=20261219j';
+import { getItemRoute } from '../../components/ui.js?v=20261219j';
 
 export const fmtDate = (ts) => ts
   ? new Date(ts).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })

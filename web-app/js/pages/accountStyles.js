@@ -29,7 +29,7 @@ export const ACCOUNT_CSS = `
 .dash-head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;
   padding:26px 4px 6px}
 .dash-profile{display:flex;gap:15px;align-items:center;min-width:0}
-.dash-avatar{flex:0 0 58px;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+.dash-top-avatar{flex-basis:38px!important;width:38px!important;height:38px!important;font-size:.95rem}.dash-avatar{flex:0 0 58px;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   font-size:1.45rem;font-weight:800;color:var(--text-inverse);
   background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold-deep))}
 .dash-profile h1{margin:0;font-size:clamp(1.35rem,3.6vw,1.9rem);color:var(--text-primary);overflow-wrap:anywhere}
@@ -330,4 +330,5 @@ export const ACCOUNT_CSS = `
   .dash-user-meta .dash-role{display:none}
   .dash-topbar-actions .dash-btn{padding:9px 12px}
 }
+.lv-avatar-img{overflow:hidden;padding:0!important}.lv-avatar-img img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 `;

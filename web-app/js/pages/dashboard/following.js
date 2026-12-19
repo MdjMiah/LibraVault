@@ -1,6 +1,6 @@
 /** Dashboard section: Authors you follow. */
-import { icon } from '../../utils/format.js?v=20261219i';
-import { followingListHtml, bindFollowingList } from '../../components/followButton.js?v=20261219i';
+import { icon } from '../../utils/format.js?v=20261219j';
+import { followingListHtml, bindFollowingList } from '../../components/followButton.js?v=20261219j';
 
 export function render() {
   return `

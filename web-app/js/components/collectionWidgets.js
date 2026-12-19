@@ -11,17 +11,17 @@
  * (local/demo, this browser only). Styles are scoped `.lvcol-*` /
  * `.lvgoal-*` and injected once, so no shared CSS file is touched.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261219i';
-import { openModal, closeModal, showToast, getItemRoute } from './ui.js?v=20261219i';
-import { libraryStore } from '../store/libraryStore.js?v=20261219i';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219j';
+import { openModal, closeModal, showToast, getItemRoute } from './ui.js?v=20261219j';
+import { libraryStore } from '../store/libraryStore.js?v=20261219j';
 import {
   listCollections, createCollection, addItemToCollection,
   removeItemFromCollection, collectionsForItem
-} from '../services/collectionService.js?v=20261219i';
+} from '../services/collectionService.js?v=20261219j';
 import {
   goalProgress, setYearlyGoal, isFinished, toggleFinished,
   markFinished, unmarkFinished, GOAL_PRESETS
-} from '../services/goalService.js?v=20261219i';
+} from '../services/goalService.js?v=20261219j';
 
 export const COLLECTION_WIDGET_CSS = `
 .lvcol-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;

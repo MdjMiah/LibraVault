@@ -43,7 +43,7 @@ import {
   firebaseAuthLogin,
   firebaseAuthLogout,
   firebaseAuthGoogle
-} from '../services/dataService.js?v=20261219i';
+} from '../services/dataService.js?v=20261219j';
 
 const SESSION_KEY = 'libravault_auth_session_v1';
 const SESSION_DAYS = 30;
@@ -120,7 +120,7 @@ const publicUser = (u) => (u ? {
   referralCode: u.referralCode || null,
   referredBy: u.referredBy || null,
   provider: u.provider || 'password',
-  avatarUrl: u.avatarUrl || ''
+  avatarUrl: u.avatarUrl || u.photoURL || ''
 } : null);
 
 /** Expired Pro: proUntil set and in the past. */
@@ -355,6 +355,15 @@ export const authStore = {
     startSession(user);
     emit();
     return { user, demo: true };
+  },
+
+  /** Set/clear own profile photo (dataURL or URL). Saves avatarUrl + photoURL. */
+  async setAvatar(url) {
+    const me = this.currentUser();
+    if (!me) throw new Error('Not logged in');
+    const saved = await updateUser(me.id, { avatarUrl: url || '', photoURL: url || '' });
+    patchCache(saved); emit();
+    return normaliseUser(saved);
   },
 
   logout() {

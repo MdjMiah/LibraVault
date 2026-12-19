@@ -6,18 +6,18 @@
  * a PUBLIC shelf's share link encodes the whole shelf in `?d=`, so
  * it opens on any device. Private shelves have no share link.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261219i';
-import { updatePageSeo } from '../utils/seo.js?v=20261219i';
-import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219i';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219j';
+import { updatePageSeo } from '../utils/seo.js?v=20261219j';
+import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219j';
 import {
   listCollections, getCollection, createCollection, updateCollection,
   deleteCollection, removeItemFromCollection, decodeCollectionShare,
   collectionShareUrl, importSharedCollection
-} from '../services/collectionService.js?v=20261219i';
-import { isFinished, toggleFinished } from '../services/goalService.js?v=20261219i';
+} from '../services/collectionService.js?v=20261219j';
+import { isFinished, toggleFinished } from '../services/goalService.js?v=20261219j';
 import {
   injectCollectionWidgetCss, enhanceCardCollectionButtons
-} from '../components/collectionWidgets.js?v=20261219i';
+} from '../components/collectionWidgets.js?v=20261219j';
 
 const PAGE_CSS = `
 .lvc-hero{padding:26px 4px 6px}

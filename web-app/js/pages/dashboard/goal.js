@@ -1,6 +1,6 @@
 /** Dashboard section: Yearly reading goal. */
-import { icon } from '../../utils/format.js?v=20261219i';
-import { goalWidgetHtml, bindGoalWidget } from '../../components/collectionWidgets.js?v=20261219i';
+import { icon } from '../../utils/format.js?v=20261219j';
+import { goalWidgetHtml, bindGoalWidget } from '../../components/collectionWidgets.js?v=20261219j';
 
 export function render() {
   return `

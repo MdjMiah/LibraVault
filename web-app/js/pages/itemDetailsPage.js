@@ -5,12 +5,12 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata } from '../services/archiveApi.js?v=20261219i';
-import { getSettings } from '../services/dataService.js?v=20261219i';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219i';
-import { libraryStore } from '../store/libraryStore.js?v=20261219i';
-import { licenseLabel, escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219i';
-import { updatePageSeo } from '../utils/seo.js?v=20261219i';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata } from '../services/archiveApi.js?v=20261219j';
+import { getSettings } from '../services/dataService.js?v=20261219j';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219j';
+import { libraryStore } from '../store/libraryStore.js?v=20261219j';
+import { licenseLabel, escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219j';
+import { updatePageSeo } from '../utils/seo.js?v=20261219j';
 import {
   renderMediaCard,
   renderSkeletonCards,
@@ -18,12 +18,12 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261219i';
-import { reviewsSectionHtml, bindReviewsSection } from '../components/reviewSection.js?v=20261219i';
-import { listReviews, reviewSummary } from '../services/reviewService.js?v=20261219i';
-import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261219i';
-import { commentsSectionHtml, bindCommentsSection } from '../components/commentSection.js?v=20261219i';
-import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219i';
+} from '../components/ui.js?v=20261219j';
+import { reviewsSectionHtml, bindReviewsSection } from '../components/reviewSection.js?v=20261219j';
+import { listReviews, reviewSummary } from '../services/reviewService.js?v=20261219j';
+import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261219j';
+import { commentsSectionHtml, bindCommentsSection } from '../components/commentSection.js?v=20261219j';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219j';
 
 /** Safe Mode from settings, guarded — any failure means Full mode. */
 function safeModeOn() {

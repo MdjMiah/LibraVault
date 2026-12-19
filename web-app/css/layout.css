@@ -1340,11 +1340,16 @@ body.has-mini-player .site-footer {
 html.dashboard-route #sidebar,
 html.dashboard-route #topbar,
 html.dashboard-route #site-footer,
+html.dashboard-route .site-footer,
+html.dashboard-route footer.site-footer,
+body.dashboard-route #site-footer,
+body.dashboard-route .site-footer,
 html.dashboard-route #mobile-nav,
 html.dashboard-route #announcement-bar,
 html.dashboard-route #mobile-drawer,
 html.dashboard-route .lv-install {
   display: none !important;
+  visibility: hidden !important;
 }
 html.dashboard-route .app-shell {
   display: block;
@@ -1664,3 +1669,5 @@ body.has-mini-player .dash-content {
   .dash-nav-link { padding: 8px 12px; }
   .dash-nav-link svg { width: 18px; height: 18px; }
 }
+
+.lv-avatar-img{overflow:hidden;padding:0!important}.lv-avatar-img img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}

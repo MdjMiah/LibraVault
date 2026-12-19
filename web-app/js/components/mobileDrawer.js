@@ -15,11 +15,12 @@
  * personalNav() / appNav() in js/app.js because those are not
  * exported. Keep the two in sync when routes change.
  */
-import { authStore } from '../store/authStore.js?v=20261219i';
-import { libraryStore } from '../store/libraryStore.js?v=20261219i';
-import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261219i';
-import { APP_VERSION } from '../data/updates.js?v=20261219i';
-import { t, onLangChange, languageSwitcherHtml, bindLanguageSwitcher } from '../i18n.js?v=20261219i';
+import { authStore } from '../store/authStore.js?v=20261219j';
+import { libraryStore } from '../store/libraryStore.js?v=20261219j';
+import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261219j';
+import { APP_VERSION } from '../data/updates.js?v=20261219j';
+import { t, onLangChange, languageSwitcherHtml, bindLanguageSwitcher } from '../i18n.js?v=20261219j';
+import { avatarHtml } from './avatar.js?v=20261219j';
 
 const ARCHIVE_NAV = [
   { href: '/', labelKey: 'explore', icon: 'explore', match: (p) => p === '/' },
@@ -101,7 +102,7 @@ function ensureStyles() {
     .lv-drawer-user{flex-shrink:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--divider-subtle);background:var(--bg-surface)}
     .lv-drawer-user-card{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius-md);background:linear-gradient(160deg,var(--card-top),var(--card-bottom));border:1px solid var(--card-border);box-shadow:var(--card-shadow)}
     .lv-drawer-user-identity{display:flex;align-items:center;gap:9px;min-width:0;flex:1;border-radius:var(--radius-sm)}
-    .lv-drawer-user-avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold),var(--brand-gold-deep));color:#0B0E16;font-family:var(--font-display);font-weight:800;font-size:.82rem;letter-spacing:.04em;box-shadow:0 4px 14px rgba(245,183,73,.28),inset 0 0 0 2px rgba(255,255,255,.22)}
+    .lv-avatar-img{overflow:hidden;padding:0!important}.lv-avatar-img img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}.lv-drawer-user-avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold),var(--brand-gold-deep));color:#0B0E16;font-family:var(--font-display);font-weight:800;font-size:.82rem;letter-spacing:.04em;box-shadow:0 4px 14px rgba(245,183,73,.28),inset 0 0 0 2px rgba(255,255,255,.22)}
     .lv-drawer-user-meta{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.25}
     .lv-drawer-user-name{font-family:var(--font-display);font-weight:700;font-size:.94rem;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .lv-drawer-user-sub{font-size:.74rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -159,7 +160,7 @@ function renderContent() {
     <div class="lv-drawer-user">
       <div class="lv-drawer-user-card">
         <a href="${user ? '/dashboard' : '/login'}" class="lv-drawer-user-identity" data-nav aria-label="${user ? t('myDashboard') : t('logIn')}">
-          <span class="lv-drawer-user-avatar" aria-hidden="true">${user ? escapeHtml(getInitials(user.name)) : 'G'}</span>
+          ${user ? avatarHtml(user, 'lv-drawer-user-avatar') : '<span class="lv-drawer-user-avatar" aria-hidden="true">G</span>'}
           <span class="lv-drawer-user-meta">
             <span class="lv-drawer-user-name">${user ? escapeHtml(user.name) : t('guest')}</span>
             <span class="lv-drawer-user-sub">${user ? escapeHtml(user.role === 'admin' ? `Admin · ${user.email}` : user.email) : t('browsingAsGuest')}</span>

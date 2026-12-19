@@ -5,8 +5,8 @@
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
 import { esc, icon, idOf, isProUser, fmtDate } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219i';
-import { listUsers, updateUser, deleteUser } from '../../services/dataService.js?v=20261219i';
+import { showToast } from '../../components/ui.js?v=20261219j';
+import { listUsers, updateUser, deleteUser } from '../../services/dataService.js?v=20261219j';
 
 export function view(ctx) {
   const { state, me, panel, alive, renderPanel, goto, confirmBox,

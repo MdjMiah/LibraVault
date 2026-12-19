@@ -18,15 +18,16 @@
  * configured, local demo data otherwise). Guard: logged-out visitors get
  * a login CTA; non-admins get access denied.
  */
-import { icon } from '../utils/format.js?v=20261219i';
-import { updatePageSeo } from '../utils/seo.js?v=20261219i';
-import { showToast } from '../components/ui.js?v=20261219i';
-import { authStore } from '../store/authStore.js?v=20261219i';
+import { icon } from '../utils/format.js?v=20261219j';
+import { updatePageSeo } from '../utils/seo.js?v=20261219j';
+import { showToast } from '../components/ui.js?v=20261219j';
+import { authStore } from '../store/authStore.js?v=20261219j';
+import { avatarHtml, avatarCss } from '../components/avatar.js?v=20261219j';
 import {
   isDemoMode, saveSettings,
   listUsers, listProducts, listPosts, listDonations, getStats,
   listCoupons, listReferrals
-} from '../services/dataService.js?v=20261219i';
+} from '../services/dataService.js?v=20261219j';
 import { esc, readSettings, demoBanner, errorBanner } from './admin/shared.js';
 
 const TABS = [
@@ -49,21 +50,21 @@ const TABS = [
 
 /* One lazy loader per tab — the tab's code downloads only when opened. */
 const TAB_LOADERS = {
-    overview: () => import('./admin/overview.js?v=20261219i'),
-    analytics: () => import('./admin/analytics.js?v=20261219i'),
-    mode: () => import('./admin/mode.js?v=20261219i'),
-    users: () => import('./admin/users.js?v=20261219i'),
-    products: () => import('./admin/products.js?v=20261219i'),
-    blog: () => import('./admin/blog.js?v=20261219i'),
-    donations: () => import('./admin/donations.js?v=20261219i'),
-    payments: () => import('./admin/payments.js?v=20261219i'),
-    subscriptions: () => import('./admin/subscriptions.js?v=20261219i'),
-    coupons: () => import('./admin/coupons.js?v=20261219i'),
-    engagement: () => import('./admin/engagement.js?v=20261219i'),
-    comments: () => import('./admin/comments.js?v=20261219i'),
-    seo: () => import('./admin/seo.js?v=20261219i'),
-    backup: () => import('./admin/backup.js?v=20261219i'),
-    settings: () => import('./admin/settings.js?v=20261219i')
+    overview: () => import('./admin/overview.js?v=20261219j'),
+    analytics: () => import('./admin/analytics.js?v=20261219j'),
+    mode: () => import('./admin/mode.js?v=20261219j'),
+    users: () => import('./admin/users.js?v=20261219j'),
+    products: () => import('./admin/products.js?v=20261219j'),
+    blog: () => import('./admin/blog.js?v=20261219j'),
+    donations: () => import('./admin/donations.js?v=20261219j'),
+    payments: () => import('./admin/payments.js?v=20261219j'),
+    subscriptions: () => import('./admin/subscriptions.js?v=20261219j'),
+    coupons: () => import('./admin/coupons.js?v=20261219j'),
+    engagement: () => import('./admin/engagement.js?v=20261219j'),
+    comments: () => import('./admin/comments.js?v=20261219j'),
+    seo: () => import('./admin/seo.js?v=20261219j'),
+    backup: () => import('./admin/backup.js?v=20261219j'),
+    settings: () => import('./admin/settings.js?v=20261219j')
 };
 
 async function resolveDemoMode() {
@@ -84,7 +85,8 @@ const CSS = `
   letter-spacing:.22em;text-transform:uppercase}
 .adm-user-card{display:flex;align-items:center;gap:11px;min-width:0;padding:12px;
   border-radius:16px;border:1px solid var(--card-border);background:var(--bg-surface-low)}
-.adm-avatar{flex:0 0 auto;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;
+.lv-avatar-img{overflow:hidden;padding:0!important}.lv-avatar-img img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.adm-top-avatar{width:36px;height:36px}.adm-avatar{flex:0 0 auto;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;
   justify-content:center;font-weight:900;color:var(--text-inverse);
   background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold))}
 .adm-user-meta{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
@@ -393,7 +395,7 @@ export function renderAdminPage({ root, query, navigate }) {
       </nav>
       <div class="dash-side-foot">
         <div class="dash-side-user adm-user-card">
-          <span class="adm-avatar" aria-hidden="true">${initial}</span>
+          ${avatarHtml(me, 'adm-avatar')}
           <span class="adm-user-meta"><b>${esc(me.name || 'Admin')}</b>
             <span>${esc(me.email || '')}</span></span>
           <span class="adm-role">Admin</span>
@@ -412,7 +414,7 @@ export function renderAdminPage({ root, query, navigate }) {
           <p id="adm-mode-line">loading site status…</p>
         </div>
         <div class="adm-top-actions">
-          <span class="adm-pill warn" id="adm-status-pill">Loading…</span>
+          <span class="adm-pill warn" id="adm-status-pill">Loading…</span>${avatarHtml(me, 'adm-avatar adm-top-avatar')}
           <button type="button" class="adm-btn" id="adm-refresh">${icon('loop', 15)} Refresh</button>
           <a class="adm-btn gold" href="/" data-nav>${icon('external', 15)} View site</a>
           <button type="button" class="adm-btn adm-icon-btn" id="adm-theme"
@@ -501,7 +503,7 @@ export function renderAdminPage({ root, query, navigate }) {
     state.stats = stats.status === 'fulfilled' ? stats.value : null;
     state.transactions = null; state.plans = null; state.subscriptions = null;
     try {
-      const ds = await import('../services/dataService.js?v=20261219i');
+      const ds = await import('../services/dataService.js?v=20261219j');
       dsExtra = ds;
       if (typeof ds.listTransactions === 'function') {
         const tx = await ds.listTransactions();

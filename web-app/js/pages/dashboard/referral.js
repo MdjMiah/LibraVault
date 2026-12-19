@@ -1,10 +1,10 @@
 /** Dashboard section: Invite friends, earn Pro (referral). */
-import { icon, escapeHtml } from '../../utils/format.js?v=20261219i';
-import { showToast } from '../../components/ui.js?v=20261219i';
+import { icon, escapeHtml } from '../../utils/format.js?v=20261219j';
+import { showToast } from '../../components/ui.js?v=20261219j';
 import {
   getSettings, ensureReferralCode, buildReferralLink, listReferralsForUser
-} from '../../services/dataService.js?v=20261219i';
-import { fmtDate } from './shared.js?v=20261219i';
+} from '../../services/dataService.js?v=20261219j';
+import { fmtDate } from './shared.js?v=20261219j';
 
 export function render() {
   return `

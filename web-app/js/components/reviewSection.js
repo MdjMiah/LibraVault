@@ -4,13 +4,13 @@
  * seeded demo reviews) and an add-review form (logged-in name, or a
  * guest name field). Data: js/services/reviewService.js (local/demo).
  */
-import { escapeHtml, getInitials } from '../utils/format.js?v=20261219i';
-import { authStore } from '../store/authStore.js?v=20261219i';
-import { showToast } from './ui.js?v=20261219i';
+import { escapeHtml, getInitials } from '../utils/format.js?v=20261219j';
+import { authStore } from '../store/authStore.js?v=20261219j';
+import { showToast } from './ui.js?v=20261219j';
 import {
   listReviews, reviewSummary, addReview, deleteLocalReview,
   REVIEW_MAX_BODY, REVIEW_MAX_TITLE, REVIEW_MAX_NAME
-} from '../services/reviewService.js?v=20261219i';
+} from '../services/reviewService.js?v=20261219j';
 
 const starsHtml = (rating, size = '1rem') => {
   const full = Math.min(5, Math.max(0, Math.round(Number(rating) || 0)));
