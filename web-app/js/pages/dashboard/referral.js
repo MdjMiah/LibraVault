@@ -1,10 +1,10 @@
 /** Dashboard section: Invite friends, earn Pro (referral). */
-import { icon, escapeHtml } from '../../utils/format.js?v=20261219o';
-import { showToast } from '../../components/ui.js?v=20261219o';
+import { icon, escapeHtml } from '../../utils/format.js?v=20261219p';
+import { showToast } from '../../components/ui.js?v=20261219p';
 import {
   getSettings, ensureReferralCode, buildReferralLink, listReferralsForUser
-} from '../../services/dataService.js?v=20261219o';
-import { fmtDate } from './shared.js?v=20261219o';
+} from '../../services/dataService.js?v=20261219p';
+import { fmtDate } from './shared.js?v=20261219p';
 
 /* Scoped polish: visible focus ring on the readonly inputs (inline
    outline:none needs the shadow to show focus), copy/share buttons

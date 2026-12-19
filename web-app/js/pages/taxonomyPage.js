@@ -34,10 +34,10 @@
  * Names arrive router-decoded (decodeURIComponent, as /creator/:name)
  * and every link here is built with encodeURIComponent.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219o';
-import { escapeHtml, getInitials, stripHtml, icon, formatCount } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219o';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219p';
+import { escapeHtml, getInitials, stripHtml, icon, formatCount } from '../utils/format.js?v=20261219p';
+import { updatePageSeo } from '../utils/seo.js?v=20261219p';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219p';
 
 const TYPE_OPTS = [
   { id: 'texts', label: 'Books', icon: 'books' },
@@ -218,7 +218,7 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
       .taxonomy-head-row .taxonomy-panel-label{flex:1 1 auto;min-width:0}
       .taxonomy-avatar{position:relative;width:96px;height:96px;flex:0 0 auto}
       .taxonomy-avatar .avatar-circle{position:absolute;inset:0;width:96px;height:96px;font-size:2rem}
-      .taxonomy-avatar img{position:absolute;inset:0;width:96px;height:96px;border-radius:50%;object-fit:cover;border:2px solid var(--brand-gold-border);background:var(--pill-bg)}
+      .taxonomy-avatar img{position:absolute;inset:0;width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:center;border:2px solid var(--brand-gold-border);background:var(--pill-bg)}
       @media (max-width:480px){.taxonomy-avatar,.taxonomy-avatar .avatar-circle,.taxonomy-avatar img{width:72px;height:72px}}
       #taxonomy-filter-btn{flex:0 0 auto;min-height:44px;position:relative;white-space:nowrap}
       .filter-count-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--brand-gold);color:var(--text-inverse);font-size:.72rem;font-weight:700;line-height:1}
@@ -256,7 +256,7 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
         ${kind === 'uploader' ? `
         <div class="taxonomy-avatar">
           <div class="avatar-circle" aria-hidden="true">${escapeHtml(getInitials(uploaderUsername || name))}</div>
-          ${uploaderAvatarUrl ? `<img id="taxonomy-avatar-img" src="${escapeHtml(uploaderAvatarUrl)}" alt="Profile picture of ${escapeHtml(uploaderUsername)}" width="96" height="96" loading="lazy" decoding="async" />` : ''}
+          ${uploaderAvatarUrl ? `<img id="taxonomy-avatar-img" src="${escapeHtml(uploaderAvatarUrl)}" alt="Profile picture of ${escapeHtml(uploaderUsername)}" width="96" height="96" loading="lazy" decoding="async" onerror="this.remove()" />` : ''}
         </div>` : `<div class="avatar-circle xl" aria-hidden="true">${escapeHtml(kind === 'tag' ? '#' : getInitials(name))}</div>`}
         <div style="min-width:0">
           <div class="section-eyebrow">${cfg.eyebrow}</div>
@@ -467,7 +467,7 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
     if (reset) {
       page = 1;
       grid.className = `media-grid ${types.size === 1 && types.has('movies') ? 'video-grid' : ''}`;
-      grid.innerHTML = renderSkeletonCards(12, types.has('movies'));
+      grid.innerHTML = renderSkeletonCards(12, types.size === 1 ? [...types][0] : '');
       loadMoreBtn.classList.add('hidden');
     } else {
       loadMoreBtn.textContent = 'Loading…';

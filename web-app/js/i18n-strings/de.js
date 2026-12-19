@@ -1,5 +1,5 @@
 // LibraVault UI strings — German (de).
-// Same 147 shell keys as STRINGS.en in ../i18n.js; lazy-loaded by
+// Same 150 shell keys as STRINGS.en in ../i18n.js; lazy-loaded by
 // setLang()/initI18n() only when this language is chosen.
 // Regenerate with team/i18n-strings-gen.py; hand edits are fine too
 // (keep the key set identical — the completeness check enforces it).
@@ -151,4 +151,7 @@ export default {
   collections: "Sammlungen",
   searchLanguages: "Sprachen suchen…",
   noLanguagesFound: "Keine Sprache gefunden",
+  languageCategories: "Kategorien",
+  allLanguages: "Alle Sprachen",
+  languagePanelHint: "Wähle eine Sprache – die ganze Website wechselt zu ihr.",
 };

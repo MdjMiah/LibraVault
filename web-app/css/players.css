@@ -407,6 +407,12 @@
 
 .upnext-thumb {
   width: 136px;
+  /* height:auto is load-bearing: the <img> carries width/height
+     attributes (320x180, CLS reserve) and the height attribute maps
+     to a definite 180px height, which overrides aspect-ratio and
+     turned Up Next thumbs into tall book-style 136x180 boxes.
+     With height:auto the 16/9 aspect-ratio governs again. */
+  height: auto;
   aspect-ratio: 16 / 9;
   border-radius: 10px;
   object-fit: cover;
@@ -1561,3 +1567,19 @@
   .watch-grid > div > :nth-child(5) { order: 6; } /* description */
   .watch-grid > div > :nth-child(6) { order: 7; } /* community reviews */
 }
+
+/* ==========================================================================
+   Cover uniformity, player surfaces (specialist B, 2026-12-19)
+   Same boxes/sizes as before. Up Next video thumbs keep 16/9 cover;
+   lightbox image thumbs show FULL image (contain) on the gradient
+   placeholder box (64px, 56px in the studio layer) — no crop.
+   ========================================================================== */
+.upnext-thumb { object-position: center; }
+.lightbox-thumb-btn {
+  background: linear-gradient(160deg, var(--bg-surface-high), var(--bg-surface-low));
+}
+.lightbox-thumb-btn img { object-fit: contain; object-position: center; }
+/* Up Next skeleton rows = real .upnext-row height (thumb 16/9 + text
+   block + padding): ~92px desktop, ~86px at <=767px padding. */
+.upnext-skel { height: 92px; border-radius: var(--radius-sm); }
+@media (max-width: 767px) { .upnext-skel { height: 86px; } }

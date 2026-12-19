@@ -5,13 +5,13 @@
  * Every state has a next step — empty, missing and deleted all link
  * back to My Library / Books instead of dead-ending.
  */
-import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
-import { showToast } from '../components/ui.js?v=20261219o';
-import { libraryStore } from '../store/libraryStore.js?v=20261219o';
+import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261219p';
+import { updatePageSeo } from '../utils/seo.js?v=20261219p';
+import { showToast } from '../components/ui.js?v=20261219p';
+import { libraryStore } from '../store/libraryStore.js?v=20261219p';
 import {
   listOfflineBooks, getOfflineBook, deleteOfflineBook, offlineStorageBytes
-} from '../services/offlineService.js?v=20261219o';
+} from '../services/offlineService.js?v=20261219p';
 
 const fmtDate = (ts) => {
   const d = new Date(Number(ts) || 0);
@@ -23,7 +23,8 @@ const fmtDate = (ts) => {
 const offlineCard = (b) => `
   <div class="surface-card" style="margin:0;display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:16px">
     ${b.thumbnail ? `<img src="${escapeHtml(b.thumbnail)}" alt="" width="52" height="72" loading="lazy" decoding="async"
-      onerror="this.style.display='none'" style="width:52px;height:72px;object-fit:cover;border-radius:9px;flex-shrink:0;background:var(--pill-bg)" />` : ''}
+      onerror="this.style.visibility='hidden'" style="width:52px;height:72px;object-fit:contain;object-position:center;border-radius:9px;flex-shrink:0;background:linear-gradient(160deg,var(--bg-surface-high),var(--bg-surface-low))" />`
+      : `<span aria-hidden="true" style="width:52px;height:72px;border-radius:9px;flex-shrink:0;background:linear-gradient(160deg,var(--bg-surface-high),var(--bg-surface-low))"></span>`}
     <div style="min-width:0;flex:1 1 220px">
       <div style="font-weight:700;overflow-wrap:anywhere">${escapeHtml(b.title)}</div>
       <div style="font-size:0.82rem;color:var(--text-muted);margin-top:2px">
@@ -58,7 +59,25 @@ export async function renderOfflineListPage({ root }) {
     title: 'Offline Books | LibraVault',
     description: 'Books saved on this device for reading without internet.'
   });
-  root.innerHTML = `<div class="empty-state"><h3>Loading offline books…</h3></div>`;
+  root.innerHTML = `
+    <div class="section-head" style="margin-top:4px" aria-hidden="true">
+      <div>
+        <div class="section-eyebrow">Saved On This Device</div>
+        <h1 class="section-title">Offline Books</h1>
+      </div>
+      <span class="skeleton" style="width:150px;height:42px;border-radius:999px"></span>
+    </div>
+    <p class="sr-only" role="status">Loading offline books…</p>
+    <div aria-hidden="true" style="display:flex;flex-direction:column;gap:12px">${Array.from({ length: 3 }).map(() => `
+      <div class="surface-card" style="margin:0;display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:16px">
+        <span class="skeleton" style="width:52px;height:72px;border-radius:9px;flex-shrink:0"></span>
+        <div style="min-width:0;flex:1 1 220px">
+          <div class="skeleton" style="height:18px;width:min(300px,80%)"></div>
+          <div class="skeleton" style="height:14px;width:min(360px,94%);margin-top:8px"></div>
+        </div>
+        <span class="skeleton" style="width:170px;max-width:64vw;height:42px;border-radius:999px"></span>
+      </div>`).join('')}
+    </div>`;
   const draw = async () => {
     const [books, total] = await Promise.all([listOfflineBooks(), offlineStorageBytes()]);
     root.innerHTML = `
@@ -92,7 +111,13 @@ export async function renderOfflineListPage({ root }) {
 export async function renderOfflineReaderPage({ root, params, navigate }) {
   const id = params.id;
   updatePageSeo({ title: 'Offline Reader | LibraVault', description: 'Read a book saved on this device, no internet needed.' });
-  root.innerHTML = `<div class="empty-state"><h3>Opening offline book…</h3></div>`;
+  root.innerHTML = `
+    <p class="sr-only" role="status">Opening offline book…</p>
+    <div aria-hidden="true" style="max-width:760px;margin:0 auto">
+      <div class="skeleton" style="height:34px;width:min(440px,86%)"></div>
+      <div class="skeleton" style="height:16px;width:min(260px,62%);margin-top:12px"></div>
+      ${[96, 92, 98, 88, 94, 90, 97, 85, 93, 91, 96, 72].map((w) => `<div class="skeleton" style="height:16px;width:${w}%;margin-top:14px"></div>`).join('')}
+    </div>`;
   const book = await getOfflineBook(id).catch(() => null);
   if (!book) {
     root.innerHTML = `

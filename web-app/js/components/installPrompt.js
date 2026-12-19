@@ -16,8 +16,8 @@
  *
  * Mounted once from js/app.js: initInstallPrompt().
  */
-import { icon } from '../utils/format.js?v=20261219o';
-import { showToast } from './ui.js?v=20261219o';
+import { icon } from '../utils/format.js?v=20261219p';
+import { showToast } from './ui.js?v=20261219p';
 
 export const INSTALL_DISMISS_KEY = 'libravault_install_dismissed_v1';
 export const INSTALL_SNOOZE_DAYS = 30;
@@ -262,6 +262,15 @@ export function initInstallPrompt() {
     deferredPrompt = e;
     scheduleShow();
   });
+
+  // app.js lazy-loads this module on idle/interaction, so it captures
+  // an early beforeinstallprompt into window.__lvDeferredInstallPrompt
+  // (a few lines in the shell) — adopt it here so no prompt is lost.
+  if (window.__lvDeferredInstallPrompt && !deferredPrompt) {
+    deferredPrompt = window.__lvDeferredInstallPrompt;
+    window.__lvDeferredInstallPrompt = null;
+    scheduleShow();
+  }
 
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;

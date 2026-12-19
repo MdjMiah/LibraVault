@@ -11,17 +11,17 @@
  * (local/demo, this browser only). Styles are scoped `.lvcol-*` /
  * `.lvgoal-*` and injected once, so no shared CSS file is touched.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261219o';
-import { openModal, closeModal, showToast, getItemRoute } from './ui.js?v=20261219o';
-import { libraryStore } from '../store/libraryStore.js?v=20261219o';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219p';
+import { openModal, closeModal, showToast, getItemRoute } from './ui.js?v=20261219p';
+import { libraryStore } from '../store/libraryStore.js?v=20261219p';
 import {
   listCollections, createCollection, addItemToCollection,
   removeItemFromCollection, collectionsForItem
-} from '../services/collectionService.js?v=20261219o';
+} from '../services/collectionService.js?v=20261219p';
 import {
   goalProgress, setYearlyGoal, isFinished, toggleFinished,
   markFinished, unmarkFinished, GOAL_PRESETS
-} from '../services/goalService.js?v=20261219o';
+} from '../services/goalService.js?v=20261219p';
 
 export const COLLECTION_WIDGET_CSS = `
 .lvcol-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;
@@ -65,7 +65,7 @@ export const COLLECTION_WIDGET_CSS = `
 .lvgoal-books{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px;margin-top:14px}
 .lvgoal-book{display:flex;gap:11px;align-items:center;padding:10px 12px;border-radius:14px;
   border:1px solid var(--card-border);background:var(--pill-bg);min-width:0}
-.lvgoal-book img{width:38px;height:52px;object-fit:cover;border-radius:7px;flex:0 0 auto;background:var(--bg-surface-low,transparent)}
+.lvgoal-book img{width:38px;height:52px;object-fit:cover;object-position:center;border-radius:7px;flex:0 0 auto;background:var(--bg-surface-low,transparent)}
 .lvgoal-book .grow{flex:1;min-width:0}
 .lvgoal-book .t{display:block;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lvgoal-book .m{display:block;color:var(--text-muted);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -223,7 +223,13 @@ function itemFromCard(card) {
  */
 export function enhanceCardCollectionButtons(scope = document) {
   injectCollectionWidgetCss();
-  scope.querySelectorAll?.('a.media-card:not([data-lvcol-card])').forEach((card) => {
+  // Include scope itself: app.js scopes observer work to added nodes,
+  // and an added node can BE the card.
+  const cards = [
+    ...(scope.matches?.('a.media-card:not([data-lvcol-card])') ? [scope] : []),
+    ...(scope.querySelectorAll?.('a.media-card:not([data-lvcol-card])') || [])
+  ];
+  cards.forEach((card) => {
     const item = itemFromCard(card);
     if (!item) return;
     card.dataset.lvcolCard = '1';
@@ -285,7 +291,7 @@ function goalWidgetInnerHtml() {
   const bookRow = (b, actionHtml, sub) => `
     <div class="lvgoal-book">
       <img src="${escapeHtml(b.thumbnail || `https://archive.org/services/img/${encodeURIComponent(b.identifier)}`)}"
-        alt="" width="38" height="52" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" />
+        alt="" width="38" height="52" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" style="object-fit:${String(b.mediatype || 'texts').toLowerCase() === 'texts' ? 'contain' : 'cover'}" />
       <span class="grow">
         <span class="t"><a href="${getItemRoute(b)}" data-nav>${escapeHtml(b.title || b.identifier)}</a></span>
         <span class="m" style="display:block">${escapeHtml(sub)}</span>

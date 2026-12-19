@@ -3,19 +3,19 @@
  * Hero Spotlight Carousel, Continue Rail (localStorage), 4 Live Curated Shelves,
  * and Subject Collections Grid.
  */
-import { searchArchive, isSafeModeOn, getSafeSettings, getItemMetadata } from '../services/archiveApi.js?v=20261219o';
-import { adultCardState } from '../services/adultContent.js?v=20261219o';
-import { t } from '../i18n.js?v=20261219o';
-import { mountDailyCard } from '../components/dailyCard.js?v=20261219o';
-import { libraryStore } from '../store/libraryStore.js?v=20261219o';
-import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
+import { searchArchive, isSafeModeOn, getSafeSettings, getItemMetadata } from '../services/archiveApi.js?v=20261219p';
+import { adultCardState } from '../services/adultContent.js?v=20261219p';
+import { t } from '../i18n.js?v=20261219p';
+import { mountDailyCard } from '../components/dailyCard.js?v=20261219p';
+import { libraryStore } from '../store/libraryStore.js?v=20261219p';
+import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261219p';
+import { updatePageSeo } from '../utils/seo.js?v=20261219p';
 import {
   renderMediaCard,
   renderSkeletonCards,
   bindImageFallbacks,
   getItemRoute
-} from '../components/ui.js?v=20261219o';
+} from '../components/ui.js?v=20261219p';
 
 const SUBJECT_COLLECTIONS = [
   { titleKey: 'subjectSciFi', subKey: 'subjectSciFiSub', query: 'subject:"science fiction"', type: 'texts' },
@@ -67,18 +67,18 @@ export async function renderExplorePage({ root, navigate }) {
       <section class="fade-in-up">
         <div class="section-head">
           <div>
-            <div class="section-eyebrow">${t('pickUpWhere')}</div>
-            <h2 class="section-title">${t('continueExploring')}</h2>
+            <div class="section-eyebrow" data-i18n="pickUpWhere">${t('pickUpWhere')}</div>
+            <h2 class="section-title" data-i18n="continueExploring">${t('continueExploring')}</h2>
           </div>
-          <a href="/library?tab=history" class="section-more" data-nav>${t('history')} ${icon('chevronRight', 16)}</a>
+          <a href="/library?tab=history" class="section-more" data-nav><span data-i18n="history">${t('history')}</span> ${icon('chevronRight', 16)}</a>
         </div>
         <div class="pill-strip continue-strip" style="gap:12px">
           ${continueItems.map(({ item, adult }) => {
             const meta = mediaTypeMeta(item.mediatype);
             return `
               <a href="${getItemRoute(item)}" class="continue-card" data-nav>
-                <span style="position:relative;flex-shrink:0;display:block;width:58px;height:58px;border-radius:10px;overflow:hidden">
-                  <img class="continue-thumb" src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" width="58" height="58" loading="lazy" decoding="async" style="width:100%;height:100%${adult.blur ? ';filter:blur(10px) saturate(0.7);transform:scale(1.25)' : ''}" />
+                <span style="position:relative;flex-shrink:0;display:block;width:58px;height:58px;border-radius:10px;overflow:hidden;background:linear-gradient(160deg,var(--bg-surface-high),var(--bg-surface-low))">
+                  <img class="continue-thumb" src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" width="58" height="58" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:${['texts','image'].includes(String(item.mediatype || '').toLowerCase()) ? 'contain' : 'cover'};object-position:center${adult.blur ? ';filter:blur(10px) saturate(0.7);transform:scale(1.25)' : ''}" />
                   ${adult.badge ? '<span class="adult-badge" style="bottom:4px;left:4px;padding:1px 5px;font-size:0.62rem" aria-label="Adult content, 18 plus">18+</span>' : ''}
                 </span>
                 <div class="continue-info">
@@ -96,10 +96,10 @@ export async function renderExplorePage({ root, navigate }) {
     <section>
       <div class="section-head">
         <div>
-          <div class="section-eyebrow" style="color:var(--accent-books)">${t('curatedReadingRoom')}</div>
-          <h2 class="section-title">${t('trendingBooks')}</h2>
+          <div class="section-eyebrow" style="color:var(--accent-books)" data-i18n="curatedReadingRoom">${t('curatedReadingRoom')}</div>
+          <h2 class="section-title" data-i18n="trendingBooks">${t('trendingBooks')}</h2>
         </div>
-        <a href="/books" class="section-more" data-nav>${t('browseAll')} ${icon('chevronRight', 16)}</a>
+        <a href="/books" class="section-more" data-nav><span data-i18n="browseAll">${t('browseAll')}</span> ${icon('chevronRight', 16)}</a>
       </div>
       <div id="shelf-books" class="shelf-rail">${renderSkeletonCards(6)}</div>
     </section>
@@ -107,10 +107,10 @@ export async function renderExplorePage({ root, navigate }) {
     <section>
       <div class="section-head">
         <div>
-          <div class="section-eyebrow" style="color:var(--accent-audio)">${t('librivoxSpoken')}</div>
-          <h2 class="section-title">${t('classicAudiobooks')}</h2>
+          <div class="section-eyebrow" style="color:var(--accent-audio)" data-i18n="librivoxSpoken">${t('librivoxSpoken')}</div>
+          <h2 class="section-title" data-i18n="classicAudiobooks">${t('classicAudiobooks')}</h2>
         </div>
-        <a href="/audio" class="section-more" data-nav>${t('listenAll')} ${icon('chevronRight', 16)}</a>
+        <a href="/audio" class="section-more" data-nav><span data-i18n="listenAll">${t('listenAll')}</span> ${icon('chevronRight', 16)}</a>
       </div>
       <div id="shelf-audio" class="shelf-rail">${renderSkeletonCards(6, 'audio')}</div>
     </section>
@@ -118,21 +118,21 @@ export async function renderExplorePage({ root, navigate }) {
     <section>
       <div class="section-head">
         <div>
-          <div class="section-eyebrow" style="color:var(--accent-video)">${t('cinemaVault')}</div>
-          <h2 class="section-title">${t('featuredCinema')}</h2>
+          <div class="section-eyebrow" style="color:var(--accent-video)" data-i18n="cinemaVault">${t('cinemaVault')}</div>
+          <h2 class="section-title" data-i18n="featuredCinema">${t('featuredCinema')}</h2>
         </div>
-        <a href="/video" class="section-more" data-nav>${t('watchAll')} ${icon('chevronRight', 16)}</a>
+        <a href="/video" class="section-more" data-nav><span data-i18n="watchAll">${t('watchAll')}</span> ${icon('chevronRight', 16)}</a>
       </div>
-      <div id="shelf-video" class="shelf-rail landscape-rail">${renderSkeletonCards(5, true)}</div>
+      <div id="shelf-video" class="shelf-rail landscape-rail">${renderSkeletonCards(5, 'movies')}</div>
     </section>
 
     <section>
       <div class="section-head">
         <div>
-          <div class="section-eyebrow" style="color:var(--accent-images)">${t('galleryPlates')}</div>
-          <h2 class="section-title">${t('vintageVisual')}</h2>
+          <div class="section-eyebrow" style="color:var(--accent-images)" data-i18n="galleryPlates">${t('galleryPlates')}</div>
+          <h2 class="section-title" data-i18n="vintageVisual">${t('vintageVisual')}</h2>
         </div>
-        <a href="/images" class="section-more" data-nav>${t('exploreGallery')} ${icon('chevronRight', 16)}</a>
+        <a href="/images" class="section-more" data-nav><span data-i18n="exploreGallery">${t('exploreGallery')}</span> ${icon('chevronRight', 16)}</a>
       </div>
       <div id="shelf-images" class="shelf-rail">${renderSkeletonCards(6, 'image')}</div>
     </section>
@@ -140,15 +140,15 @@ export async function renderExplorePage({ root, navigate }) {
     <section>
       <div class="section-head">
         <div>
-          <div class="section-eyebrow">${t('curatedTopics')}</div>
-          <h2 class="section-title">${t('browseBySubject')}</h2>
+          <div class="section-eyebrow" data-i18n="curatedTopics">${t('curatedTopics')}</div>
+          <h2 class="section-title" data-i18n="browseBySubject">${t('browseBySubject')}</h2>
         </div>
       </div>
       <div class="subject-grid">
         ${SUBJECT_COLLECTIONS.map((s) => `
           <button type="button" class="subject-tile" data-subject-q="${escapeHtml(s.query)}" data-subject-type="${escapeHtml(s.type)}">
-            <span class="subject-tile-title">${escapeHtml(t(s.titleKey))}</span>
-            <span class="subject-tile-sub">${escapeHtml(t(s.subKey))}</span>
+            <span class="subject-tile-title" data-i18n="${s.titleKey}">${escapeHtml(t(s.titleKey))}</span>
+            <span class="subject-tile-sub" data-i18n="${s.subKey}">${escapeHtml(t(s.subKey))}</span>
           </button>
         `).join('')}
       </div>
@@ -193,7 +193,7 @@ export async function renderExplorePage({ root, navigate }) {
       bindImageFallbacks(el);
       return settled.value.docs;
     }
-    el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><p>${t('shelfError')}</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn-gold" onclick="location.reload()">${t('retry')}</button><a href="/search" class="btn-glass" data-nav>${t('searchArchives')}</a></div></div>`;
+    el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><p data-i18n="shelfError">${t('shelfError')}</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn-gold" onclick="location.reload()" data-i18n="retry">${t('retry')}</button><a href="/search" class="btn-glass" data-nav data-i18n="searchArchives">${t('searchArchives')}</a></div></div>`;
     return [];
   };
 
@@ -230,12 +230,12 @@ export async function renderExplorePage({ root, navigate }) {
       slot.innerHTML = `
         <div class="hero-spotlight fade-in-up">
           <div class="hero-copy">
-            <span class="hero-pill">${t('openArchiveFree')}</span>
-            <h1 class="hero-title">${t('heroFallbackTitle')}</h1>
-            <p class="hero-meta">${t('heroFallbackMeta')}</p>
+            <span class="hero-pill" data-i18n="openArchiveFree">${t('openArchiveFree')}</span>
+            <h1 class="hero-title" data-i18n="heroFallbackTitle">${t('heroFallbackTitle')}</h1>
+            <p class="hero-meta" data-i18n="heroFallbackMeta">${t('heroFallbackMeta')}</p>
             <div class="hero-actions">
-              <a href="/books" class="btn-gold" data-nav>${icon('books', 18)} ${t('browseBooks')}</a>
-              <a href="/search" class="btn-glass" data-nav>${icon('search', 18)} ${t('searchArchives')}</a>
+              <a href="/books" class="btn-gold" data-nav>${icon('books', 18)} <span data-i18n="browseBooks">${t('browseBooks')}</span></a>
+              <a href="/search" class="btn-glass" data-nav>${icon('search', 18)} <span data-i18n="searchArchives">${t('searchArchives')}</span></a>
             </div>
           </div>
         </div>
@@ -244,28 +244,28 @@ export async function renderExplorePage({ root, navigate }) {
     }
     const item = heroItems[activeSlide];
     const meta = mediaTypeMeta(item.mediatype);
-    const primaryLabel = item.mediatype === 'movies' ? t('watchNow') : item.mediatype === 'audio' ? t('listenNow') : t('openWork');
+    const primaryKey = item.mediatype === 'movies' ? 'watchNow' : item.mediatype === 'audio' ? 'listenNow' : 'openWork';
 
     slot.innerHTML = `
       <div class="hero-spotlight fade-in-up">
         <div class="hero-backdrop" style="background-image:url('${escapeHtml(item.thumbnail)}')"></div>
         <div class="hero-scrim"></div>
         <div class="hero-copy">
-          <span class="hero-pill">${escapeHtml(t('featured', { type: meta.label }))}</span>
+          <span class="hero-pill" data-i18n="featured" data-i18n-type="${escapeHtml(meta.label)}">${escapeHtml(t('featured', { type: meta.label }))}</span>
           <h1 class="hero-title line-clamp-2">${escapeHtml(item.title)}</h1>
           <p class="hero-meta line-clamp-2">
             ${escapeHtml(item.description || `Curated from the Internet Archive by ${item.creator}. Stream directly with zero tracking.`)}
           </p>
           <div class="hero-actions">
-            <a href="${getItemRoute(item)}" class="btn-gold" data-nav>${icon('play', 18)} ${primaryLabel}</a>
-            <a href="/item/${encodeURIComponent(item.identifier)}" class="btn-glass" data-nav>${icon('files', 18)} ${t('detailsFiles')}</a>
+            <a href="${getItemRoute(item)}" class="btn-gold" data-nav>${icon('play', 18)} <span data-i18n="${primaryKey}">${t(primaryKey)}</span></a>
+            <a href="/item/${encodeURIComponent(item.identifier)}" class="btn-glass" data-nav>${icon('files', 18)} <span data-i18n="detailsFiles">${t('detailsFiles')}</span></a>
           </div>
         </div>
         <div class="hero-visual">
-          <a href="${getItemRoute(item)}" class="hero-cover-frame" data-nav>
+          <a href="${getItemRoute(item)}" class="hero-cover-frame" data-nav style="background:linear-gradient(160deg,var(--bg-surface-high),var(--bg-surface-low))">
             ${activeSlide === 0
-              ? `<img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" width="300" height="400" style="width:100%;height:100%;object-fit:cover" loading="eager" decoding="async" fetchpriority="high" />`
-              : `<img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" width="300" height="400" style="width:100%;height:100%;object-fit:cover" loading="lazy" decoding="async" />`}
+              ? `<img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" width="300" height="400" style="width:100%;height:100%;object-fit:${['texts','image'].includes(String(item.mediatype || '').toLowerCase()) ? 'contain' : 'cover'};object-position:center" loading="eager" decoding="async" fetchpriority="high" />`
+              : `<img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" width="300" height="400" style="width:100%;height:100%;object-fit:${['texts','image'].includes(String(item.mediatype || '').toLowerCase()) ? 'contain' : 'cover'};object-position:center" loading="lazy" decoding="async" />`}
           </a>
         </div>
         <div class="hero-dots" aria-label="Spotlight slides">

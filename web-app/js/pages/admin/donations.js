@@ -8,7 +8,7 @@
  * width without touching the shell stylesheet in adminPage.js. It is
  * removed with the panel markup when another tab opens.
  */
-import { esc, icon, money, num, fmtDate } from './shared.js?v=20261219o';
+import { esc, icon, money, num, fmtDate } from './shared.js?v=20261219p';
 
 const CSS = `<style>
 .lvd>.adm-banner:first-child{margin-top:0}

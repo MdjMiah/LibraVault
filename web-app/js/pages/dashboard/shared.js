@@ -1,8 +1,8 @@
 /** Shared helpers for user-dashboard section modules (js/pages/dashboard/*). */
-import { escapeHtml } from '../../utils/format.js?v=20261219o';
-import { getItemRoute } from '../../components/ui.js?v=20261219o';
-import { adultCardState } from '../../services/adultContent.js?v=20261219o';
-import { getSettings } from '../../services/dataService.js?v=20261219o';
+import { escapeHtml } from '../../utils/format.js?v=20261219p';
+import { getItemRoute } from '../../components/ui.js?v=20261219p';
+import { adultCardState } from '../../services/adultContent.js?v=20261219p';
+import { getSettings } from '../../services/dataService.js?v=20261219p';
 
 export const fmtDate = (ts) => ts
   ? new Date(ts).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
@@ -24,9 +24,9 @@ export function itemCard(item, extra = '') {
     `https://archive.org/services/img/${encodeURIComponent(item.identifier)}`;
   return `
     <a class="dash-item" href="${getItemRoute(item)}" data-nav>
-      <span style="position:relative;flex:0 0 52px;display:block;width:52px;height:72px;border-radius:9px;overflow:hidden">
+      <span style="position:relative;flex:0 0 52px;display:block;width:52px;height:72px;border-radius:9px;overflow:hidden;background:linear-gradient(160deg,var(--bg-surface-high),var(--bg-surface-low))">
         <img src="${escapeHtml(thumb)}" alt="" width="52" height="72" loading="lazy" decoding="async"
-          style="width:100%;height:100%${adult.blur ? ';filter:blur(10px) saturate(0.7);transform:scale(1.25)' : ''}"
+          style="width:100%;height:100%;object-fit:${['texts','image'].includes(String(item.mediatype || '').toLowerCase()) ? 'contain' : 'cover'};object-position:center${adult.blur ? ';filter:blur(10px) saturate(0.7);transform:scale(1.25)' : ''}"
           onerror="this.style.visibility='hidden'" />
         ${adult.badge ? '<span class="adult-badge" style="bottom:4px;left:4px;padding:1px 5px;font-size:0.62rem" aria-label="Adult content, 18 plus">18+</span>' : ''}
       </span>

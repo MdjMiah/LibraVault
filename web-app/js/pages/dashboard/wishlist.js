@@ -1,7 +1,7 @@
 /** Dashboard section: Wishlist, quiz & gifts. */
-import { icon, escapeHtml } from '../../utils/format.js?v=20261219o';
+import { icon, escapeHtml } from '../../utils/format.js?v=20261219p';
 import { listWishlist, listPriceAlerts, bestQuizToday }
-  from '../../services/commerceService.js?v=20261219o';
+  from '../../services/commerceService.js?v=20261219p';
 
 /* Scoped polish: 44px targets at every width (the shared .dash-btn only
    gets min-height under 560px), shortcut buttons share the row evenly
@@ -14,7 +14,7 @@ const WISHLIST_CSS = `
 #dash-wishlist .wish-emoji{flex:0 0 52px;width:52px;height:72px;border-radius:9px;
   display:flex;align-items:center;justify-content:center;font-size:1.7rem;
   background:var(--bg-surface-high)}
-#dash-wishlist .wish-thumb{flex:0 0 52px;width:52px;height:72px;border-radius:9px;object-fit:cover;background:var(--bg-surface-high)}
+#dash-wishlist .wish-thumb{flex:0 0 52px;width:52px;height:72px;border-radius:9px;object-fit:contain;object-position:center;background:linear-gradient(160deg,var(--bg-surface-high),var(--bg-surface-low))}
 #dash-wishlist .wish-price{color:var(--brand-gold);font-weight:800}
 #dash-wishlist .wish-mrp{color:var(--text-muted);text-decoration:line-through;font-weight:600}
 #dash-wishlist .wish-off{color:var(--brand-emerald,var(--brand-gold));font-weight:800}

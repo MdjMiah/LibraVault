@@ -3,16 +3,18 @@
  * Wheel/button/double-click zoom, drag pan, multi-image navigation + arrow keys,
  * EXIF/metadata panel, and direct high-resolution download.
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219o';
-import { libraryStore } from '../store/libraryStore.js?v=20261219o';
-import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
-import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261219o';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219o';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219p';
+import { libraryStore } from '../store/libraryStore.js?v=20261219p';
+import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261219p';
+import { updatePageSeo, reviewJsonLd, siteOrigin } from '../utils/seo.js?v=20261219p';
+import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261219p';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219p';
+import { imageSkeletonHtml } from './itemSkeleton.js?v=20261219p';
 
 export async function renderImageLightboxPage({ root, params }) {
   const id = params.id;
-  root.innerHTML = `<div class="surface-card skeleton" style="height:62vh"></div>`;
+  root.classList?.remove('full-bleed');
+  root.innerHTML = imageSkeletonHtml();
 
   let item;
   try {
@@ -27,12 +29,27 @@ export async function renderImageLightboxPage({ root, params }) {
     title: `${item.title} — High-Res Image`,
     description: item.description || `High-resolution archival image by ${item.creator}.`,
     image: item.thumbnail,
+    // ImageObject with Google's image-metadata fields (creator,
+    // creditText, license/acquireLicensePage when the item really
+    // carries a licence URL) + real reviews; BreadcrumbList is
+    // added by updatePageSeo.
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'ImageObject',
       name: item.title,
-      author: { '@type': 'Person', name: item.creator },
-      contentUrl: item.images[0]?.defaultFile?.url || item.thumbnail
+      caption: item.title,
+      description: (item.description || '').slice(0, 500) || undefined,
+      url: `${siteOrigin()}/image/${encodeURIComponent(item.identifier)}`,
+      contentUrl: item.images[0]?.defaultFile?.url || item.thumbnail,
+      thumbnailUrl: item.thumbnail,
+      creator: { '@type': 'Person', name: item.creator },
+      creditText: item.creator,
+      ...(item.year ? { datePublished: item.year } : {}),
+      ...(/^https?:\/\//i.test(item.licenseUrl || '')
+        ? { license: item.licenseUrl,
+            acquireLicensePage: `${siteOrigin()}/image/${encodeURIComponent(item.identifier)}` }
+        : {}),
+      ...reviewJsonLd(item.reviews)
     }
   });
 
@@ -53,7 +70,7 @@ export async function renderImageLightboxPage({ root, params }) {
     <div class="lightbox-layout fade-in-up">
       <div>
         <div class="lightbox-stage" id="lb-stage">
-          <img id="lb-img" class="lightbox-img" src="${escapeHtml(gallery[0].url)}" alt="${escapeHtml(item.title)}" loading="eager" decoding="async" fetchpriority="high" />
+          <img id="lb-img" class="lightbox-img" src="${escapeHtml(gallery[0].url)}" alt="${escapeHtml(item.title)}"${gallery[0].width && gallery[0].height ? ` width="${gallery[0].width}" height="${gallery[0].height}"` : ''} loading="eager" decoding="async" fetchpriority="high" />
           <div class="lightbox-toolbar">
             ${gallery.length > 1 ? `<button type="button" class="cinema-mini-btn" id="lb-prev" aria-label="Previous image">${icon('back', 19)}</button>` : ''}
             <button type="button" class="cinema-mini-btn" id="lb-zoom-out" aria-label="Zoom out">${icon('zoomOut', 19)}</button>
@@ -68,7 +85,7 @@ export async function renderImageLightboxPage({ root, params }) {
           <div class="lightbox-thumbs" id="lb-thumbs">
             ${gallery.slice(0, 30).map((img, i) => `
               <button type="button" class="lightbox-thumb-btn ${i === 0 ? 'active' : ''}" data-idx="${i}" aria-label="View image ${i + 1}">
-                <img src="${escapeHtml(img.url)}" alt="" width="64" height="64" loading="lazy" decoding="async" />
+                <img src="${escapeHtml(img.url)}" alt="" width="64" height="64" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" />
               </button>
             `).join('')}
           </div>
@@ -119,6 +136,8 @@ export async function renderImageLightboxPage({ root, params }) {
     activeIdx = (idx + gallery.length) % gallery.length;
     const f = gallery[activeIdx];
     scale = 1; tx = 0; ty = 0;
+    if (f.width && f.height) { imgEl.width = f.width; imgEl.height = f.height; }
+    else { imgEl.removeAttribute('width'); imgEl.removeAttribute('height'); }
     imgEl.src = f.url;
     dlBtn.href = f.url; dlBtn.dataset.dlName = f.name || ''; dlBtn.dataset.dlSize = f.size || '';
     applyTransform();

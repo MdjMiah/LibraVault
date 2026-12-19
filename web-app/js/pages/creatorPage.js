@@ -8,17 +8,17 @@
  * &from=&to=&tag=) so filtered views are shareable, while the canonical
  * always points at the plain /creator/<name> page.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219o';
-import { libraryStore } from '../store/libraryStore.js?v=20261219o';
-import { escapeHtml, getInitials, deterministicFollowerCount, icon } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219o';
-import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219o';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219p';
+import { libraryStore } from '../store/libraryStore.js?v=20261219p';
+import { escapeHtml, getInitials, deterministicFollowerCount, icon } from '../utils/format.js?v=20261219p';
+import { updatePageSeo } from '../utils/seo.js?v=20261219p';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219p';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219p';
 import {
   aggregateFacetValues, facetCheckboxListHtml, bindFacetExpand, readFacetSelection,
   facetClause, parseMultiParam, withCustomValue, renderCollectionStats
-} from '../components/facetFilter.js?v=20261219o';
-import { languageName } from './languagePage.js?v=20261219o';
+} from '../components/facetFilter.js?v=20261219p';
+import { languageName } from './languagePage.js?v=20261219p';
 
 const CREATOR_TABS = [
   { id: 'all', label: 'All Works', icon: 'explore' },
@@ -283,7 +283,7 @@ export async function renderCreatorPage({ root, params, query }) {
     if (reset) {
       page = 1;
       grid.className = `media-grid ${activeType === 'movies' ? 'video-grid' : ''}`;
-      grid.innerHTML = renderSkeletonCards(12, activeType === 'movies');
+      grid.innerHTML = renderSkeletonCards(12, activeType);
       loadMoreBtn.classList.add('hidden');
     } else {
       loadMoreBtn.textContent = 'Loading…';

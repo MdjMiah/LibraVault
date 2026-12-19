@@ -7,13 +7,27 @@
  *   2. Bump `version` (patch = fix, minor = feature), set `date`/`time`,
  *      write a short `title`, and list each change in `items`
  *      ({ tag: 'New' | 'Improved' | 'Fixed', text: '...' }).
- *   3. Update APP_VERSION to match. Done — page, footer badge and
- *      "current version" header all read from this file.
+ *   3. Update APP_VERSION in js/config/version.js to match. Done —
+ *      page, footer badge and "current version" header all read it
+ *      (re-exported below so existing imports keep working). The
+ *      version lives in its own tiny module so the shell does not
+ *      download this whole history file on first paint.
  */
-
-export const APP_VERSION = '1.10.2';
+import { APP_VERSION } from '../config/version.js?v=20261219p';
+export { APP_VERSION };
 
 export const UPDATES = [
+  {
+    version: '1.10.3',
+    date: '2026-12-19',
+    time: 'Late night IST',
+    title: 'Main cover first, branded loading, uniform covers + rich results',
+    items: [
+      { tag: 'Improved', text: 'Main cover loads first with preload; everything else lazy-loads. Proper skeleton with branded book/video/audio loading animation only while loading.' },
+      { tag: 'Fixed', text: 'Watch page Up Next back to YouTube-style 16:9 video cards. All card covers same height per type, full cover shown without crop.' },
+      { tag: 'Improved', text: 'Simple language mega menu: one click switches the whole site language. Rich-result markup fixed (breadcrumbs, video, review). Faster: less unused JS/CSS, render-blocking removed.' },
+    ],
+  },
   {
     version: '1.10.2',
     date: '2026-12-19',

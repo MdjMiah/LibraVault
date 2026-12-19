@@ -7,11 +7,11 @@
  * once per activity type per day: read 10, play 8, download 6,
  * visit 2. All-time and last-7-days views share one fetch.
  */
-import { authStore } from '../store/authStore.js?v=20261219o';
-import { escapeHtml, icon, getInitials } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
-import { getLeaderboard, getMyStreak, ACTIVITY_POINTS } from '../services/activityService.js?v=20261219o';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261219o';
+import { authStore } from '../store/authStore.js?v=20261219p';
+import { escapeHtml, icon, getInitials } from '../utils/format.js?v=20261219p';
+import { updatePageSeo } from '../utils/seo.js?v=20261219p';
+import { getLeaderboard, getMyStreak, ACTIVITY_POINTS } from '../services/activityService.js?v=20261219p';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261219p';
 
 const LB_CSS = `
 .lb-hero{text-align:center;padding:26px 16px 4px}
@@ -99,7 +99,22 @@ export async function renderLeaderboardPage({ root }) {
         and climb the board. Points count once per activity type per day.</p>
     </div>
     <div id="lb-body">
-      <div class="dash-empty" style="margin-top:24px">Loading the leaderboard…</div>
+      <p class="sr-only" role="status">Loading leaderboard…</p>
+      <div aria-hidden="true">
+        <div class="skeleton" style="height:104px;margin-top:22px;border-radius:20px"></div>
+        <div class="skeleton" style="height:42px;width:min(300px,80%);margin:26px 0 14px;border-radius:999px"></div>
+        <div class="lb-list">${Array.from({ length: 5 }).map(() => `
+          <div class="lb-row">
+            <div class="skeleton" style="flex:0 0 44px;height:24px"></div>
+            <div class="skeleton" style="flex:0 0 46px;width:46px;height:46px;border-radius:50%"></div>
+            <div style="flex:1;min-width:0">
+              <div class="skeleton" style="height:18px;width:min(220px,72%)"></div>
+              <div class="skeleton" style="height:14px;width:min(300px,88%);margin-top:7px"></div>
+            </div>
+            <div class="skeleton" style="flex:0 0 64px;height:34px"></div>
+          </div>`).join('')}
+        </div>
+      </div>
     </div>
   </div>`;
 

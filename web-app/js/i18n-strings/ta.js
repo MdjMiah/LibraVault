@@ -1,5 +1,5 @@
 // LibraVault UI strings — Tamil (ta).
-// Same 147 shell keys as STRINGS.en in ../i18n.js; lazy-loaded by
+// Same 150 shell keys as STRINGS.en in ../i18n.js; lazy-loaded by
 // setLang()/initI18n() only when this language is chosen.
 // Regenerate with team/i18n-strings-gen.py; hand edits are fine too
 // (keep the key set identical — the completeness check enforces it).
@@ -151,4 +151,7 @@ export default {
   collections: "தொகுப்புகள்",
   searchLanguages: "மொழியைத் தேடுங்கள்…",
   noLanguagesFound: "மொழி கிடைக்கவில்லை",
+  languageCategories: "வகைகள்",
+  allLanguages: "எல்லா மொழிகளும்",
+  languagePanelHint: "ஒரு மொழியைத் தேர்ந்தெடுக்கவும் — முழு தளமும் அந்த மொழிக்கு மாறும்.",
 };

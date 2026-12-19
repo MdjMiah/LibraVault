@@ -4,17 +4,21 @@
  * Fallback Mode: Direct PDF view & plain-text archival reader (.txt)
  * Tracks daily reading minutes live toward the user's Reading Goal!
  */
-import { getItemMetadata, getBookEmbedUrl, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219o';
-import { libraryStore } from '../store/libraryStore.js?v=20261219o';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
-import { showToast } from '../components/ui.js?v=20261219o';
-import { saveOfflineBook, isSavedOffline } from '../services/offlineService.js?v=20261219o';
-import { formatBytes } from '../utils/format.js?v=20261219o';
+import { getItemMetadata, getBookEmbedUrl, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219p';
+import { libraryStore } from '../store/libraryStore.js?v=20261219p';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219p';
+import { updatePageSeo, reviewJsonLd, siteOrigin } from '../utils/seo.js?v=20261219p';
+import { showToast } from '../components/ui.js?v=20261219p';
+import { saveOfflineBook, isSavedOffline } from '../services/offlineService.js?v=20261219p';
+import { formatBytes } from '../utils/format.js?v=20261219p';
+import { readerSkeletonHtml } from './itemSkeleton.js?v=20261219p';
 
 export async function renderBookReaderPage({ root, params, navigate }) {
   const id = params.id;
   root.classList.add('full-bleed');
+  // Instant reader skeleton (bar + page frame) while metadata loads —
+  // previously this await left the previous/boot page on screen.
+  root.innerHTML = readerSkeletonHtml();
 
   let item;
   try {
@@ -34,7 +38,20 @@ export async function renderBookReaderPage({ root, params, navigate }) {
   libraryStore.recordHistory(item, 'Reading');
   updatePageSeo({
     title: `Read ${item.title} | LibraVault Reader`,
-    description: `Read ${item.title} by ${item.creator} directly in your browser.`
+    description: `Read ${item.title} by ${item.creator} directly in your browser.`,
+    image: item.thumbnail,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'Book',
+      name: item.title,
+      author: { '@type': 'Person', name: item.creator },
+      url: `${siteOrigin()}/book/${encodeURIComponent(item.identifier)}`,
+      image: item.thumbnail,
+      ...(item.year ? { datePublished: item.year } : {}),
+      ...(item.publisher
+        ? { publisher: { '@type': 'Organization', name: item.publisher } } : {}),
+      ...reviewJsonLd(item.reviews)
+    }
   });
 
   const pdfFile = item.documents.flatMap((g) => g.variants).find((f) => /\.pdf$/i.test(f.name));
@@ -180,7 +197,7 @@ export async function renderBookReaderPage({ root, params, navigate }) {
     } else if (mode === 'pdf' && pdfFile) {
       stage.innerHTML = `<iframe class="reader-iframe" src="${escapeHtml(pdfFile.url)}" title="${escapeHtml(item.title)} PDF"></iframe>`;
     } else if (mode === 'txt' && txtFile) {
-      stage.innerHTML = `<div class="reader-text-view">Loading archival text directly from Internet Archive…</div>`;
+      stage.innerHTML = `<div class="reader-text-view" aria-hidden="true">${[96, 92, 98, 88, 94, 90, 97, 85, 93, 91, 96, 72].map((w) => `<div class="skeleton" style="height:1em;width:${w}%;margin-bottom:0.82em"></div>`).join('')}</div><p class="sr-only" role="status">Loading book text…</p>`;
       try {
         const res = await fetch(txtFile.url);
         if (!res.ok) throw new Error('Text stream blocked');

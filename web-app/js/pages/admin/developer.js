@@ -27,9 +27,9 @@
  * unknown keys; other tabs' saves merge over the settings cache).
  * Legacy saved {pages} values are still read as partitions.
  */
-import { esc, icon } from './shared.js?v=20261219o';
-import { showToast } from '../../components/ui.js?v=20261219o';
-import { getSettings } from '../../services/dataService.js?v=20261219o';
+import { esc, icon } from './shared.js?v=20261219p';
+import { showToast } from '../../components/ui.js?v=20261219p';
+import { getSettings } from '../../services/dataService.js?v=20261219p';
 
 const SITE = 'https://ebookmela.co.in';
 const INDEX_URL = `${SITE}/sitemap-index.xml`;
@@ -466,7 +466,7 @@ const HELP = [
       kw: 'language ui bhasha arabic urdu rtl spanish hindi bengali picker',
       body: `<p><b>কী করে:</b> site-এর UI <b>২৩ ভাষায়</b> বদলানো যায় searchable language picker থেকে (নিজের ভাষায় নাম + English নাম): English, বাংলা, हिन्दी, العربية (Arabic, RTL), اردو (Urdu, RTL), Español, Français, Deutsch, Português, Italiano, Bahasa Indonesia, Türkçe, Русский, தமிழ், తెలుగు, मराठी, ગુજરાતી, ਪੰਜਾਬੀ, ಕನ್ನಡ, മലയാളം, 日本語, 한국어, 中文। Arabic/Urdu-তে পুরো layout ডান-থেকে-বাম (RTL) mirror হয়। Brand name <b>LibraVault</b> সব ভাষায় একই থাকে — international brand, domain ebookmela.co.in হলেও SEO-তে সমস্যা নেই, title-এ brand ঠিক থাকে।</p>
       <p><b>সৎ অবস্থা:</b> shell/menu/button/footer/home heading-এর ১৪৭টা লেখা সব ২৩ ভাষাতেই অনুবাদ করা; কিন্তু <b>page body</b> (admin, item details, player, blog, legal page-এর ভেতরের লেখা) এখনো মূলত English — অনুবাদ না থাকা লেখা English-এ দেখায়, ভাঙা অনুবাদ দেখায় না। Item description-এর জন্য আলাদা auto-translate আছে (পরের guide)। ভাষার dictionary শুধু বাছলেই load হয়, তাই site ধীর হয় না।</p>
-      ${warn('Developer note: নতুন UI string যোগ করলে <code>i18n.js</code> (en/bn/hi) + সব <code>js/i18n-strings/*.js</code>-এ একই key দিতে হবে, না হলে ওই ভাষায় English fallback দেখাবে। Deploy-এ <code>js/i18n-strings/</code> folder-টা যেতেই হবে।')}
+      ${warn('Developer note: নতুন UI string যোগ করলে <code>i18n.js</code> (en) + সব <code>js/i18n-strings/*.js</code> (bn/hi সহ)-এ একই key দিতে হবে, না হলে ওই ভাষায় English fallback দেখাবে। Deploy-এ <code>js/i18n-strings/</code> folder-টা যেতেই হবে।')}
       ${warn('ভাষা বদলালে <b>item-এর নিজের ভাষা বদলায় না</b> — বইয়ের ভাষা অনুযায়ী খুঁজতে /language/ page বা search filter ব্যবহার করো।')}`,
       fix: `<ul>
         <li>কোনো লেখা <b>English-এই রয়ে গেলে</b> সেটা ওই ভাষায় এখনো অনুবাদ হয়নি — ভাঙা নয়, fallback।</li>

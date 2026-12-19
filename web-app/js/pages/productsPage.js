@@ -3,15 +3,15 @@
  * Demo catalogue from the data service; checkout via the payment service.
  * In demo mode no real money moves and delivery is simulated.
  */
-import { escapeHtml, icon, getCoverPalette, getInitials } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
-import { showToast } from '../components/ui.js?v=20261219o';
-import { authStore } from '../store/authStore.js?v=20261219o';
-import { getSettings, listProducts, getProduct, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219o';
-import { pay } from '../services/paymentService.js?v=20261219o';
-import { mountCouponField } from '../components/couponField.js?v=20261219o';
+import { escapeHtml, icon, getCoverPalette, getInitials } from '../utils/format.js?v=20261219p';
+import { updatePageSeo } from '../utils/seo.js?v=20261219p';
+import { showToast } from '../components/ui.js?v=20261219p';
+import { authStore } from '../store/authStore.js?v=20261219p';
+import { getSettings, listProducts, getProduct, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219p';
+import { pay } from '../services/paymentService.js?v=20261219p';
+import { mountCouponField } from '../components/couponField.js?v=20261219p';
 import { COMMERCE_CSS, heartButtonHtml, bindWishlistHearts, mountPriceAlert }
-  from '../components/commerceWidgets.js?v=20261219o';
+  from '../components/commerceWidgets.js?v=20261219p';
 
 const inr = (n) => {
   const v = Number(n) || 0;
@@ -111,7 +111,8 @@ const SHOP_CSS = `
       box-shadow:var(--card-shadow);transition:border-color .2s,transform .2s}
     .shop-card:hover{border-color:var(--card-border-hover);transform:translateY(-2px)}
     .shop-cover{position:relative;aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;overflow:hidden}
-    .shop-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .shop-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center}
+    .shop-cover:has(img) .shop-cover-mark{visibility:hidden}
     .shop-cover-mark{font-family:var(--font-editorial);font-size:2.6rem;font-weight:700;color:rgba(255,244,214,.92);
       text-shadow:0 4px 22px rgba(0,0,0,.45);line-height:1}
     .shop-badge{position:absolute;top:11px;left:11px;font-size:.66rem;font-weight:800;letter-spacing:.06em;
@@ -131,7 +132,7 @@ const SHOP_CSS = `
     .shop-off{color:var(--brand-emerald);font-weight:800;font-size:.85rem}
     .shop-view{margin-left:auto;display:inline-flex;align-items:center;gap:3px;color:var(--brand-gold);
       font-weight:700;font-size:.87rem}
-    .shop-skel{height:290px;border-radius:19px}
+    .shop-skel{aspect-ratio:4/5;min-height:230px;border-radius:19px}
     .shop-empty{max-width:560px;margin:26px auto;padding:30px 24px;text-align:center;border-radius:19px;
       border:1px dashed var(--card-border);color:var(--text-secondary);line-height:1.65}
     .shop-empty h2{color:var(--text-primary);margin:0 0 8px;font-size:1.2rem}

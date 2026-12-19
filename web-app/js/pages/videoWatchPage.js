@@ -7,15 +7,15 @@
  * - Conditional Multi-Episode Playlist (NEVER shown for same-video quality variants!)
  * - 4-Tier Up Next Discovery + 5-Second Auto-Play Next Countdown
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219o';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219p';
 import {
   getVideoQualityLabel,
   getShortQualityTag,
   getCleanFormatLabel,
   isBrowserPlayableVideo
-} from '../utils/fileGrouper.js?v=20261219o';
-import { libraryStore } from '../store/libraryStore.js?v=20261219o';
-import { audioEngine } from '../components/audioEngine.js?v=20261219o';
+} from '../utils/fileGrouper.js?v=20261219p';
+import { libraryStore } from '../store/libraryStore.js?v=20261219p';
+import { audioEngine } from '../components/audioEngine.js?v=20261219p';
 import {
   escapeHtml,
   formatTimecode,
@@ -24,10 +24,11 @@ import {
   limitCreatorName,
   deterministicFollowerCount,
   icon
-} from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
-import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261219o';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219o';
+} from '../utils/format.js?v=20261219p';
+import { updatePageSeo, reviewJsonLd, isoDurationFromSeconds, siteOrigin } from '../utils/seo.js?v=20261219p';
+import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261219p';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219p';
+import { watchSkeletonHtml } from './itemSkeleton.js?v=20261219p';
 
 const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const ASPECTS = [
@@ -43,23 +44,8 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
     if (audioEngine.getSnapshot().isPlaying) audioEngine.togglePlay();
   } catch {}
 
-  root.innerHTML = `
-    <div class="watch-grid">
-      <div>
-        <div class="cinema-stage skeleton"></div>
-        <div class="surface-card" style="margin-top:16px">
-          <div class="skeleton" style="height:28px;width:72%"></div>
-          <div class="skeleton" style="height:18px;width:44%;margin-top:10px"></div>
-        </div>
-      </div>
-      <div class="surface-card">
-        <div class="skeleton" style="height:22px;width:120px;margin-bottom:14px"></div>
-        <div class="skeleton" style="height:78px;margin-bottom:10px"></div>
-        <div class="skeleton" style="height:78px;margin-bottom:10px"></div>
-        <div class="skeleton" style="height:78px"></div>
-      </div>
-    </div>
-  `;
+  root.classList?.remove('full-bleed');
+  root.innerHTML = watchSkeletonHtml();
 
   let item;
   try {
@@ -99,7 +85,7 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
       if (!listEl) return;
       listEl.innerHTML = upNextList.map((v) => `
         <a href="/watch/${encodeURIComponent(v.identifier)}" class="upnext-row" data-nav>
-          <img class="upnext-thumb" src="${escapeHtml(v.thumbnail)}" alt="${escapeHtml(v.title)}" width="320" height="180" loading="lazy" decoding="async" />
+          <img class="upnext-thumb" src="${escapeHtml(v.thumbnail)}" alt="${escapeHtml(v.title)}" width="320" height="180" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" />
           <div style="min-width:0">
             <div class="line-clamp-2" style="font-family:var(--font-display);font-weight:700;font-size:0.86rem;line-height:1.3">${escapeHtml(v.title)}</div>
             <div class="text-truncate" style="font-size:0.76rem;color:var(--text-secondary);margin-top:4px">${escapeHtml(v.creator)}</div>
@@ -120,7 +106,22 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
   // lone card with three buttons (user-reported "elements removed").
   const renderEmbedFallback = (reason = '') => {
     libraryStore.recordHistory(item, 'Video');
-    updatePageSeo({ title: `${item.title} — Watch`, description: item.description || `Watch ${item.title} on LibraVault.`, image: item.thumbnail, type: 'video.other' });
+    updatePageSeo({
+      title: `${item.title} — Watch`,
+      description: item.description || `Watch ${item.title} on LibraVault.`,
+      image: item.thumbnail, type: 'video.other',
+      jsonLd: {
+        '@context': 'https://schema.org', '@type': 'VideoObject',
+        name: item.title,
+        description: (item.description || '').slice(0, 500)
+          || `Watch ${item.title} on LibraVault.`,
+        thumbnailUrl: item.thumbnail,
+        uploadDate: (String(item.addedDate || '').slice(0, 10)
+          || String(item.date || '').slice(0, 10) || item.year || undefined),
+        embedUrl: `https://archive.org/embed/${encodeURIComponent(item.identifier)}`,
+        url: `${siteOrigin()}/watch/${encodeURIComponent(item.identifier)}`
+      }
+    });
     let fbSaved = libraryStore.isBookmarked(item.identifier);
     let fbWatchLater = libraryStore.isWatchLater(item.identifier);
     let fbFollowing = libraryStore.isFollowing(item.creator);
@@ -176,9 +177,9 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
           <section class="surface-card">
             <h3><span>Up Next</span></h3>
             <div id="watch-upnext-list" style="display:flex;flex-direction:column;gap:8px">
-              <div class="skeleton" style="height:74px"></div>
-              <div class="skeleton" style="height:74px"></div>
-              <div class="skeleton" style="height:74px"></div>
+              <div class="skeleton upnext-skel"></div>
+              <div class="skeleton upnext-skel"></div>
+              <div class="skeleton upnext-skel"></div>
             </div>
           </section>
         </aside>
@@ -226,14 +227,40 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
     description: item.description || `Watch ${item.title} by ${item.creator} directly on LibraVault.`,
     image: item.thumbnail,
     type: 'video.other',
+    // VideoObject is the detectable rich result (name, description,
+    // thumbnailUrl, uploadDate required); Movie carries the real
+    // archive.org reviews for the review snippet. uploadDate is the
+    // real archive.org addeddate when present, else the metadata
+    // date/year — never invented. Duration from the real file length.
     jsonLd: {
       '@context': 'https://schema.org',
-      '@type': 'VideoObject',
-      name: item.title,
-      description: item.description?.slice(0, 300) || item.title,
-      thumbnailUrl: item.thumbnail,
-      uploadDate: item.date || item.year || undefined,
-      contentUrl: groupedVideos[0].defaultFile.url
+      '@graph': [
+        {
+          '@type': 'VideoObject',
+          name: item.title,
+          description: (item.description || '').slice(0, 500)
+            || `Watch ${item.title} by ${item.creator} on LibraVault.`,
+          thumbnailUrl: item.thumbnail,
+          uploadDate: (String(item.addedDate || '').slice(0, 10)
+            || String(item.date || '').slice(0, 10) || item.year || undefined),
+          ...(isoDurationFromSeconds(groupedVideos[0].defaultFile?.durationSec)
+            ? { duration: isoDurationFromSeconds(groupedVideos[0].defaultFile.durationSec) } : {}),
+          contentUrl: groupedVideos[0].defaultFile.url,
+          embedUrl: `https://archive.org/embed/${encodeURIComponent(item.identifier)}`,
+          url: `${siteOrigin()}/watch/${encodeURIComponent(item.identifier)}`
+        },
+        {
+          '@type': 'Movie',
+          name: item.title,
+          description: (item.description || '').slice(0, 500) || undefined,
+          image: item.thumbnail,
+          url: `${siteOrigin()}/watch/${encodeURIComponent(item.identifier)}`,
+          ...(item.year ? { datePublished: item.year } : {}),
+          ...(item.creator && item.creator !== 'Internet Archive'
+            ? { director: { '@type': 'Person', name: item.creator } } : {}),
+          ...reviewJsonLd(item.reviews)
+        }
+      ]
     }
   });
 
@@ -428,9 +455,9 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
               </label>
             </h3>
             <div id="watch-upnext-list" style="display:flex;flex-direction:column;gap:8px">
-              <div class="skeleton" style="height:74px"></div>
-              <div class="skeleton" style="height:74px"></div>
-              <div class="skeleton" style="height:74px"></div>
+              <div class="skeleton upnext-skel"></div>
+              <div class="skeleton upnext-skel"></div>
+              <div class="skeleton upnext-skel"></div>
             </div>
           </section>
         </aside>

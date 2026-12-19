@@ -4,9 +4,9 @@
  * manages the Floating Mini Audio Player, Web Audio AnalyserNode (with graceful
  * synthetic fallback), Sleep Timer, Resume Position, and Media Session API.
  */
-import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219o';
-import { libraryStore } from '../store/libraryStore.js?v=20261219o';
-import { showToast } from './ui.js?v=20261219o';
+import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219p';
+import { libraryStore } from '../store/libraryStore.js?v=20261219p';
+import { showToast } from './ui.js?v=20261219p';
 
 class GlobalAudioEngine {
   constructor() {
@@ -38,9 +38,15 @@ class GlobalAudioEngine {
   }
 
   init(navigateFn) {
-    this.navigateFn = navigateFn;
+    // Idempotent: app.js lazy-loads this module on idle/interaction
+    // and passes navigateFn then; the audio page may load it first
+    // (loadItem self-inits below). Later calls only refresh the
+    // navigate callback — listeners are attached exactly once.
+    if (navigateFn) this.navigateFn = navigateFn;
+    if (this._initialised) return;
     this.audio = document.getElementById('global-audio-el');
     if (!this.audio) return;
+    this._initialised = true;
     this.audio.playbackRate = this.speed;
 
     this.audio.addEventListener('timeupdate', () => {
@@ -201,6 +207,7 @@ class GlobalAudioEngine {
   }
 
   loadItem(item, tracks, startTrackIndex = null, autoPlay = true) {
+    if (!this.audio) this.init(); // direct /audio/:id load before app.js idle-init
     if (!this.audio || !tracks.length) return;
     const sameItem = this.item && this.item.identifier === item.identifier;
     if (sameItem && startTrackIndex === null) {
@@ -428,7 +435,7 @@ class GlobalAudioEngine {
       <div class="mini-progress-track"><div class="mini-progress-fill" id="mini-progress-fill"></div></div>
       <div class="mini-audio-content">
         <button type="button" class="mini-audio-open" id="mini-open-btn">
-          <img class="mini-thumb" src="${escapeHtml(snap.item.thumbnail)}" alt="${escapeHtml(snap.item.title)}" width="44" height="44" loading="lazy" decoding="async" />
+          <img class="mini-thumb" src="${escapeHtml(snap.item.thumbnail)}" alt="${escapeHtml(snap.item.title)}" width="44" height="44" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" />
           <div class="mini-meta">
             <div class="mini-title text-truncate">${escapeHtml(title)}</div>
             <div class="mini-sub mono-tabular" id="mini-time-label">${formatTimecode(snap.currentTime)} / ${formatTimecode(snap.duration)} • ${escapeHtml(snap.item.title)}</div>

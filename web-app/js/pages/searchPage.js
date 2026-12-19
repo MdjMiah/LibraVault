@@ -5,11 +5,11 @@
  * removable active-filter chips, and a right-side filter drawer
  * (license / sort / language / year) so everything is at hand.
  */
-import { searchArchive } from '../services/archiveApi.js?v=20261219o';
-import { libraryStore } from '../store/libraryStore.js?v=20261219o';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219o';
+import { searchArchive } from '../services/archiveApi.js?v=20261219p';
+import { libraryStore } from '../store/libraryStore.js?v=20261219p';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219p';
+import { updatePageSeo } from '../utils/seo.js?v=20261219p';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219p';
 
 const MEDIA_TABS = [
   { id: 'all', label: 'All', icon: 'explore' },
@@ -253,7 +253,7 @@ export async function renderSearchPage({ root, query, navigate }) {
     if (reset) {
       page = 1;
       resultsEl.className = `media-grid ${type === 'movies' ? 'video-grid' : ''}`;
-      resultsEl.innerHTML = renderSkeletonCards(12, type === 'movies');
+      resultsEl.innerHTML = renderSkeletonCards(12, type);
       loadMoreBtn.classList.add('hidden');
       if (q.trim()) {
         libraryStore.addRecentSearch(q.trim());

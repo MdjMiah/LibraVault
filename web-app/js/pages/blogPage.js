@@ -7,12 +7,12 @@
  * `gradient` may be a CSS gradient string or a [from, to] colour pair;
  * anything else falls back to a built-in cover gradient.
  */
-import { listPosts, getPostBySlug } from '../services/dataService.js?v=20261219o';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
-import { showToast } from '../components/ui.js?v=20261219o';
-import { mountNewsletter } from '../components/commerceWidgets.js?v=20261219o';
-import { commentsSectionHtml, bindCommentsSection } from '../components/commentSection.js?v=20261219o';
+import { listPosts, getPostBySlug } from '../services/dataService.js?v=20261219p';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219p';
+import { updatePageSeo } from '../utils/seo.js?v=20261219p';
+import { showToast } from '../components/ui.js?v=20261219p';
+import { mountNewsletter } from '../components/commerceWidgets.js?v=20261219p';
+import { commentsSectionHtml, bindCommentsSection } from '../components/commentSection.js?v=20261219p';
 
 /* Guards against a slow fetch painting over a newer page. */
 let renderToken = 0;
@@ -79,7 +79,7 @@ const BLOG_STYLE = `
     background:linear-gradient(160deg,var(--card-top),var(--card-bottom));box-shadow:var(--card-shadow);
     text-decoration:none;transition:border-color .2s,transform .2s}
   .blog-card:hover{border-color:var(--card-border-hover);transform:translateY(-2px)}
-  .blog-cover{position:relative;min-height:132px;padding:18px;display:flex;align-items:flex-end}
+  .blog-cover{position:relative;height:132px;padding:18px;display:flex;align-items:flex-end}
   .blog-cover-tag{position:relative;z-index:1;font-size:.66rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
     color:#fff;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 10px}
   .blog-cover-mark{position:absolute;right:14px;bottom:6px;font-family:var(--font-brand);font-size:3.4rem;line-height:1;
@@ -116,7 +116,7 @@ const BLOG_STYLE = `
   .post-actions{display:flex;flex-wrap:wrap;gap:10px;margin:30px 0 6px;padding-top:22px;border-top:1px solid var(--divider-subtle)}
   .post-related{max-width:1180px;margin:34px auto 8px;padding:0 4px}
   .post-related>h2{color:var(--text-primary);font-size:1.25rem;margin:0 0 16px}
-  @media (max-width:480px){.blog-cover{min-height:112px}.post-banner-mark{font-size:4.6rem}}
+  @media (max-width:480px){.blog-cover{height:112px}.blog-skel-cover{height:112px}.post-banner-mark{font-size:4.6rem}}
 </style>`;
 
 function cardHtml(post) {
@@ -326,8 +326,12 @@ export async function renderBlogPostPage({ root, params } = {}) {
       headline: String(post.title || ''),
       description: String(post.excerpt || ''),
       datePublished: Number.isNaN(new Date(post.date).getTime()) ? '' : new Date(post.date).toISOString(),
-      author: { '@type': 'Organization', name: 'LibraVault' },
-      publisher: { '@type': 'Organization', name: 'LibraVault' },
+      ...(post.updated && !Number.isNaN(new Date(post.updated).getTime())
+        ? { dateModified: new Date(post.updated).toISOString() } : {}),
+      image: 'https://ebookmela.co.in/icons/icon-512.png',
+      author: { '@type': 'Organization', name: 'LibraVault', url: 'https://ebookmela.co.in/' },
+      publisher: { '@type': 'Organization', name: 'LibraVault', url: 'https://ebookmela.co.in/',
+        logo: { '@type': 'ImageObject', url: 'https://ebookmela.co.in/icons/icon-512.png' } },
       mainEntityOfPage: `https://ebookmela.co.in${postHref(post)}`
     }
   });

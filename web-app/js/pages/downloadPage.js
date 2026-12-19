@@ -15,16 +15,16 @@
  * gate first (once per session), show mode downloads directly.
  * PRO PERK: a Pro user skips the countdown (instant download).
  */
-import { escapeHtml, formatBytes, icon, isArchiveDownloadUrl } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
-import { getItemMetadata, isLicensedMetadata } from '../services/archiveApi.js?v=20261219o';
-import { getSettings, recordDownloadEvent } from '../services/dataService.js?v=20261219o';
-import { authStore } from '../store/authStore.js?v=20261219o';
-import { libraryStore } from '../store/libraryStore.js?v=20261219o';
+import { escapeHtml, formatBytes, icon, isArchiveDownloadUrl } from '../utils/format.js?v=20261219p';
+import { updatePageSeo } from '../utils/seo.js?v=20261219p';
+import { getItemMetadata, isLicensedMetadata } from '../services/archiveApi.js?v=20261219p';
+import { getSettings, recordDownloadEvent } from '../services/dataService.js?v=20261219p';
+import { authStore } from '../store/authStore.js?v=20261219p';
+import { libraryStore } from '../store/libraryStore.js?v=20261219p';
 import {
   isAdultMetadata, resolveAdultMode, hasAdultConfirmation
-} from '../services/adultContent.js?v=20261219o';
-import { renderAdultGate, renderAdultHidden } from './adultGate.js?v=20261219o';
+} from '../services/adultContent.js?v=20261219p';
+import { renderAdultGate, renderAdultHidden } from './adultGate.js?v=20261219p';
 
 const WAIT_SECONDS = 10;
 const RING_C = 2 * Math.PI * 54;
@@ -244,15 +244,28 @@ export function renderDownloadPage({ root, query, navigate }) {
     root.querySelector('#dlw-retry')?.addEventListener('click', () => { verifyLicense(); });
   };
 
-  const renderChecking = () => {
+  // Preparing state = skeleton of the ready card (same kicker, file
+  // name, meta, countdown ring, progress bar and action row geometry)
+  // while the license/adult verification runs — no "checking" text, and the card does not jump when the countdown lands.
+  // Cancel stays a real, working button throughout. The sr status
+  // line carries data-lv-loading, so waits over ~300ms also get the
+  // branded book/video/audio badge over the ring skeleton
+  // (js/pages/itemSkeleton.js); it fades out when the card swaps.
+  const renderPreparing = () => {
     renderCard(`
-          <div class="dlw-kicker">${safe ? 'Safe Mode' : 'LibraVault'}</div>
+          <div class="dlw-kicker">Preparing your download</div>
           <h1 class="dlw-file">${escapeHtml(fileName)}</h1>
           <p class="dlw-meta">${sizeBytes ? `${formatBytes(sizeBytes)} • ` : ''}Direct from the Internet Archive</p>
-          <p class="dlw-status" role="status" aria-live="polite">${safe ? "Checking this work's license…" : 'Checking this work…'}</p>
+          <div class="skeleton" aria-hidden="true" style="width:132px;height:132px;margin:18px auto 6px;border-radius:50%"></div>
+          <div class="skeleton" aria-hidden="true" style="height:8px;border-radius:99px;margin:16px auto 8px;max-width:440px"></div>
+          <div class="skeleton" aria-hidden="true" style="height:20px;width:min(360px,82%);margin:6px auto 20px;border-radius:99px"></div>
+          <p class="sr-only" role="status" aria-live="polite" data-lv-loading>Preparing your download…</p>
           <div class="dlw-actions">
+            <span class="skeleton" aria-hidden="true" style="width:190px;max-width:70vw;height:50px;border-radius:999px"></span>
             <button type="button" class="btn-glass dlw-cancel" id="dlw-back">Cancel</button>
           </div>
+          <div class="skeleton" aria-hidden="true" style="height:12px;width:min(420px,88%);margin:18px auto 0;border-radius:99px"></div>
+          <div class="skeleton" aria-hidden="true" style="height:12px;width:min(300px,68%);margin:8px auto 0;border-radius:99px"></div>
     `);
     bindBack();
   };
@@ -350,7 +363,7 @@ export function renderDownloadPage({ root, query, navigate }) {
 
   /* ---------- Safe Mode license + adult verification (fail closed) ---------- */
   async function verifyLicense() {
-    renderChecking();
+    renderPreparing();
     const identifier = identifierFromDownloadUrl(rawUrl);
     if (!identifier) { if (!disposed) renderBlockedRetry(); return; }
     try {

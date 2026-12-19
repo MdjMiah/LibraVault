@@ -16,10 +16,67 @@
 # + Referrer-Policy cannot break archive.org embeds/images/playback.
 # No CSP / COOP / X-Frame-Options here — those could.
 
+# Resource hints in the response headers so the browser (and, when
+# the zone's Early Hints toggle is on, Cloudflare's 103 response)
+# starts the shell CSS + archive/fonts connections before the HTML
+# body is parsed — flattens HTML -> CSS -> font/cover discovery.
+# SPA routes are the target; browsers ignore Link preloads sent on
+# subresource responses. STAMP: the ?v= below must match the CSS
+# links in index.html — update it on every release-stamp bump or
+# the preloads point at stale (still-served) URLs and waste bytes.
+# players.css excluded (deprioritised, not shell-critical);
+# app.js excluded (modulepreload lives in index.html; a preload
+# as=script header would not be reused for the module fetch).
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Cache-Control: no-cache
+  Link: </css/tokens.css?v=20261219p>; rel=preload; as=style, </css/layout.css?v=20261219p>; rel=preload; as=style, </css/components.css?v=20261219p>; rel=preload; as=style, <https://archive.org>; rel=preconnect, <https://archive.org>; rel=preconnect; crossorigin, <https://fonts.googleapis.com>; rel=preconnect, <https://fonts.gstatic.com>; rel=preconnect; crossorigin
+
+# Local images/fonts (present or future): 30 days = the PageSpeed
+# efficient-cache threshold, plus stale-while-revalidate so a repeat
+# visit after expiry is instant while it revalidates in background.
+# Unversioned URLs, so NOT immutable — a replaced file lands within
+# the SWR window. Narrower rules below override where needed.
+/*.png
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=2592000
+
+/*.jpg
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=2592000
+
+/*.jpeg
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=2592000
+
+/*.webp
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=2592000
+
+/*.avif
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=2592000
+
+/*.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=2592000
+
+/*.ico
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=2592000
+
+/*.woff2
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=2592000
+
+/*.woff
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=2592000
+
+/*.ttf
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=2592000
 
 # Version-stamped code: immutable for 1 year.
 /js/*
@@ -31,39 +88,49 @@
   Cache-Control: public, max-age=31536000, immutable
 
 # Icons are referenced unversioned (manifest / apple-touch-icon),
-# so long but not immutable: 30 days, then revalidate.
+# so long but not immutable: 30 days (PageSpeed cache threshold),
+# then instant-stale + background revalidate for 30 more days.
 /icons/*
   ! Cache-Control
-  Cache-Control: public, max-age=2592000
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=2592000
 
 # Service worker script must always revalidate so updates ship.
 /sw.js
   ! Cache-Control
   Cache-Control: no-cache
 
-# Crawler files: short cache (1 hour). Function-generated sitemaps
-# (/sitemap-index.xml, /sitemap-items.xml) set their own headers.
+# Crawler files: short cache (1 hour) + stale-while-revalidate —
+# freshness still matters (robots/sitemap changes must land fast),
+# but repeat fetches never block on revalidation. Function-generated
+# sitemaps (/sitemap-index.xml, /sitemap-items.xml) set their own.
 /robots.txt
   ! Cache-Control
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
 /sitemap.xml
   ! Cache-Control
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
+# llms.txt previously fell through to the /* no-cache default.
+/llms.txt
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# Manifest: 1 day fresh (PWA name/icon/shortcut changes land fast),
+# then a week of instant-stale + background revalidate.
 /manifest.json
   ! Cache-Control
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 # ARD manifest (AI agent discovery): JSON + CORS for registries.
 /.well-known/ard.json
   ! Cache-Control
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   Content-Type: application/json; charset=utf-8
   Access-Control-Allow-Origin: *
 
 /.well-known/ai-catalog.json
   ! Cache-Control
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   Content-Type: application/json; charset=utf-8
   Access-Control-Allow-Origin: *

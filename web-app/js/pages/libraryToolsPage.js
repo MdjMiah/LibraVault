@@ -4,16 +4,16 @@
  * - Studio Tools: Daily Reading Goal Ring & Streak, Quick Citation Builder,
  *   API Cache Manager, Zero-Cloud JSON Backup Export/Import, Theme & Auto-Play Settings.
  */
-import { libraryStore } from '../store/libraryStore.js?v=20261219o';
-import { clearApiCache } from '../services/archiveApi.js?v=20261219o';
-import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon, formatBytes, downloadWaitHref, isArchiveDownloadUrl } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
-import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219o';
-import { notificationCardHtml, bindNotificationCard } from '../components/notificationCard.js?v=20261219o';
-import { getCachedStreak } from '../services/activityService.js?v=20261219o';
-import { listOfflineBooks, deleteOfflineBook, offlineStorageBytes } from '../services/offlineService.js?v=20261219o';
-import { authStore } from '../store/authStore.js?v=20261219o';
-import { listWishlist, demoPriceFor } from '../services/commerceService.js?v=20261219o';
+import { libraryStore } from '../store/libraryStore.js?v=20261219p';
+import { clearApiCache } from '../services/archiveApi.js?v=20261219p';
+import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon, formatBytes, downloadWaitHref, isArchiveDownloadUrl } from '../utils/format.js?v=20261219p';
+import { updatePageSeo } from '../utils/seo.js?v=20261219p';
+import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219p';
+import { notificationCardHtml, bindNotificationCard } from '../components/notificationCard.js?v=20261219p';
+import { getCachedStreak } from '../services/activityService.js?v=20261219p';
+import { listOfflineBooks, deleteOfflineBook, offlineStorageBytes } from '../services/offlineService.js?v=20261219p';
+import { authStore } from '../store/authStore.js?v=20261219p';
+import { listWishlist, demoPriceFor } from '../services/commerceService.js?v=20261219p';
 
 export function renderLibraryPage({ root, query }) {
   let activeTab = query.get('tab') || 'bookmarks';
@@ -61,7 +61,7 @@ export function renderLibraryPage({ root, query }) {
               : p.mode === 'pdf' ? 'Direct PDF' : 'BookReader';
             return `
             <div class="surface-card" style="margin:0;display:flex;gap:12px;align-items:center;padding:14px">
-              <img src="${escapeHtml(p.thumbnail || `https://archive.org/services/img/${encodeURIComponent(p.identifier)}`)}" alt="" width="46" height="64" loading="lazy" decoding="async" onerror="this.style.display='none'" style="width:46px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;background:var(--pill-bg)" />
+              <img src="${escapeHtml(p.thumbnail || `https://archive.org/services/img/${encodeURIComponent(p.identifier)}`)}" alt="" width="46" height="64" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" style="width:46px;height:64px;object-fit:contain;object-position:center;border-radius:8px;flex-shrink:0;background:linear-gradient(160deg,var(--bg-surface-high),var(--bg-surface-low))" />
               <div style="min-width:0;flex:1">
                 <div class="text-truncate" style="font-weight:700">${escapeHtml(p.title || p.identifier)}</div>
                 <div style="font-size:0.8rem;color:var(--text-muted)">${escapeHtml(note)}${p.updatedAt ? ` • ${escapeHtml(fmtDate(p.updatedAt))}` : ''}</div>
@@ -132,7 +132,17 @@ export function renderLibraryPage({ root, query }) {
         : `<div class="empty-state"><h3>No downloads yet</h3><p>Files you download from any book, audiobook, film, or image page will be listed here for quick re-download.</p><a href="/" class="btn-gold" data-nav>Explore Archives</a></div>`;
     } else if (activeTab === 'offline') {
       bodyHtml = offlineBooks === null
-        ? `<div class="empty-state"><h3>Loading offline books…</h3><p>Checking what is saved on this device.</p></div>`
+        ? `<p class="sr-only" role="status">Loading offline books…</p>
+          <div aria-hidden="true" style="display:flex;flex-direction:column;gap:10px">${Array.from({ length: 3 }).map(() => `
+            <div class="surface-card" style="margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px">
+              <span class="skeleton" style="width:46px;height:64px;border-radius:8px;flex-shrink:0"></span>
+              <div style="min-width:0;flex:1 1 220px">
+                <div class="skeleton" style="height:18px;width:min(280px,78%)"></div>
+                <div class="skeleton" style="height:14px;width:min(340px,92%);margin-top:8px"></div>
+              </div>
+              <span class="skeleton" style="width:150px;max-width:60vw;height:40px;border-radius:999px"></span>
+            </div>`).join('')}
+          </div>`
         : offlineBooks.length
         ? `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
@@ -145,7 +155,7 @@ export function renderLibraryPage({ root, query }) {
           <div style="display:flex;flex-direction:column;gap:10px">
             ${offlineBooks.map((b) => `
               <div class="surface-card" style="margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px">
-                ${b.thumbnail ? `<img src="${escapeHtml(b.thumbnail)}" alt="" width="46" height="64" loading="lazy" decoding="async" onerror="this.style.display='none'" style="width:46px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;background:var(--pill-bg)" />` : ''}
+                ${b.thumbnail ? `<img src="${escapeHtml(b.thumbnail)}" alt="" width="46" height="64" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" style="width:46px;height:64px;object-fit:contain;object-position:center;border-radius:8px;flex-shrink:0;background:linear-gradient(160deg,var(--bg-surface-high),var(--bg-surface-low))" />` : `<span aria-hidden="true" style="width:46px;height:64px;border-radius:8px;flex-shrink:0;background:linear-gradient(160deg,var(--bg-surface-high),var(--bg-surface-low))"></span>`}
                 <div style="min-width:0;flex:1 1 220px">
                   <div style="font-weight:700;overflow-wrap:anywhere">${escapeHtml(b.title)}</div>
                   <div style="font-size:0.8rem;color:var(--text-muted)">

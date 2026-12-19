@@ -184,6 +184,147 @@ function currentPathname() {
   }
 }
 
+/* ── structured-data helpers ─────────────────────────────────────
+ * Google's Rich Results Test renders JS, so the client graph below
+ * REPLACES the server-injected graph (functions/_botBody.js) in the
+ * rendered DOM. It must therefore carry the same detectable items:
+ * a valid BreadcrumbList on every non-home page (the one rich
+ * result every page type here qualifies for) plus the page's own
+ * typed node(s). AudioObject/FAQPage/CollectionPage alone detect
+ * as "No items" — Google only reports supported rich-result types.
+ */
+
+const SITE_ORIGIN = 'https://ebookmela.co.in';
+
+export function siteOrigin() {
+  try {
+    return window.location.protocol.startsWith('http')
+      ? window.location.origin : SITE_ORIGIN;
+  } catch { return SITE_ORIGIN; }
+}
+
+/** Seconds → ISO 8601 duration (PT1H2M3S), or undefined. */
+export function isoDurationFromSeconds(seconds) {
+  const total = Math.round(Number(seconds));
+  if (!Number.isFinite(total) || total <= 0) return undefined;
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return `PT${h ? `${h}H` : ''}${m ? `${m}M` : ''}${s || (!h && !m) ? `${s}S` : ''}`;
+}
+
+/**
+ * aggregateRating + review nodes from REAL archive.org reviews
+ * only (item.reviews from getItemMetadata). Returns {} when there
+ * is no star-rated review — ratings are never fabricated. Attach
+ * to a Google review-snippet-eligible type (Book, Movie,
+ * MusicRecording, MediaObject subtype incl. Audiobook/ImageObject,
+ * SoftwareApplication).
+ */
+export function reviewJsonLd(reviews) {
+  const rated = (Array.isArray(reviews) ? reviews : [])
+    .filter((r) => Number(r?.stars) >= 1 && Number(r?.stars) <= 5);
+  if (!rated.length) return {};
+  const avg = rated.reduce((a, r) => a + Number(r.stars), 0) / rated.length;
+  return {
+    aggregateRating: {
+      '@type': 'AggregateRating',
+      ratingValue: Math.round(avg * 10) / 10,
+      reviewCount: rated.length,
+      bestRating: 5,
+      worstRating: 1
+    },
+    review: rated.slice(0, 3).map((r) => ({
+      '@type': 'Review',
+      author: { '@type': 'Person', name: String(r.reviewer || 'Archive reader').slice(0, 90) },
+      reviewRating: {
+        '@type': 'Rating', ratingValue: Number(r.stars), bestRating: 5, worstRating: 1
+      },
+      ...(r.title ? { name: String(r.title).slice(0, 140) } : {}),
+      ...(r.body ? { reviewBody: String(r.body).slice(0, 500) } : {}),
+      ...(/^\d{4}-\d{2}-\d{2}/.test(String(r.date || ''))
+        ? { datePublished: String(r.date).slice(0, 10) } : {})
+    }))
+  };
+}
+
+/** Route segment → hub crumb [path, label] for typed item pages. */
+const CRUMB_HUBS = {
+  book: ['/books', 'Books'], read: ['/books', 'Books'],
+  watch: ['/video', 'Cinema & Video'],
+  audio: ['/audio', 'Audiobooks & Audio'],
+  image: ['/images', 'Images'], software: ['/software', 'Software'],
+  item: ['/books', 'Books'], creator: ['/books', 'Books'],
+  blog: ['/blog', 'Blog']
+};
+const CRUMB_LABELS = {
+  books: 'Books', audio: 'Audiobooks', video: 'Cinema & Films',
+  images: 'Images', software: 'Software', bengali: 'Bengali Collection',
+  collections: 'Collections', search: 'Search', blog: 'Blog',
+  about: 'About', faq: 'FAQ', features: 'Features', updates: 'Updates',
+  products: 'Shop', pro: 'Pro', donate: 'Donate', contact: 'Contact',
+  privacy: 'Privacy Policy', terms: 'Terms of Use', dmca: 'Copyright & DMCA'
+};
+
+/**
+ * BreadcrumbList for the current route, or null on the home page.
+ * Item routes: Home › Hub › <page title>. Hub/static routes:
+ * Home › <label>. Every item URL is absolute, as Google requires.
+ */
+export function breadcrumbJsonLd(pageTitle, pathname = currentPathname()) {
+  const path = normalizePath(pathname);
+  if (path === '/') return null;
+  const origin = siteOrigin();
+  const segments = path.split('/').filter(Boolean);
+  const leaf = String(pageTitle || '')
+    .replace(/\s*\|\s*LibraVault.*$/i, '')
+    .replace(/\s*—\s*(Studio Audio|Watch|High-Res Image)$/i, '')
+    .trim();
+  const crumbs = [['LibraVault', `${origin}/`]];
+  const hub = segments.length > 1 ? CRUMB_HUBS[segments[0]] : null;
+  if (hub) crumbs.push([hub[1], `${origin}${hub[0]}`]);
+  const leafName = segments.length > 1
+    ? (leaf || segments[segments.length - 1])
+    : (CRUMB_LABELS[segments[0]] || leaf || segments[0]);
+  crumbs.push([leafName, `${origin}${path}`]);
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map(([name, item], i) => ({
+      '@type': 'ListItem', position: i + 1, name, item
+    }))
+  };
+}
+
+/** WebSite + Organization nodes (home page / default graph). */
+export function siteJsonLdNodes(description) {
+  const origin = siteOrigin();
+  return [
+    {
+      '@type': 'WebSite',
+      '@id': `${origin}/#website`,
+      name: 'LibraVault',
+      url: `${origin}/`,
+      ...(description ? { description } : {}),
+      publisher: { '@id': `${origin}/#organization` },
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: {
+          '@type': 'EntryPoint',
+          urlTemplate: `${origin}/search?q={search_term_string}`
+        },
+        'query-input': 'required name=search_term_string'
+      }
+    },
+    {
+      '@type': 'Organization',
+      '@id': `${origin}/#organization`,
+      name: 'LibraVault',
+      url: `${origin}/`,
+      logo: `${origin}/icons/icon-512.png`
+    }
+  ];
+}
+
 function setMeta(attr, key, value) {
   if (!value) return;
   let el = document.querySelector(`meta[${attr}="${key}"]`);
@@ -236,13 +377,28 @@ export function updatePageSeo({
 
   const ldEl = document.getElementById('ld-json-root');
   if (ldEl) {
-    const schema = jsonLd || {
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      name: 'LibraVault',
-      description: cleanDesc
-    };
-    ldEl.textContent = JSON.stringify(schema);
+    // Normalise whatever the page passed (single node or @graph)
+    // into one @graph and guarantee a detectable BreadcrumbList
+    // on non-home pages — the rendered DOM is what Google's Rich
+    // Results Test reads, and unsupported types alone (AudioObject,
+    // FAQPage, CollectionPage) report "No items detected".
+    let nodes;
+    if (jsonLd && Array.isArray(jsonLd['@graph'])) {
+      nodes = [...jsonLd['@graph']];
+    } else if (jsonLd) {
+      const { '@context': _ctx, ...node } = jsonLd;
+      nodes = [node];
+    } else {
+      nodes = siteJsonLdNodes(cleanDesc);
+    }
+    const crumbPath = canonicalPath || currentPathname();
+    if (!nodes.some((n) => n && n['@type'] === 'BreadcrumbList')) {
+      const breadcrumb = breadcrumbJsonLd(fullTitle, crumbPath);
+      if (breadcrumb) nodes.push(breadcrumb);
+    }
+    ldEl.textContent = JSON.stringify({
+      '@context': 'https://schema.org', '@graph': nodes
+    });
   }
 }
 

@@ -57,6 +57,7 @@ import { legacyRedirect } from './_legacy.js';
 import {
   buildCollectionJsonLd, buildFacetBody, buildGenericBody, buildHubBody,
   buildItemBody, buildItemFaqs, buildItemFallbackBody, buildItemJsonLd,
+  buildSiteJsonLd,
   facetQueryFor, fetchFacetItems, fetchItemStats, fetchJsonTimeout,
   injectBotBody, isAdultMeta, languageCodes, primaryRoute
 } from './_botBody.js';
@@ -161,37 +162,44 @@ async function shellHtml(env, url) {
  * Human item page: static shell + cover resource hints, zero
  * metadata fetch.
  *
- * MAIN COVER lazy load (user order 2026-12-19): on /book/ /audio/
- * /software/ /item/ the main cover now lazy-loads client-side —
- * instant gradient/initials placeholder in the reserved box, real
- * cover fetch started right after first paint/idle
- * (itemDetailsPage.js / audioPlayerPage.js bindLazyMainCover). A
- * server <link rel="preload"> for that cover would fetch it at
- * HTML-parse time and defeat the lazy intent, so for those routes
- * this response carries ONLY the archive.org preconnects (warm
- * connection for the deferred fetch + metadata API). If the shell
- * already has both preconnects there is nothing to inject and the
- * plain shell is served via next().
+ * MAIN COVER eager load (user order 2026-12-19, reversing the
+ * v1.10.2 lazy main cover): on /book/ /audio/ /software/ /item/
+ * (and /watch/, whose poster preload never went away) the main
+ * cover loads FIRST. This response injects
+ * <link rel="preload" as="image" fetchpriority="high"> for the
+ * cover so its download starts at HTML-parse time, before JS and
+ * before the client metadata round-trip; the client then renders
+ * the cover <img src> immediately with loading="eager"
+ * fetchpriority="high" (itemDetailsPage.js / audioPlayerPage.js),
+ * reusing the preloaded bytes. Everything else (similar items,
+ * grids, rails, cards) stays loading="lazy" client-side.
+ * /image/ stays excluded (HUMAN_COVER_PRELOAD_REGEX): its main
+ * image is the first gallery file, not services/img, and that
+ * <img> already renders eager/high client-side.
  *
- * Honest LCP trade-off: the cover is the LCP element on these pages
- * (PageSpeed mobile LCP 4.8s, CLS 0), so dropping the preload +
- * deferring the fetch can make measured LCP later, not earlier.
- * The placeholder is paintable at first paint and the deferred img
- * keeps fetchpriority="high" and starts at first paint/idle (never
- * on scroll), which bounds the delay to roughly one frame + idle
- * instead of a scroll wait. /watch/ keeps its poster preload: the
- * watch poster is not part of the main-cover lazy change, and
- * removing its preload would regress watch LCP for no lazy gain.
- * Its href must match the client's cover URL byte-for-byte or the
- * preload is wasted: web-app/js/services/archiveApi.js
+ * The preload href must match the client's cover URL byte-for-byte
+ * or the preload is wasted: web-app/js/services/archiveApi.js
  * getThumbnailUrl(cleanId) = services/img/<encodeURIComponent(id)>,
  * where cleanId is the router-decoded param, trimmed
- * (getItemMetadata). Mirror that exactly, including the router's
+ * (getItemMetadata); item.thumbnail is exactly that string and is
+ * what the client puts in <img src> (and the hero backdrop).
+ * Mirror that exactly below, including the router's
  * malformed-encoding fallback (raw segment, router.js).
  * Any failure falls back to next() — the plain SPA shell, never a
  * dead end. Headers mirror web-app/_headers /* (function responses
  * ignore that file): HTML revalidates so a new release stamp is
  * picked up at once; Vary because bot HTML differs at the same URL.
+ *
+ * Adult / Safe Mode: server Safe Mode on (constant/env) skips this
+ * response entirely (onRequest gate), so no cover is preloaded
+ * ahead of the client's guard. A per-browser Safe Mode toggle or
+ * an adult-tagged item is invisible server-side without a metadata
+ * fetch (deliberately not done — it would delay first byte), so
+ * the preload may fetch cover bytes the client guard then never
+ * displays unblurred: preload is not rendered, the adult gate
+ * still runs before the page handler, and the gate's own blurred
+ * cover uses this same URL. No unblurred adult cover can show
+ * before confirmation through this path.
  */
 async function humanItemPreloadResponse({ url, env, next }, rawId) {
   let identifier;
@@ -216,18 +224,14 @@ async function humanItemPreloadResponse({ url, env, next }, rawId) {
     if (!/rel="preconnect" href="https:\/\/archive\.org" crossorigin/i.test(html)) {
       hints.push('<link rel="preconnect" href="https://archive.org" crossorigin />');
     }
-    // Cover preload ONLY for /watch/ (poster; see doc comment
-    // above). Lazy main-cover routes get preconnects only.
-    const isWatchPoster = /^\/watch\//i.test(url.pathname);
-    if (isWatchPoster) {
-      hints.push(`<link rel="preload" as="image" fetchpriority="high" href="${escAttr(cover)}" />`);
-    }
-    // Nothing to inject (lazy-cover route + shell already carries
-    // both preconnects): plain SPA shell, no cover bytes fetched.
-    if (!hints.length) return next();
+    // Main-cover preload for every route this handler serves
+    // (/book/ /watch/ /audio/ /software/ /item/ — the caller has
+    // already matched HUMAN_COVER_PRELOAD_REGEX): the cover is the
+    // LCP element and loads first, ahead of JS + metadata.
+    hints.push(`<link rel="preload" as="image" fetchpriority="high" href="${escAttr(cover)}" />`);
     const injection = `\n  ${hints.join('\n  ')}`;
     // As early in <head> as possible (right after viewport, before
-    // fonts/CSS) so the preload scanner starts the poster first.
+    // fonts/CSS) so the preload scanner starts the cover first.
     if (/<meta name="viewport"[^>]*>/i.test(html)) {
       html = html.replace(/<meta name="viewport"[^>]*>/i,
         (m) => m + injection);
@@ -242,6 +246,13 @@ async function humanItemPreloadResponse({ url, env, next }, rawId) {
         'cache-control': 'no-cache',
         'x-content-type-options': 'nosniff',
         'referrer-policy': 'strict-origin-when-cross-origin',
+        // Same hints as the injected <link> tags, as a Link header:
+        // browsers start the cover/CSS from the headers before the
+        // body parses, and Cloudflare can cache + replay these as a
+        // 103 Early Hints response on repeat requests for this URL
+        // (custom domain needs the zone Early Hints toggle on).
+        // CSS stamp must match index.html (see web-app/_headers).
+        link: `<${cover}>; rel=preload; as=image; fetchpriority=high, </css/tokens.css?v=20261219p>; rel=preload; as=style, </css/layout.css?v=20261219p>; rel=preload; as=style, </css/components.css?v=20261219p>; rel=preload; as=style, <https://archive.org>; rel=preconnect, <https://archive.org>; rel=preconnect; crossorigin`,
         vary: 'User-Agent'
       }
     });
@@ -283,12 +294,18 @@ function withCollectionJsonLd(html, opts) {
 
 /** Head injection shared by hub/static bot pages. */
 function applyHead(html, { title, desc, canonicalUrl, ogType = 'website' }) {
-  const jsonLd = JSON.stringify(buildCollectionJsonLd({
-    name: title.replace(/ \| LibraVault$/, ''),
-    description: desc,
-    canonicalUrl,
-    origin: new URL(canonicalUrl).origin
-  })).replace(/</g, '\\u003c');
+  // Home carries WebSite + Organization; hubs/static pages carry
+  // CollectionPage + BreadcrumbList (the detectable item there).
+  const origin = new URL(canonicalUrl).origin;
+  const isHome = new URL(canonicalUrl).pathname === '/';
+  const jsonLd = JSON.stringify(isHome
+    ? buildSiteJsonLd({ origin, description: desc })
+    : buildCollectionJsonLd({
+        name: title.replace(/ \| LibraVault$/, ''),
+        description: desc,
+        canonicalUrl,
+        origin
+      })).replace(/</g, '\\u003c');
   return html
     .replace(/<title>[^<]*<\/title>/i, `<title>${escAttr(title)}</title>`)
     .replace(/<meta name="description" content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escAttr(desc)}" />`)

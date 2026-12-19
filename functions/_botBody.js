@@ -893,24 +893,66 @@ export function buildItemJsonLd({
     const orgs = publishers.map((name) => ({ '@type': 'Organization', name }));
     item.publisher = orgs.length === 1 ? orgs[0] : orgs;
   }
-  if (type === 'Book') {
+  if (type === 'Book' || type === 'Audiobook') {
+    item['@id'] = `${canonicalUrl}#item`;
     const isbn = isbnOf(m);
     if (isbn) item.isbn = isbn;
-    const pages = pagesOf(m);
-    if (pages) item.numberOfPages = pages;
-    if (fileFormats(files).some((f) => /epub|pdf|kindle|daisy/i.test(f))) {
-      item.bookFormat = 'https://schema.org/EBook';
+    if (type === 'Audiobook') {
+      item.bookFormat = 'https://schema.org/AudiobookFormat';
+      item.potentialAction = {
+        '@type': 'ListenAction',
+        target: { '@type': 'EntryPoint', urlTemplate: canonicalUrl }
+      };
+    } else {
+      const pages = pagesOf(m);
+      if (pages) item.numberOfPages = pages;
+      if (fileFormats(files).some((f) => /epub|pdf|kindle|daisy/i.test(f))) {
+        item.bookFormat = 'https://schema.org/EBook';
+      }
+      // Google Book-actions edition (workExample) only when a real
+      // ISBN exists — its required fields are isbn + bookFormat +
+      // inLanguage + potentialAction; without an ISBN the flat Book
+      // still carries the review snippet, and nothing is invented.
+      if (isbn) {
+        item.workExample = {
+          '@type': 'Book',
+          '@id': `${canonicalUrl}#edition`,
+          isbn,
+          bookFormat: 'https://schema.org/EBook',
+          ...(langs.length ? { inLanguage: langs[0] } : {}),
+          ...(datePublished ? { datePublished } : {}),
+          potentialAction: {
+            '@type': 'ReadAction',
+            target: {
+              '@type': 'EntryPoint',
+              urlTemplate: `${origin}/read/${encodeURIComponent(identifier)}`
+            }
+          }
+        };
+      }
     }
   }
   if (duration) item.duration = duration;
   if (type === 'ImageObject') {
     item.contentUrl = cover;
     item.thumbnailUrl = cover;
+    item.caption = title;
+    // Google image-metadata rich result fields, real data only.
+    if (creators.length) item.creditText = creators[0];
+    if (item.license) item.acquireLicensePage = canonicalUrl;
   }
   if (type === 'SoftwareApplication') {
-    const os = subjects.find((t) => /ms-dos|windows|macintosh|apple|commodore|amiga|linux|android/i.test(t));
+    const os = subjects.find((t) => /ms-dos|windows|macintosh|apple|commodore|amiga|linux|android/i.test(t))
+      || collections.find((c) => /msdos|apple|commodore|amiga/i.test(c));
     if (os) item.operatingSystem = os;
-    if (subjects.length) item.applicationCategory = subjects[0];
+    // applicationCategory must be a schema.org category value —
+    // only when the subjects actually support one, never a guess.
+    if (subjects.some((t) => /\bgames?\b/i.test(t))
+        || collections.some((c) => /game/i.test(c))) {
+      item.applicationCategory = 'GameApplication';
+    } else if (subjects.some((t) => /education|educational/i.test(t))) {
+      item.applicationCategory = 'EducationalApplication';
+    }
     // Google's software-app rich result requires offers.price;
     // the download is genuinely free, so price 0 is truthful.
     item.offers = {
@@ -933,7 +975,33 @@ export function buildItemJsonLd({
     if (shown.length) item.review = shown;
   }
   const faqs = buildItemFaqs({ identifier, metadata: m, files });
-  const graph = [item, breadcrumb];
+  const graph = [item];
+  if (type === 'Movie') {
+    // VideoObject is Google's detectable video rich result (name,
+    // description, thumbnailUrl, uploadDate required); the Movie
+    // node above carries director/datePublished/real reviews for
+    // the review snippet. uploadDate = real archive.org addeddate
+    // when present, else metadata date/year — never invented.
+    const added = firstValue(m.addeddate || m.publicdate).slice(0, 10);
+    const videoFile = (Array.isArray(files) ? files : []).find((f) =>
+      /\.(mp4|m4v|webm|ogv)$/i.test(String(f?.name || '')));
+    graph.push({
+      '@type': 'VideoObject',
+      name: title,
+      description: description
+        || `Watch ${title} on LibraVault, streamed from the Internet Archive.`,
+      thumbnailUrl: cover,
+      uploadDate: /^\d{4}-\d{2}-\d{2}$/.test(added) ? added
+        : (datePublished || undefined),
+      ...(duration ? { duration } : {}),
+      ...(videoFile?.name ? {
+        contentUrl: `https://archive.org/download/${encodeURIComponent(identifier)}/${encodeURIComponent(videoFile.name).replace(/%2F/g, '/')}`
+      } : {}),
+      embedUrl: `https://archive.org/embed/${encodeURIComponent(identifier)}`,
+      url: canonicalUrl
+    });
+  }
+  graph.push(breadcrumb);
   if (faqs.length >= 2) {
     graph.push({
       '@type': 'FAQPage',
@@ -980,5 +1048,44 @@ export function buildCollectionJsonLd({
     '@graph': [page, breadcrumbJsonLd([
       ['LibraVault', `${origin}/`], [name, canonicalUrl]
     ])]
+  };
+}
+
+/**
+ * Home-page graph: WebSite (with SearchAction) + Organization.
+ * Sitelinks search box was retired by Google (2024) and
+ * Organization is a knowledge-panel signal, so neither is a
+ * guaranteed Rich Results Test item — they are correct, honest
+ * markup regardless. Every other page carries a BreadcrumbList,
+ * which is detectable.
+ */
+export function buildSiteJsonLd({ origin, description = '' }) {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': `${origin}/#website`,
+        name: 'LibraVault',
+        url: `${origin}/`,
+        ...(description ? { description } : {}),
+        publisher: { '@id': `${origin}/#organization` },
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: {
+            '@type': 'EntryPoint',
+            urlTemplate: `${origin}/search?q={search_term_string}`
+          },
+          'query-input': 'required name=search_term_string'
+        }
+      },
+      {
+        '@type': 'Organization',
+        '@id': `${origin}/#organization`,
+        name: 'LibraVault',
+        url: `${origin}/`,
+        logo: `${origin}/icons/icon-512.png`
+      }
+    ]
   };
 }

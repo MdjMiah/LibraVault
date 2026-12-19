@@ -3,15 +3,14 @@
  * Includes in-memory + sessionStorage 10-minute TTL caching,
  * Solr clause sanitization, and 4-tier related video discovery.
  */
-import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261219o';
-import { groupArchiveFiles, isBrowserPlayableVideo } from '../utils/fileGrouper.js?v=20261219o';
-import { getSettings } from './dataService.js?v=20261219o';
+import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261219p';
+import { getSettings } from './dataService.js?v=20261219p';
 import {
   sanitizeItemFilters, applyItemFilters, itemFiltersFingerprint
-} from './itemFilters.js?v=20261219o';
+} from './itemFilters.js?v=20261219p';
 import {
   ADULT_TERMS, isAdultMetadata, resolveAdultMode
-} from './adultContent.js?v=20261219o';
+} from './adultContent.js?v=20261219p';
 
 // Re-exported for existing importers; the definitions live in
 // adultContent.js (detection + mode rules in one place).
@@ -348,6 +347,11 @@ export async function getItemMetadata(identifier) {
     && Array.isArray(cached.reviews) && cached.reviews.every((r) => r && 'reviewerItemname' in r)) return cached;
   if (inflight.has(cacheKey)) return inflight.get(cacheKey);
   const promise = (async () => {
+  // fileGrouper is only needed for item metadata (never on home/hub
+  // first paint), so it lazy-loads in parallel with the fetch below
+  // instead of shipping in the initial graph.
+  const fileGrouperReady = import('../utils/fileGrouper.js?v=20261219p');
+  fileGrouperReady.catch(() => {}); // awaited below; avoid unhandled if fetch throws first
   const fetchMeta = async (opts) => {
     const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(cleanId)}`, opts);
     if (!res.ok) throw new Error(`Could not load item metadata (${res.status})`);
@@ -370,6 +374,7 @@ export async function getItemMetadata(identifier) {
   }
 
   const m = json.metadata;
+  const { groupArchiveFiles, isBrowserPlayableVideo } = await fileGrouperReady;
   const groupedFiles = groupArchiveFiles(cleanId, json.files || []);
   const reviews = (json.reviews || []).map((r) => ({
     reviewer: normalizeField(r.reviewer, 'Archive Reader'),
@@ -393,6 +398,12 @@ export async function getItemMetadata(identifier) {
     date: normalizeField(m.date, ''),
     publisher: normalizeField(m.publisher, ''),
     language: normalizeField(m.language, ''),
+    // Real identifiers/dates for JSON-LD only when metadata carries
+    // them (never fabricated): ISBN + page count for Book editions,
+    // addeddate = archive.org upload date for VideoObject.
+    isbn: normalizeField(m.isbn, ''),
+    pages: Number(m.imagecount || m.pages || 0) || 0,
+    addedDate: normalizeField(m.addeddate || m.publicdate, ''),
     rights: normalizeField(m.rights || m.possible_copyright_status, 'Open Archive'),
     licenseUrl: normalizeField(m.licenseurl, ''),
     runtime: normalizeField(m.runtime, ''),

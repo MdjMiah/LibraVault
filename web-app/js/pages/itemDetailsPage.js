@@ -5,13 +5,13 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219o';
-import { getSettings } from '../services/dataService.js?v=20261219o';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219o';
-import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261219o';
-import { libraryStore } from '../store/libraryStore.js?v=20261219o';
-import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219p';
+import { getSettings } from '../services/dataService.js?v=20261219p';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219p';
+import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261219p';
+import { libraryStore } from '../store/libraryStore.js?v=20261219p';
+import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219p';
+import { updatePageSeo, reviewJsonLd } from '../utils/seo.js?v=20261219p';
 import {
   getItemRoute,
   renderMediaCard,
@@ -20,11 +20,12 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261219o';
-import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261219o';
-import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261219o';
-import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219o';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219o';
+} from '../components/ui.js?v=20261219p';
+import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261219p';
+import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261219p';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219p';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219p';
+import { itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261219p';
 
 /** Safe Mode from settings, guarded — any failure means Full mode. */
 function safeModeOn() {
@@ -32,110 +33,59 @@ function safeModeOn() {
 }
 
 /**
- * MAIN COVER lazy load (user order 2026-12-19: images lazy load, the
- * main item cover also shows after lazy load).
+ * MAIN COVER eager load (user order 2026-12-19: the main item cover
+ * loads FIRST — reversing the v1.10.2 lazy main cover; similar
+ * items and every grid/rail/card stay loading="lazy").
  *
- * The hero paints instantly with a gradient + initials placeholder
- * inside the reserved .detail-cover-box (aspect-ratio, so zero CLS);
- * the real archive.org cover <img> is rendered WITHOUT src and its
- * fetch starts right after first paint / first idle moment — NOT on
- * scroll — then fades in. The blurred hero backdrop shares the cover
- * URL, so its background-image is deferred to the same moment or it
- * would fetch the cover eagerly and defeat the lazy intent.
+ * The cover <img> renders WITH src in the markup below,
+ * loading="eager" fetchpriority="high" decoding="async", so the
+ * fetch starts the moment the hero is inserted — no
+ * IntersectionObserver / requestIdleCallback / rAF deferral. On a
+ * direct load the server has already preloaded the same URL
+ * (functions/[[path]].js, services/img/<id>), so these bytes are
+ * normally in flight or cached before metadata even lands; on SPA
+ * navigation the eager img is the first cover fetch. The blurred
+ * hero backdrop shares the cover URL and is set inline in the
+ * markup too (same bytes, no second download).
  *
- * Honest LCP trade-off: this cover IS the LCP element on item pages
- * (PageSpeed mobile LCP 4.8s, CLS 0). Deferring its fetch can make
- * the measured LCP later, not earlier — the placeholder is paintable
- * content immediately, but Chrome's LCP usually still credits the
- * large cover image when it lands. Mitigations, in order: the server
- * no longer preloads the cover for this route (functions/[[path]].js
- * keeps only the archive.org preconnects, so the connection is warm);
- * the fetch starts at first paint/idle (double-rAF -> rIC with a
- * 350ms timeout, IntersectionObserver as an accelerator, plain
- * timeout fallback), never waiting for scroll; and the deferred img
- * keeps fetchpriority="high". Net effect to expect: same-or-slightly-
- * later LCP timestamp, but the user sees a finished-looking hero
- * (placeholder + title + CTAs) at first paint instead of an empty
- * cover box, and cover bytes no longer compete with first paint.
+ * The instant gradient + initials placeholder stays behind the img
+ * inside the reserved .detail-cover-box (uniform aspect-ratio, so
+ * zero CLS; object-fit per cover-uniform rule in the markup) and
+ * the cover fades in over it — this binder only flips
+ * .is-loaded/.is-error for that fade, including the already-cached
+ * case (complete before listeners attach).
  *
  * Error: bindImageFallbacks (ui.js) retries once, then swaps in the
  * procedural cover; until/unless that lands the placeholder stays.
  * Adult items never reach here unconfirmed (adultGate wraps the
- * route), and the placeholder itself carries no image, so no adult
- * cover can show unblurred through this path.
- * Returns a cancel function for route cleanup.
+ * route, and this handler only runs after confirmation), and Safe
+ * Mode unlicensed items return before this markup, so no adult /
+ * unlicensed cover is rendered through this path. (The server
+ * preload is pattern-based with no metadata fetch; see
+ * functions/[[path]].js for that trade-off.)
+ * Returns a no-op cleanup for route teardown symmetry.
  */
-function bindLazyMainCover(root) {
+function bindEagerMainCover(root) {
   const box = root.querySelector('.detail-cover-box.cover-lazy-box');
   const img = box?.querySelector('img.cover-lazy-img');
   if (!box || !img) return () => {};
   const backdrop = root.querySelector('.hero-backdrop.cover-lazy-backdrop');
-  let started = false;
-  let cancelled = false;
-  let idleId = null;
-  let timerId = null;
-  let observer = null;
-
-  const cleanupSchedule = () => {
-    if (idleId !== null && 'cancelIdleCallback' in window) cancelIdleCallback(idleId);
-    if (timerId !== null) clearTimeout(timerId);
-    observer?.disconnect();
-    idleId = timerId = observer = null;
-  };
-
-  img.addEventListener('load', () => {
+  const markLoaded = () => {
     box.classList.remove('is-error');
     box.classList.add('is-loaded');
     backdrop?.classList.add('is-loaded');
-  });
+  };
+  img.addEventListener('load', markLoaded);
   img.addEventListener('error', () => {
     // Placeholder stays visible; a successful retry (bindImageFallbacks)
     // fires 'load' and clears this. Final failure swaps in the
     // procedural cover over the placeholder.
     if (!box.classList.contains('is-loaded')) box.classList.add('is-error');
   });
-
-  const start = () => {
-    if (started || cancelled || !img.isConnected) return;
-    started = true;
-    cleanupSchedule();
-    const src = img.dataset.lazyCoverSrc;
-    if (!src) { box.classList.add('is-error'); return; }
-    if (backdrop?.dataset.lazyBackdropSrc) {
-      backdrop.style.backgroundImage = `url("${backdrop.dataset.lazyBackdropSrc}")`;
-    }
-    // Markup carries loading="lazy"; once we deliberately start the
-    // fetch, flip to eager so the browser cannot re-defer it for
-    // being (momentarily) outside its lazy threshold.
-    img.loading = 'eager';
-    img.src = src;
-    if (img.complete && img.naturalWidth > 0) {
-      box.classList.add('is-loaded');
-      backdrop?.classList.add('is-loaded');
-    }
-  };
-
-  // Accelerator: cover already in/near the viewport (the normal
-  // above-the-fold case) starts as soon as the browser reports it.
-  if ('IntersectionObserver' in window) {
-    observer = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) start();
-    }, { rootMargin: '200px' });
-    observer.observe(box);
-  }
-  // Guarantee: after first paint (double rAF), at first idle with a
-  // hard 350ms cap — fetch never waits for scroll, even if the page
-  // was restored mid-scroll with the cover off-screen.
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (started || cancelled) return;
-    if ('requestIdleCallback' in window) {
-      idleId = requestIdleCallback(start, { timeout: 350 });
-    } else {
-      timerId = setTimeout(start, 120);
-    }
-  }));
-
-  return () => { cancelled = true; cleanupSchedule(); };
+  // Preloaded/cached cover may already be complete before this
+  // binder runs (same synchronous render) — fade it in now.
+  if (img.complete && img.naturalWidth > 0) markLoaded();
+  return () => {};
 }
 
 /**
@@ -158,26 +108,17 @@ function amazonBuyUrl(item) {
   return `https://www.amazon.in/s?${params.toString()}`;
 }
 
-export async function renderItemDetailsPage({ root, params, navigate }) {
+export async function renderItemDetailsPage({ root, params, navigate, pathname }) {
   const id = params.id;
-  // Skeleton mirrors the final hero's children/heights (see
-  // .detail-skeleton-info in css/components.css) so the hero does
-  // not grow and shove Similar/About down when metadata lands.
-  root.innerHTML = `
-    <div class="detail-hero" aria-hidden="true">
-      <div class="detail-cover-box skeleton"></div>
-      <div class="detail-info detail-skeleton-info">
-        <div class="skeleton sk-top" style="width:150px;border-radius:999px"></div>
-        <div class="skeleton sk-title" style="width:82%"></div>
-        <div class="skeleton sk-creator" style="width:220px;max-width:100%;border-radius:999px"></div>
-        <div class="skeleton sk-follow" style="width:110px;border-radius:999px"></div>
-        <div class="skeleton sk-chips" style="width:min(420px,100%);border-radius:999px"></div>
-        <div class="skeleton sk-primary" style="width:min(380px,100%);border-radius:999px"></div>
-        <div class="skeleton sk-tiles" style="width:min(520px,100%)"></div>
-        <div class="skeleton sk-collection" style="width:min(440px,100%);border-radius:999px"></div>
-      </div>
-    </div>
-  `;
+  // Skeleton mirrors the final page (hero cover/title/meta/actions +
+  // Similar Works rail, same classes — see itemSkeleton.js and
+  // .detail-skeleton-info in css/components.css) so nothing grows or
+  // shifts when metadata lands. Identical to the skeleton the adult
+  // gate already painted while verifying, so there is no flash or
+  // "checking" card between the two.
+  root.classList?.remove('full-bleed');
+  root.innerHTML = itemDetailsSkeletonHtml(
+    String(pathname || '').startsWith('/software/') ? 'software' : 'texts');
 
   let item;
   try {
@@ -233,11 +174,20 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
 
   libraryStore.recordHistory(item);
   const meta = mediaTypeMeta(item.mediatype);
-  const schemaType = item.mediatype === 'movies' ? 'VideoObject'
-    : item.mediatype === 'audio' || item.mediatype === 'etree' ? 'AudioObject'
+  // Google-detectable / review-snippet-eligible types only:
+  // Movie (not bare VideoObject here — the watch page carries
+  // that), Audiobook/MusicRecording (not AudioObject, which
+  // detects as "No items"), Book, ImageObject, SoftwareApplication.
+  const schemaType = item.mediatype === 'movies' ? 'Movie'
+    : item.mediatype === 'etree' ? 'MusicRecording'
+    : item.mediatype === 'audio' ? 'Audiobook'
     : item.mediatype === 'image' ? 'ImageObject'
     : item.mediatype === 'software' ? 'SoftwareApplication'
     : 'Book';
+  const cleanIsbn = String(item.isbn || '').replace(/[^0-9Xx]/g, '').toUpperCase();
+  const isbn = (cleanIsbn.length === 10 || cleanIsbn.length === 13) ? cleanIsbn : '';
+  const osSubject = (item.subjects || []).find((t) =>
+    /ms-dos|windows|macintosh|apple|commodore|amiga|linux|android/i.test(t));
   // Typed canonical (software -> /software/:id, data/collection/web ->
   // /item/:id): /item/:id stays a working alias for every type, but the
   // canonical tag, og:url, JSON-LD url and share/copy links all point at
@@ -256,13 +206,67 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': schemaType,
+      '@id': `${canonicalUrl}#item`,
       name: item.title,
-      author: { '@type': 'Person', name: item.creator },
+      ...(schemaType === 'MusicRecording'
+        ? { byArtist: { '@type': 'Person', name: item.creator } }
+        : schemaType === 'Movie'
+          ? { director: { '@type': 'Person', name: item.creator } }
+          : schemaType === 'SoftwareApplication' || schemaType === 'ImageObject'
+            ? { creator: { '@type': 'Person', name: item.creator } }
+            : { author: { '@type': 'Person', name: item.creator } }),
       datePublished: item.year || undefined,
-      description: item.description?.slice(0, 300) || undefined,
+      description: item.description?.slice(0, 500) || undefined,
       image: item.thumbnail,
       url: canonicalUrl,
-      sameAs: getArchiveDetailsUrl(item.identifier)
+      sameAs: getArchiveDetailsUrl(item.identifier),
+      ...(item.publisher && (schemaType === 'Book' || schemaType === 'Audiobook')
+        ? { publisher: { '@type': 'Organization', name: item.publisher } } : {}),
+      // Book: real ISBN/pages only; workExample edition only when
+      // an ISBN really exists (Google's Book-actions edition
+      // requires isbn + bookFormat + potentialAction).
+      ...(schemaType === 'Book' && isbn ? {
+        isbn,
+        bookFormat: 'https://schema.org/EBook',
+        workExample: {
+          '@type': 'Book',
+          '@id': `${canonicalUrl}#edition`,
+          isbn,
+          bookFormat: 'https://schema.org/EBook',
+          ...(item.language ? { inLanguage: item.language } : {}),
+          ...(item.year ? { datePublished: item.year } : {}),
+          potentialAction: {
+            '@type': 'ReadAction',
+            target: {
+              '@type': 'EntryPoint',
+              urlTemplate: `${canonicalUrl.replace(/\/book\//, '/read/')}`
+            }
+          }
+        }
+      } : {}),
+      ...(schemaType === 'Book' && item.pages > 0
+        ? { numberOfPages: item.pages } : {}),
+      ...(schemaType === 'Audiobook'
+        ? { bookFormat: 'https://schema.org/AudiobookFormat',
+            ...(isbn ? { isbn } : {}) } : {}),
+      // SoftwareApplication: offers.price is required by Google's
+      // software-app rich result; the download is genuinely free.
+      ...(schemaType === 'SoftwareApplication' ? {
+        ...(osSubject ? { operatingSystem: osSubject } : {}),
+        // Only a category the subjects actually support — no guess.
+        ...((item.subjects || []).some((t) => /\bgames?\b/i.test(t))
+          ? { applicationCategory: 'GameApplication' }
+          : (item.subjects || []).some((t) => /education|educational/i.test(t))
+            ? { applicationCategory: 'EducationalApplication' } : {}),
+        offers: {
+          '@type': 'Offer', price: 0, priceCurrency: 'USD',
+          availability: 'https://schema.org/InStock', url: canonicalUrl
+        }
+      } : {}),
+      ...(schemaType === 'ImageObject'
+        ? { contentUrl: item.thumbnail, thumbnailUrl: item.thumbnail,
+            creditText: item.creator } : {}),
+      ...reviewJsonLd(item.reviews)
     }
   });
 
@@ -458,12 +462,12 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
 
   root.innerHTML = `
     <section class="detail-hero fade-in-up">
-      <!-- Backdrop + main cover share the archive.org cover URL; both
-           are deferred (no background-image / no img src yet) and
-           started together after first paint by bindLazyMainCover.
-           The gradient + initials placeholder paints instantly in
-           the reserved aspect-ratio box — no CLS, no empty cover. -->
-      <div class="hero-backdrop cover-lazy-backdrop" data-lazy-backdrop-src="${escapeHtml(item.thumbnail)}"></div>
+      <!-- Main cover loads FIRST: backdrop + cover img share the
+           archive.org cover URL, both set immediately in markup
+           (server preloads the same URL on direct load). The
+           gradient + initials placeholder paints instantly behind
+           it in the reserved aspect-ratio box — no CLS. -->
+      <div class="hero-backdrop cover-lazy-backdrop" style="background-image:url(&quot;${escapeHtml(item.thumbnail)}&quot;)"></div>
       <div class="hero-scrim"></div>
 
       <div class="detail-cover-box cover-lazy-box">
@@ -473,13 +477,15 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
         </div>
         <img
           class="cover-lazy-img"
-          data-lazy-cover-src="${escapeHtml(item.thumbnail)}"
+          src="${escapeHtml(item.thumbnail)}"
           alt="${escapeHtml(item.title)}"
-          loading="lazy" decoding="async" fetchpriority="high"
+          width="300" height="400"
+          loading="eager" decoding="async" fetchpriority="high"
           data-fallback-id="${escapeHtml(item.identifier)}"
           data-fallback-title="${escapeHtml(item.title)}"
           data-fallback-creator="${escapeHtml(item.creator)}"
           data-fallback-type="${escapeHtml(item.mediatype)}"
+          style="object-fit:${['texts','image','software'].includes(String(item.mediatype || '').toLowerCase()) ? 'contain' : 'cover'};object-position:center"
         />
       </div>
 
@@ -679,7 +685,7 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
 
   `;
 
-  const cancelLazyCover = bindLazyMainCover(root);
+  const cancelEagerCover = bindEagerMainCover(root);
   bindImageFallbacks(root);
   // Downloads chip: metadata usually omits the count, so fill it from
   // advancedsearch (identifier lookup). Stays hidden if no data / error.
@@ -825,7 +831,7 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
   }).catch(hideSimilarSection);
 
   return () => {
-    cancelLazyCover();
+    cancelEagerCover();
     cleanupReviews?.();
     cleanupDescTranslate();
     document.removeEventListener('click', onDocClick);

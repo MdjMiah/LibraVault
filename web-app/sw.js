@@ -1,6 +1,13 @@
 /* LibraVault service worker — app shell only, never cache archive.org media/API */
-const CACHE = 'libravault-shell-v2';
-const SHELL = ['/', '/index.html', '/manifest.json', '/css/tokens.css', '/css/layout.css', '/css/components.css', '/css/players.css', '/js/app.js', '/icons/icon-192.png', '/icons/icon-512.png'];
+const CACHE = 'libravault-shell-v3';
+// Shell CSS/JS at their STAMPED URLs — the exact URLs index.html and
+// the module graph request. The old unversioned entries precached a
+// second, never-requested copy of every stylesheet + app.js
+// (~180KB raw) at install and could not serve the stamped requests
+// offline. STAMP: update ?v= with the release stamp (a stale stamp
+// still precaches current bytes — static serving ignores the query —
+// but the cache key then misses the page's stamped requests).
+const SHELL = ['/', '/index.html', '/manifest.json', '/css/tokens.css?v=20261219p', '/css/layout.css?v=20261219p', '/css/components.css?v=20261219p', '/css/players.css?v=20261219p', '/js/app.js?v=20261219p', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });

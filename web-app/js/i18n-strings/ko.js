@@ -1,5 +1,5 @@
 // LibraVault UI strings — Korean (ko).
-// Same 147 shell keys as STRINGS.en in ../i18n.js; lazy-loaded by
+// Same 150 shell keys as STRINGS.en in ../i18n.js; lazy-loaded by
 // setLang()/initI18n() only when this language is chosen.
 // Regenerate with team/i18n-strings-gen.py; hand edits are fine too
 // (keep the key set identical — the completeness check enforces it).
@@ -151,4 +151,7 @@ export default {
   collections: "컬렉션",
   searchLanguages: "언어 검색…",
   noLanguagesFound: "언어를 찾을 수 없습니다",
+  languageCategories: "카테고리",
+  allLanguages: "모든 언어",
+  languagePanelHint: "언어를 선택하면 사이트 전체가 그 언어로 바뀝니다.",
 };

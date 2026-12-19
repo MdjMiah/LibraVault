@@ -30,10 +30,10 @@
  * Publisher uses publisher:("<name>") with the creator pattern's
  * sanitizeSolrClause + encodeURIComponent round-trip.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219o';
-import { escapeHtml, getInitials, icon, formatCount } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219o';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219p';
+import { escapeHtml, getInitials, icon, formatCount } from '../utils/format.js?v=20261219p';
+import { updatePageSeo } from '../utils/seo.js?v=20261219p';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219p';
 
 const TYPE_TABS = [
   { id: 'all', label: 'All Works', icon: 'explore' },
@@ -618,7 +618,7 @@ async function renderFacetPage({ root, params, query, kind }) {
     if (reset) {
       page = 1;
       grid.className = `media-grid ${selectedTypes.length === 1 && selectedTypes[0] === 'movies' ? 'video-grid' : ''}`;
-      grid.innerHTML = renderSkeletonCards(12, selectedTypes.includes('movies'));
+      grid.innerHTML = renderSkeletonCards(12, selectedTypes.length === 1 ? selectedTypes[0] : '');
       loadMoreBtn.classList.add('hidden');
     } else {
       loadMoreBtn.textContent = 'Loading…';

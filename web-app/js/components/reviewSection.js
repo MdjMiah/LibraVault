@@ -28,13 +28,13 @@
  *   (reviews are not needed for SEO); functions/ bot rendering
  *   never calls Firebase or this code at all.
  */
-import { escapeHtml, getInitials } from '../utils/format.js?v=20261219o';
-import { authStore } from '../store/authStore.js?v=20261219o';
-import { showToast } from './ui.js?v=20261219o';
+import { escapeHtml, getInitials } from '../utils/format.js?v=20261219p';
+import { authStore } from '../store/authStore.js?v=20261219p';
+import { showToast } from './ui.js?v=20261219p';
 import {
   listReviews, addReview, deleteLocalReview,
   REVIEW_MAX_BODY, REVIEW_MAX_TITLE, REVIEW_MAX_NAME
-} from '../services/reviewService.js?v=20261219o';
+} from '../services/reviewService.js?v=20261219p';
 
 export const REVIEW_FIRST_PAGE = 10;
 export const REVIEW_PAGE_SIZE = 10;
@@ -382,7 +382,18 @@ export function reviewsSectionHtml(item) {
       <span>Reviews</span>
       <span class="mono-tabular lv-cr-head-avg" id="lv-rev-head-avg"></span>
     </h3>
-    <div id="lv-rev-summary"><div class="lv-cr-loading">Reviews load as you scroll here…</div></div>
+    <div id="lv-rev-summary">
+      <p class="sr-only" role="status">Loading reviews…</p>
+      <div aria-hidden="true" style="display:flex;gap:22px;align-items:center;flex-wrap:wrap;padding:6px 0">
+        <div>
+          <div class="skeleton" style="height:44px;width:92px"></div>
+          <div class="skeleton" style="height:16px;width:110px;margin-top:10px;border-radius:999px"></div>
+        </div>
+        <div style="flex:1;min-width:min(260px,100%)">
+          ${[82, 64, 46, 30, 18].map((w) => `<div class="skeleton" style="height:12px;width:${w}%;margin-bottom:9px;border-radius:999px"></div>`).join('')}
+        </div>
+      </div>
+    </div>
     <form id="lv-rev-form" class="lv-cr-form" novalidate>
       <div style="font-weight:700;margin-bottom:4px">Rate this work</div>
       <p style="margin:0 0 10px;font-size:.82rem;color:var(--text-muted);line-height:1.55">

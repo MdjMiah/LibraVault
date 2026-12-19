@@ -11,12 +11,12 @@ import {
   buildCitations,
   licenseLabel,
   icon
-} from '../utils/format.js?v=20261219o';
-import { APP_VERSION } from '../data/updates.js?v=20261219o';
-import { t } from '../i18n.js?v=20261219o';
-import { authStore } from '../store/authStore.js?v=20261219o';
-import { adultCardState } from '../services/adultContent.js?v=20261219o';
-import { getSettings } from '../services/dataService.js?v=20261219o';
+} from '../utils/format.js?v=20261219p';
+import { APP_VERSION } from '../config/version.js?v=20261219p';
+import { t } from '../i18n.js?v=20261219p';
+import { authStore } from '../store/authStore.js?v=20261219p';
+import { adultCardState } from '../services/adultContent.js?v=20261219p';
+import { getSettings } from '../services/dataService.js?v=20261219p';
 
 /** Settings for card rendering, guarded — failure means defaults. */
 function cardSettings() {
@@ -114,12 +114,25 @@ export function renderMediaCard(item, { forceDetails = false } = {}) {
   const href = forceDetails ? `/item/${encodeURIComponent(item.identifier)}` : getItemRoute(item);
   const thumb = item.thumbnail || `https://archive.org/services/img/${encodeURIComponent(item.identifier)}`;
   // Intrinsic size hint matching .media-thumb-wrap aspect-ratio per
-  // type (video 16/9, audio/image 1/1, book/software 3/4) so the
-  // lazy cover reserves its box before load — zero CLS, incl. the
-  // Similar Works rail on item pages (renders via this card).
+  // type (video 16/9, audio/image 1/1, software 4/3, book/texts and
+  // unknown types 3/4) so the lazy cover reserves its box before
+  // load — zero CLS, incl. the Similar Works rail on item pages
+  // (renders via this card).
   const [thumbW, thumbH] = meta.cardClass === 'is-video' ? [640, 360]
     : (meta.cardClass === 'is-audio' || meta.cardClass === 'is-image') ? [400, 400]
+    : meta.cardClass === 'is-software' ? [400, 300]
     : [300, 400];
+  // Full-cover (object-fit:contain) types get a blurred-copy
+  // letterbox backdrop via --cover-url (components.css ::before).
+  // Video posters keep cover-fill, so no backdrop. Adult-blur cards
+  // must never leak the cover through the backdrop: the variable is
+  // not emitted at all for them (CSS also force-hides ::before).
+  // The backdrop background-image only applies after the lazy <img>
+  // loads (.is-cover-loaded, bindImageFallbacks), reusing the cached
+  // bytes — no eager fetch, lazy loading preserved.
+  const backdropStyle = (meta.cardClass !== 'is-video' && !adult.blur && /^https?:\/\//i.test(thumb))
+    ? ` style="${escapeHtml(`--cover-url:url("${thumb.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}")`)}"`
+    : '';
   if (lic) bindLicenseTips();
   const licDesc = lic
     ? (lic.kind === 'pd' ? 'Free to use — public domain.' : 'Shared under a Creative Commons license.')
@@ -127,7 +140,7 @@ export function renderMediaCard(item, { forceDetails = false } = {}) {
 
   return `
     <a class="media-card ${meta.cardClass}${adult.blur ? ' is-adult-blur' : ''} fade-in-up" href="${href}" data-nav${adult.adult ? ' data-adult="1"' : ''}>
-      <div class="media-thumb-wrap">
+      <div class="media-thumb-wrap"${backdropStyle}>
         <img
           class="media-thumb-img"
           src="${escapeHtml(thumb)}"
@@ -136,6 +149,7 @@ export function renderMediaCard(item, { forceDetails = false } = {}) {
           height="${thumbH}"
           loading="lazy"
           decoding="async"
+          fetchpriority="low"
           data-fallback-title="${escapeHtml(item.title)}"
           data-fallback-creator="${escapeHtml(item.creator || 'Internet Archive')}"
           data-fallback-id="${escapeHtml(item.identifier)}"
@@ -173,9 +187,27 @@ export function bindImageFallbacks(container) {
   container.querySelectorAll('img[data-fallback-id]').forEach((img) => {
     if (img.dataset.boundFallback) return;
     img.dataset.boundFallback = '1';
+    // Card cover backdrop: reveal the blurred letterbox copy only
+    // once the lazy cover itself has loaded (cached bytes, no extra
+    // fetch). Scoped to card thumbs — the detail-page cover also
+    // passes through here and has no backdrop. Adult-blur cards have
+    // no --cover-url and CSS force-hides ::before, so marking the
+    // wrap loaded cannot leak their cover.
+    const thumbWrap = img.classList.contains('media-thumb-img')
+      ? img.closest('.media-thumb-wrap')
+      : null;
+    const markCoverLoaded = () => {
+      if (thumbWrap && img.naturalWidth > 0) thumbWrap.classList.add('is-cover-loaded');
+    };
+    img.addEventListener('load', markCoverLoaded);
+    if (img.complete) markCoverLoaded();
     const replaceWithProcedural = () => {
       const wrap = img.parentElement;
       if (!wrap) return;
+      // Broken cover: drop the backdrop copy too — the procedural
+      // cover fills the same fixed box on the gradient alone.
+      wrap.classList.remove('is-cover-loaded');
+      wrap.style.removeProperty('--cover-url');
       const item = {
         identifier: img.dataset.fallbackId,
         title: img.dataset.fallbackTitle,
@@ -192,7 +224,14 @@ export function bindImageFallbacks(container) {
     img.addEventListener('error', () => {
       if (!img.dataset.retriedCover) {
         img.dataset.retriedCover = '1';
-        img.src = `https://archive.org/services/img/${encodeURIComponent(img.dataset.fallbackId)}?retry=1`;
+        const retrySrc = `https://archive.org/services/img/${encodeURIComponent(img.dataset.fallbackId)}?retry=1`;
+        // Point the letterbox backdrop at the retry URL too — but
+        // only if a backdrop variable exists (never for adult-blur
+        // cards, which must not gain one here).
+        if (thumbWrap && thumbWrap.style.getPropertyValue('--cover-url')) {
+          thumbWrap.style.setProperty('--cover-url', `url("${retrySrc}")`);
+        }
+        img.src = retrySrc;
       } else {
         replaceWithProcedural();
       }
@@ -408,13 +447,29 @@ export function renderGlobalFooter() {
   `;
 
   // Newsletter signup (dynamic import: commerceWidgets imports showToast
-  // from this module, so a static import would be circular).
-  import('./commerceWidgets.js?v=20261219o')
-    .then(({ mountNewsletter }) => {
-      const slot = footer.querySelector('[data-footer-newsletter]');
-      if (slot) mountNewsletter(slot, { source: 'footer', variant: 'footer' });
-    })
-    .catch(() => {});
+  // from this module, so a static import would be circular). Deferred
+  // until the footer nears the viewport: commerceWidgets pulls the
+  // whole commerce + payment services (~87KB) and a reader who never
+  // scrolls to the footer should not download them on first paint.
+  const newsSlot = footer.querySelector('[data-footer-newsletter]');
+  if (newsSlot && !newsSlot.dataset.lvNewsWired) {
+    newsSlot.dataset.lvNewsWired = '1';
+    const mountNews = () => import('./commerceWidgets.js?v=20261219p')
+      .then(({ mountNewsletter }) => {
+        if (newsSlot.isConnected) {
+          mountNewsletter(newsSlot, { source: 'footer', variant: 'footer' });
+        }
+      })
+      .catch(() => {});
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) { io.disconnect(); mountNews(); }
+      }, { rootMargin: '800px 0px' });
+      io.observe(newsSlot);
+    } else {
+      mountNews();
+    }
+  }
 
   footer.querySelector('#footer-share-btn')?.addEventListener('click', () => {
     shareItem({ title: 'LibraVault — Open Knowledge Atelier', url: `${window.location.origin}/` });

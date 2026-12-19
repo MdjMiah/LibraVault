@@ -1,5 +1,5 @@
 // LibraVault UI strings — Chinese (Simplified) (zh).
-// Same 147 shell keys as STRINGS.en in ../i18n.js; lazy-loaded by
+// Same 150 shell keys as STRINGS.en in ../i18n.js; lazy-loaded by
 // setLang()/initI18n() only when this language is chosen.
 // Regenerate with team/i18n-strings-gen.py; hand edits are fine too
 // (keep the key set identical — the completeness check enforces it).
@@ -151,4 +151,7 @@ export default {
   collections: "收藏集",
   searchLanguages: "搜索语言…",
   noLanguagesFound: "未找到语言",
+  languageCategories: "分类",
+  allLanguages: "所有语言",
+  languagePanelHint: "选择一种语言，整个网站都会切换为该语言。",
 };

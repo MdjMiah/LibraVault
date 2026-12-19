@@ -17,14 +17,14 @@
  * itself is shown as the language name, and an empty result links
  * into search, so no /language/<anything> URL is ever a dead end.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219o';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219o';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219p';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219p';
+import { updatePageSeo } from '../utils/seo.js?v=20261219p';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219p';
 import {
   aggregateFacetValues, facetCheckboxListHtml, bindFacetExpand, readFacetSelection,
   facetClause, parseMultiParam, withCustomValue, renderCollectionStats
-} from '../components/facetFilter.js?v=20261219o';
+} from '../components/facetFilter.js?v=20261219p';
 
 /** archive.org / ISO 639 language codes → display names. */
 export const LANGUAGE_NAMES = {
@@ -320,7 +320,7 @@ export async function renderLanguagePage({ root, params, query }) {
     grid.classList.toggle('video-grid', type.mediatype === 'movies');
     if (reset) {
       page = 1;
-      grid.innerHTML = renderSkeletonCards(12, type.mediatype === 'movies');
+      grid.innerHTML = renderSkeletonCards(12, type.mediatype);
       loadMoreBtn.classList.add('hidden');
     } else {
       loadMoreBtn.textContent = 'Loading…';

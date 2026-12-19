@@ -1,5 +1,5 @@
 // LibraVault UI strings — Indonesian (id).
-// Same 147 shell keys as STRINGS.en in ../i18n.js; lazy-loaded by
+// Same 150 shell keys as STRINGS.en in ../i18n.js; lazy-loaded by
 // setLang()/initI18n() only when this language is chosen.
 // Regenerate with team/i18n-strings-gen.py; hand edits are fine too
 // (keep the key set identical — the completeness check enforces it).
@@ -151,4 +151,7 @@ export default {
   collections: "Koleksi",
   searchLanguages: "Cari bahasa…",
   noLanguagesFound: "Bahasa tidak ditemukan",
+  languageCategories: "Kategori",
+  allLanguages: "Semua bahasa",
+  languagePanelHint: "Pilih bahasa — seluruh situs akan beralih ke bahasa itu.",
 };

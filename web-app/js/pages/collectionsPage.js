@@ -6,18 +6,18 @@
  * a PUBLIC shelf's share link encodes the whole shelf in `?d=`, so
  * it opens on any device. Private shelves have no share link.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
-import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219o';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219p';
+import { updatePageSeo } from '../utils/seo.js?v=20261219p';
+import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219p';
 import {
   listCollections, getCollection, createCollection, updateCollection,
   deleteCollection, removeItemFromCollection, decodeCollectionShare,
   collectionShareUrl, importSharedCollection
-} from '../services/collectionService.js?v=20261219o';
-import { isFinished, toggleFinished } from '../services/goalService.js?v=20261219o';
+} from '../services/collectionService.js?v=20261219p';
+import { isFinished, toggleFinished } from '../services/goalService.js?v=20261219p';
 import {
   injectCollectionWidgetCss, enhanceCardCollectionButtons
-} from '../components/collectionWidgets.js?v=20261219o';
+} from '../components/collectionWidgets.js?v=20261219p';
 
 const PAGE_CSS = `
 .lvc-hero{padding:26px 4px 6px}
@@ -27,9 +27,9 @@ const PAGE_CSS = `
 .lvc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px;margin-top:20px}
 .lvc-card{border-radius:20px;border:1px solid var(--card-border);overflow:hidden;display:flex;flex-direction:column;
   background:linear-gradient(160deg,var(--card-top),var(--card-bottom));box-shadow:var(--card-shadow)}
-.lvc-collage{display:grid;grid-template-columns:repeat(4,1fr);aspect-ratio:16/7;background:var(--pill-bg)}
-.lvc-collage img{width:100%;height:100%;object-fit:cover;display:block}
-.lvc-collage .ph{display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:1.4rem}
+.lvc-collage{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;aspect-ratio:16/7;background:linear-gradient(160deg,var(--bg-surface-high),var(--bg-surface-low))}
+.lvc-collage img{width:100%;height:100%;min-height:0;object-fit:cover;object-position:center;display:block}
+.lvc-collage .ph{display:flex;align-items:center;justify-content:center;min-height:0;color:var(--text-muted);font-size:1.4rem}
 .lvc-card-body{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
 .lvc-card-body h2{margin:0;font-size:1.12rem;color:var(--text-primary);overflow-wrap:anywhere}
 .lvc-card-body h2 a{color:inherit;text-decoration:none}
@@ -81,7 +81,7 @@ async function copyText(text, okMsg) {
 const collageHtml = (col) => {
   const thumbs = col.items.slice(0, 4);
   const cells = thumbs.map((it) =>
-    `<img src="${escapeHtml(it.thumbnail)}" alt="" width="80" height="140" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" />`);
+    `<img src="${escapeHtml(it.thumbnail)}" alt="" width="80" height="140" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" style="object-fit:${['texts','image'].includes(String(it.mediatype || '').toLowerCase()) ? 'contain' : 'cover'}" />`);
   while (cells.length < 4) cells.push('<span class="ph" aria-hidden="true">♪</span>');
   return `<div class="lvc-collage" aria-hidden="true">${cells.join('')}</div>`;
 };

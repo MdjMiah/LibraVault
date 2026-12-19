@@ -26,9 +26,10 @@
  */
 import {
   getItemMetadata, isLicensedMetadata, isSafeModeOn
-} from '../services/archiveApi.js?v=20261219o';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
+} from '../services/archiveApi.js?v=20261219p';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219p';
+import { updatePageSeo } from '../utils/seo.js?v=20261219p';
+import { renderRouteSkeleton, itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261219p';
 
 const KIND_LABEL = {
   watch: 'video',
@@ -162,18 +163,19 @@ function stillOnRoute(pathname) {
 export function withSafeModeGuard(handler, kind) {
   return async function safeModeGuardedHandler(ctx) {
     const { root, params, pathname, navigate } = ctx;
-    // Fast path check first so Full Mode never paints a checking
+    // Fast path check first so Full Mode never paints a loading
     // state or waits on metadata it does not need.
     let on = false;
     try { on = isSafeModeOn() === true; } catch { on = false; }
     if (!on) return handler(ctx);
 
-    root.classList?.remove('full-bleed');
-    root.innerHTML = `
-      <section class="surface-card" style="max-width:680px;margin:32px auto;text-align:center;padding:36px 24px" aria-busy="true">
-        <p style="margin:0 0 6px;font-size:0.7rem;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:var(--brand-gold)">Safe Mode</p>
-        <p role="status" aria-live="polite" style="margin:0;color:var(--text-secondary);line-height:1.65">Checking this work's license…</p>
-      </section>`;
+    // Loading state = the destination page's own skeleton, identical
+    // to what the page handler paints next — no "checking" card, no flash, no layout shift. Blocked /
+    // verify-error notices below replace it only on a real verdict.
+    if (!renderRouteSkeleton(root, pathname)) {
+      root.classList?.remove('full-bleed');
+      root.innerHTML = itemDetailsSkeletonHtml();
+    }
 
     const result = await checkSafeModeAccess(params.id);
     // User navigated away while checking: the new page owns #page-root

@@ -1,5 +1,5 @@
 // LibraVault UI strings — Malayalam (ml).
-// Same 147 shell keys as STRINGS.en in ../i18n.js; lazy-loaded by
+// Same 150 shell keys as STRINGS.en in ../i18n.js; lazy-loaded by
 // setLang()/initI18n() only when this language is chosen.
 // Regenerate with team/i18n-strings-gen.py; hand edits are fine too
 // (keep the key set identical — the completeness check enforces it).
@@ -151,4 +151,7 @@ export default {
   collections: "ശേഖരങ്ങൾ",
   searchLanguages: "ഭാഷ തിരയുക…",
   noLanguagesFound: "ഭാഷ കണ്ടെത്തിയില്ല",
+  languageCategories: "വിഭാഗങ്ങൾ",
+  allLanguages: "എല്ലാ ഭാഷകളും",
+  languagePanelHint: "ഒരു ഭാഷ തിരഞ്ഞെടുക്കുക — മുഴുവൻ സൈറ്റും ആ ഭാഷയിലേക്ക് മാറും.",
 };

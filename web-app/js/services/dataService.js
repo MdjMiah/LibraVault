@@ -33,9 +33,9 @@
  * payments need a server that creates the order and verifies the
  * payment signature; the browser checkout alone is not proof of payment.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from '../config/firebase.js?v=20261219o';
-import { SAFE_MODE_DEFAULT, resolveSafeMode } from '../config/siteMode.js?v=20261219o';
-import { sanitizeItemFilters } from './itemFilters.js?v=20261219o';
+import { FIREBASE_CONFIG, isFirebaseConfigured } from '../config/firebase.js?v=20261219p';
+import { SAFE_MODE_DEFAULT, resolveSafeMode } from '../config/siteMode.js?v=20261219p';
+import { sanitizeItemFilters } from './itemFilters.js?v=20261219p';
 
 const DB_KEY = 'libravault_db_v1';
 const SETTINGS_CACHE_KEY = 'libravault_settings_cache_v1';
@@ -759,8 +759,12 @@ async function ensureFirebase() {
       const base = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}`;
       try {
         await loadScript(`${base}/firebase-app-compat.js`);
-        await loadScript(`${base}/firebase-auth-compat.js`);
-        await loadScript(`${base}/firebase-firestore-compat.js`);
+        // Auth + Firestore both only need the app namespace above,
+        // so they download/parse in parallel, not one after another.
+        await Promise.all([
+          loadScript(`${base}/firebase-auth-compat.js`),
+          loadScript(`${base}/firebase-firestore-compat.js`)
+        ]);
       } catch (err) {
         return markFirebaseFallback(err, 'sdk');
       }
@@ -834,11 +838,32 @@ export function getCachedUsers() {
   return clone(usersCache);
 }
 
-// Warm-up: start the Firebase probe on first import so isDemoMode()
-// and connectionState reflect reality (connected vs demo fallback)
-// before the admin overview / auth pages render. Fire-and-forget —
-// ensureFirebase never rejects.
-if (isFirebaseConfigured()) ensureFirebase().catch(() => {});
+// Warm-up: probe Firebase so isDemoMode() and connectionState
+// reflect reality (connected vs demo fallback) before the admin
+// overview / auth pages need them — but NOT during first paint.
+// The compat SDK (app+auth+firestore+analytics) is the heaviest,
+// most legacy JS on the page and a guest reading the home page
+// needs none of it, so the probe waits for browser idle or the
+// first interaction, whichever comes first. Anything that truly
+// needs Firebase sooner (login, admin, a collection read, a
+// signed-in activity write) calls ensureFirebase() itself and
+// starts the same single-flight load immediately. Fire-and-forget
+// — ensureFirebase never rejects.
+if (isFirebaseConfigured() && typeof window !== 'undefined') {
+  let warmed = false;
+  const warm = () => {
+    if (warmed) return;
+    warmed = true;
+    ensureFirebase().catch(() => {});
+  };
+  window.addEventListener('pointerdown', warm, { once: true, passive: true });
+  window.addEventListener('keydown', warm, { once: true });
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(warm, { timeout: 3500 });
+  } else {
+    setTimeout(warm, 2500);
+  }
+}
 
 /* ───────────────────────── generic collection ops ───────────────────────── */
 

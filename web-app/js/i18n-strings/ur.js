@@ -1,5 +1,5 @@
 // LibraVault UI strings — Urdu (RTL) (ur).
-// Same 147 shell keys as STRINGS.en in ../i18n.js; lazy-loaded by
+// Same 150 shell keys as STRINGS.en in ../i18n.js; lazy-loaded by
 // setLang()/initI18n() only when this language is chosen.
 // Regenerate with team/i18n-strings-gen.py; hand edits are fine too
 // (keep the key set identical — the completeness check enforces it).
@@ -151,4 +151,7 @@ export default {
   collections: "مجموعے",
   searchLanguages: "زبان تلاش کریں…",
   noLanguagesFound: "کوئی زبان نہیں ملی",
+  languageCategories: "زمرے",
+  allLanguages: "تمام زبانیں",
+  languagePanelHint: "زبان منتخب کریں — پوری ویب سائٹ اسی زبان میں بدل جائے گی۔",
 };

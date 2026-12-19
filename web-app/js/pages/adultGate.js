@@ -21,13 +21,14 @@
  * getItemMetadata is cached/inflight-deduped, so the page's own
  * metadata call is then a cache hit.
  */
-import { getItemMetadata, getSafeSettings } from '../services/archiveApi.js?v=20261219o';
+import { getItemMetadata, getSafeSettings } from '../services/archiveApi.js?v=20261219p';
 import {
   isAdultMetadata, resolveAdultMode,
   hasAdultConfirmation, confirmAdultSession
-} from '../services/adultContent.js?v=20261219o';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
+} from '../services/adultContent.js?v=20261219p';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219p';
+import { updatePageSeo } from '../utils/seo.js?v=20261219p';
+import { renderRouteSkeleton, itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261219p';
 
 const KIND_LABEL = {
   watch: 'video',
@@ -220,17 +221,22 @@ export function withAdultGate(handler, kind = 'item') {
   return async function adultGatedHandler(ctx) {
     const { root, params, pathname, navigate } = ctx;
     // Fast path first so 'show' mode / confirmed sessions never paint
-    // a checking state or wait on metadata they do not need.
+    // a loading state or wait on metadata they do not need.
     let settings = {};
     try { settings = getSafeSettings() || {}; } catch { settings = {}; }
     const mode = resolveAdultMode(settings);
     if (mode === 'show') return handler(ctx);
     if (mode === 'warning' && hasAdultConfirmation()) return handler(ctx);
 
-    root.classList?.remove('full-bleed');
-    root.innerHTML = gateCard(`
-      <p style="margin:0 0 6px;font-size:0.7rem;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:var(--brand-gold)">LibraVault</p>
-      <p role="status" aria-live="polite" aria-busy="true" style="margin:0;color:var(--text-secondary);line-height:1.65">Checking this work…</p>`);
+    // Loading state = the destination page's own skeleton (cover,
+    // title/meta, actions, Similar rail), identical to what the page
+    // handler paints next — no "checking" card, no flash,
+    // no layout shift. The gate/hidden/error cards below are the
+    // only states that replace it, and only on a real verdict.
+    if (!renderRouteSkeleton(root, pathname)) {
+      root.classList?.remove('full-bleed');
+      root.innerHTML = itemDetailsSkeletonHtml();
+    }
 
     const result = await checkAdultAccess(params.id);
     // User navigated away while checking: the new page owns #page-root.

@@ -58,7 +58,7 @@ export const ACCOUNT_CSS = `
   border:1px solid var(--card-border);background:linear-gradient(160deg,var(--card-top),var(--card-bottom));
   transition:border-color .2s,transform .2s}
 .dash-item:hover{border-color:var(--card-border-hover);transform:translateY(-2px)}
-.dash-item img{flex:0 0 52px;width:52px;height:72px;object-fit:cover;border-radius:9px;background:var(--bg-surface-high)}
+.dash-item img{flex:0 0 52px;width:52px;height:72px;object-fit:cover;object-position:center;border-radius:9px;background:var(--bg-surface-high)}
 .dash-item .t{color:var(--text-primary);font-weight:700;line-height:1.4;display:-webkit-box;
   -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .dash-item .m{color:var(--text-muted);font-size:.82rem;margin-top:4px;line-height:1.5;overflow-wrap:anywhere}

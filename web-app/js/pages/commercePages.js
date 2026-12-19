@@ -4,22 +4,22 @@
  *  /quiz     — daily Bengali+English quiz (timer, score, leaderboard points)
  *  /redeem   — Gift Pro checkout + redeem a gift code (also /gift)
  */
-import { escapeHtml, icon, getCoverPalette, getInitials } from '../utils/format.js?v=20261219o';
-import { updatePageSeo } from '../utils/seo.js?v=20261219o';
-import { showToast } from '../components/ui.js?v=20261219o';
-import { authStore } from '../store/authStore.js?v=20261219o';
-import { listProducts } from '../services/dataService.js?v=20261219o';
-import { recordReaderActivity } from '../services/activityService.js?v=20261219o';
+import { escapeHtml, icon, getCoverPalette, getInitials } from '../utils/format.js?v=20261219p';
+import { updatePageSeo } from '../utils/seo.js?v=20261219p';
+import { showToast } from '../components/ui.js?v=20261219p';
+import { authStore } from '../store/authStore.js?v=20261219p';
+import { listProducts } from '../services/dataService.js?v=20261219p';
+import { recordReaderActivity } from '../services/activityService.js?v=20261219p';
 import {
   COMMERCE_CSS, heartButtonHtml, bindWishlistHearts,
   mountGiftPro, mountRedeemGift, mountNewsletter
-} from '../components/commerceWidgets.js?v=20261219o';
+} from '../components/commerceWidgets.js?v=20261219p';
 import {
   listWishlist, removeFromWishlist, refreshWishlistPrices,
   listPriceAlerts, removePriceAlert, simulatePriceDrop, clearDemoPrice, demoPriceFor,
   dailyQuizQuestions, scoreQuiz, recordQuizResult, bestQuizToday,
   QUIZ_SECONDS_PER_QUESTION
-} from '../services/commerceService.js?v=20261219o';
+} from '../services/commerceService.js?v=20261219p';
 
 const esc = escapeHtml;
 const inr = (n) => '₹' + (Number(n) || 0).toLocaleString('en-IN',
@@ -38,7 +38,8 @@ const PAGE_CSS = `
   border:1px solid var(--card-border);background:linear-gradient(160deg,var(--card-top),var(--card-bottom));
   box-shadow:var(--card-shadow)}
 .lvx-prod-cover{position:relative;aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;overflow:hidden;text-decoration:none}
-.lvx-prod-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lvx-prod-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center}
+.lvx-prod-cover:has(img) .lvx-prod-mark{visibility:hidden}
 .lvx-prod-mark{font-family:var(--font-editorial);font-size:2.6rem;font-weight:700;color:rgba(255,244,214,.92);
   text-shadow:0 4px 22px rgba(0,0,0,.45);line-height:1}
 .lvx-prod-body{display:flex;flex-direction:column;gap:6px;padding:16px;flex:1}
@@ -220,8 +221,8 @@ export function renderWishlistPage({ root }) {
   root.innerHTML = `<style>${COMMERCE_CSS}${PAGE_CSS}</style>
     <div class="lvx-wrap" data-lv-page="wishlist">
       <div class="lvx-grid" aria-hidden="true">
-        <div class="skeleton" style="height:280px;border-radius:19px"></div>
-        <div class="skeleton" style="height:280px;border-radius:19px"></div>
+        <div class="skeleton" style="aspect-ratio:4/5;min-height:230px;border-radius:19px"></div>
+        <div class="skeleton" style="aspect-ratio:4/5;min-height:230px;border-radius:19px"></div>
       </div>
       <p class="sr-only" role="status">Loading wishlist…</p>
     </div>`;

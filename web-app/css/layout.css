@@ -2200,3 +2200,20 @@ img.upnext-thumb[loading="lazy"],
 img.continue-thumb { aspect-ratio: 1 / 1; }
 img.upnext-thumb { aspect-ratio: 16 / 9; }
 #taxonomy-avatar-img { aspect-ratio: 1 / 1; }
+
+/* ==========================================================================
+   Cover uniformity, secondary surfaces (specialist B, 2026-12-19)
+   Design unchanged: same boxes/sizes/radius. Book + image covers show
+   FULL (object-fit:contain, set per-type inline in page JS) on a plain
+   gradient backdrop filling the empty sides — never a blurred copy of
+   the cover, so an adult cover cannot leak through the backdrop.
+   Video/audio/software keep object-fit:cover. layout.css loads before
+   components.css, so element+class selectors below outrank it.
+   ========================================================================== */
+a.hero-cover-frame,
+div.detail-cover-box:not(.skeleton) {
+  background: linear-gradient(160deg, var(--bg-surface-high), var(--bg-surface-low));
+}
+a.hero-cover-frame img { display: block; }
+img.continue-thumb { object-fit: cover; object-position: center; }
+.mini-thumb { aspect-ratio: 1 / 1; object-position: center; }
