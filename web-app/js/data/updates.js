@@ -11,9 +11,22 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.9.0';
+export const APP_VERSION = '1.9.1';
 
 export const UPDATES = [
+  {
+    version: '1.9.1',
+    date: '2026-12-19',
+    time: 'Evening IST',
+    title: 'Affiliate, streaks, coupons, referral, analytics + more',
+    summary: 'Ten new features: Amazon buy button, reading streak and leaderboard, Bengali collection, notifications, coupons, referral, admin analytics, item sitemap, reading themes, download history and resume reading.',
+    items: [
+      { tag: 'New', text: 'Buy on Amazon affiliate button with admin tag setting.' },
+      { tag: 'New', text: 'Reading streak, leaderboard and Bengali collection page.' },
+      { tag: 'New', text: 'Coupons, referral bonus Pro days and admin analytics.' },
+      { tag: 'New', text: 'Reading themes, download history, continue reading, item sitemap.' }
+    ]
+  },
   {
     version: '1.9.0',
     date: '2026-12-19',

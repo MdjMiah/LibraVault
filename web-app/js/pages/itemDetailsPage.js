@@ -5,12 +5,12 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata } from '../services/archiveApi.js?v=20261219e';
-import { getSettings } from '../services/dataService.js?v=20261219e';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219e';
-import { libraryStore } from '../store/libraryStore.js?v=20261219e';
-import { licenseLabel, escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219e';
-import { updatePageSeo } from '../utils/seo.js?v=20261219e';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata } from '../services/archiveApi.js?v=20261219f';
+import { getSettings } from '../services/dataService.js?v=20261219f';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219f';
+import { libraryStore } from '../store/libraryStore.js?v=20261219f';
+import { licenseLabel, escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219f';
+import { updatePageSeo } from '../utils/seo.js?v=20261219f';
 import {
   renderMediaCard,
   renderSkeletonCards,
@@ -18,11 +18,31 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261219e';
+} from '../components/ui.js?v=20261219f';
 
 /** Safe Mode from settings, guarded — any failure means Full mode. */
 function safeModeOn() {
   try { return getSettings()?.safeMode === true; } catch { return false; }
+}
+
+/**
+ * "Buy on Amazon" search link (title + creator). The admin-set
+ * Associates tag (Settings → Amazon affiliate tag) is appended only
+ * when it looks like a real tag; empty/invalid means a plain,
+ * untagged Amazon search link. Returns null for media Amazon does
+ * not sell this way (images, software).
+ */
+function amazonBuyUrl(item) {
+  if (!['texts', 'audio', 'etree', 'movies'].includes(item.mediatype)) return null;
+  const creator = item.creator && !['internet archive', 'unknown'].includes(item.creator.trim().toLowerCase())
+    ? item.creator.trim() : '';
+  const q = `${item.title || ''} ${creator}`.replace(/\s+/g, ' ').trim().slice(0, 140);
+  if (!q) return null;
+  const params = new URLSearchParams({ k: q });
+  let tag = '';
+  try { tag = String(getSettings()?.amazonAffiliateTag || '').trim(); } catch { tag = ''; }
+  if (/^[A-Za-z0-9._-]{1,64}$/.test(tag)) params.set('tag', tag);
+  return `https://www.amazon.in/s?${params.toString()}`;
 }
 
 export async function renderItemDetailsPage({ root, params, navigate }) {
@@ -143,6 +163,7 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
     item.groupedFiles[0]?.defaultFile ||
     null;
 
+  const buyUrl = amazonBuyUrl(item);
   let isSaved = libraryStore.isBookmarked(item.identifier);
   let menuOpen = false;
   let showAllReviews = false;
@@ -256,7 +277,9 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
           <a href="${primaryHref}" class="btn-gold" data-nav>${icon(primaryIcon, 19)} ${primaryLabel}</a>
           ${item.audios.length && primaryHref !== `/audio/${encId}` ? `<a href="/audio/${encId}" class="btn-glass" data-nav>${icon('audio', 18)} Audio Edition</a>` : ''}
           ${item.videos.length && primaryHref !== `/watch/${encId}` ? `<a href="/watch/${encId}" class="btn-glass" data-nav>${icon('video', 18)} Watch Stream</a>` : ''}
+          ${buyUrl ? `<a href="${escapeHtml(buyUrl)}" class="btn-glass" target="_blank" rel="sponsored noopener noreferrer" aria-label="Buy on Amazon (opens in a new tab)">${icon('external', 18)} Buy on Amazon</a>` : ''}
         </div>
+        ${buyUrl ? `<p style="margin:-6px 0 0;font-size:0.74rem;line-height:1.5;color:var(--text-muted)">Affiliate link — LibraVault may earn a small commission on qualifying Amazon purchases, at no extra cost to you.</p>` : ''}
 
         <!-- 4 Uniform Glass-Bevel Quick-Action Tiles -->
         <div class="quick-tiles-grid">

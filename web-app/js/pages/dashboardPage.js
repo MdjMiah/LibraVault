@@ -3,14 +3,19 @@
  * Local accounts only (see js/store/authStore.js) — all data shown here
  * comes from this browser: libraryStore + local auth users + app data files.
  */
-import { authStore } from '../store/authStore.js?v=20261219e';
-import { libraryStore } from '../store/libraryStore.js?v=20261219e';
-import { escapeHtml, icon, formatTimecode } from '../utils/format.js?v=20261219e';
-import { updatePageSeo } from '../utils/seo.js?v=20261219e';
-import { getItemRoute, showToast } from '../components/ui.js?v=20261219e';
-import { APP_VERSION, UPDATES } from '../data/updates.js?v=20261219e';
-import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261219e';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261219e';
+import { authStore } from '../store/authStore.js?v=20261219f';
+import { libraryStore } from '../store/libraryStore.js?v=20261219f';
+import { escapeHtml, icon, formatTimecode } from '../utils/format.js?v=20261219f';
+import { updatePageSeo } from '../utils/seo.js?v=20261219f';
+import { getItemRoute, showToast } from '../components/ui.js?v=20261219f';
+import { APP_VERSION, UPDATES } from '../data/updates.js?v=20261219f';
+import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261219f';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261219f';
+import { getMyStreak, getLeaderboard, getCachedStreak } from '../services/activityService.js?v=20261219f';
+import { notificationCardHtml, bindNotificationCard } from '../components/notificationCard.js?v=20261219f';
+import {
+  getSettings, ensureReferralCode, buildReferralLink, listReferralsForUser
+} from '../services/dataService.js?v=20261219f';
 
 const fmtDate = (ts) => ts
   ? new Date(ts).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
@@ -109,7 +114,36 @@ export function renderDashboardPage({ root, navigate }) {
       <div class="dash-stat"><div class="n">${st.history.length}</div><div class="l">In your history</div></div>
       <div class="dash-stat"><div class="n">${goal.todayMinutes}<span style="font-size:1rem">/${goal.dailyMinutesTarget} min</span></div>
         <div class="l">Reading goal today (${goalPct}%) • ${goal.streakDays}-day streak</div></div>
+      <a class="dash-stat" href="/leaderboard" data-nav style="text-decoration:none" title="Reading leaderboard">
+        <div class="n">🔥 <span id="dash-streak-count">${getCachedStreak() || '—'}</span></div>
+        <div class="l" id="dash-streak-label">Day streak • view leaderboard</div></a>
     </div>
+
+    <section class="dash-section">
+      <h2><span class="ic">${icon('flame', 20)}</span>Reading streak &amp; leaderboard</h2>
+      <p class="sub" id="dash-streak-sub">Read, listen, watch or download something every day to keep your flame alive.</p>
+      <div id="dash-streak-body">
+        <div class="dash-shortcuts">
+          <a class="dash-btn gold" href="/leaderboard" data-nav>${icon('trophy', 15)} View leaderboard</a>
+          <a class="dash-btn" href="/books" data-nav>${icon('books', 15)} Read something now</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="dash-section">
+      <h2><span class="ic">${icon('bell', 20)}</span>Notifications</h2>
+      <p class="sub">Announcements and streak nudges as browser notifications on this device.</p>
+      ${notificationCardHtml()}
+    </section>
+
+    <section class="dash-section">
+      <h2><span class="ic">${icon('users', 20)}</span>Invite friends, earn Pro</h2>
+      <p class="sub" data-ref-sub>Share your referral link — when a friend signs up through it,
+        you both get bonus Pro days.</p>
+      <div data-ref-body>
+        <div class="dash-empty">Loading your referral link…</div>
+      </div>
+    </section>
 
     ${section('clock', 'Continue where you left off', 'Your most recently opened books, audio and films.',
       continueItems,
@@ -143,6 +177,99 @@ export function renderDashboardPage({ root, navigate }) {
   </div>`;
 
   bindLogout(root, navigate);
+  bindNotificationCard(root);
+
+  // Referral link/code + invited list fill in async; the rest of the
+  // dashboard stays usable if the fetch ever fails.
+  (async () => {
+    const body = root.querySelector('[data-ref-body]');
+    if (!body) return;
+    const maskEmail = (email) => {
+      const [name, domain] = String(email || '').split('@');
+      if (!domain) return '';
+      return `${(name || '?').charAt(0)}***@${domain}`;
+    };
+    const copyText = async (text, label) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(`${label} copied — share it with a friend!`);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast(`${label} copied — share it with a friend!`); }
+        catch { showToast(`Copy this ${label.toLowerCase()}: ${text}`); }
+        ta.remove();
+      }
+    };
+    try {
+      const bonusDays = Math.max(0, Number(getSettings().referralBonusDays) || 0);
+      const [code, referrals] = await Promise.all([
+        ensureReferralCode(user),
+        listReferralsForUser(user.id).catch(() => [])
+      ]);
+      if (!body.isConnected) return;
+      const link = buildReferralLink(code, window.location.origin);
+      const earned = referrals.reduce(
+        (sum, r) => sum + (r.status === 'rewarded' ? Number(r.bonusDays) || 0 : 0), 0);
+      const sub = root.querySelector('[data-ref-sub]');
+      if (sub) {
+        sub.textContent = bonusDays > 0
+          ? `Share your referral link — when a friend signs up through it, you both get ${bonusDays} days of Pro free.`
+          : 'Share your referral link — friends who sign up through it are listed here.';
+      }
+      const inputStyle = 'flex:1 1 220px;min-width:0;box-sizing:border-box;min-height:48px;' +
+        'padding:12px 13px;border-radius:12px;font-size:16px;font-weight:700;' +
+        'color:var(--text-primary);background:var(--input-bg);border:1px solid var(--card-border);outline:none';
+      body.innerHTML = `
+        <div style="display:grid;gap:12px">
+          <div style="display:flex;gap:9px;flex-wrap:wrap;align-items:stretch">
+            <input readonly value="${escapeHtml(link)}" aria-label="Your referral link" style="${inputStyle}" />
+            <button type="button" class="dash-btn gold" data-ref-copy-link style="min-height:48px">
+              ${icon('copy', 15)} Copy link</button>
+          </div>
+          <div style="display:flex;gap:9px;flex-wrap:wrap;align-items:stretch">
+            <input readonly value="${escapeHtml(code)}" aria-label="Your referral code"
+              style="${inputStyle};letter-spacing:.08em" />
+            <button type="button" class="dash-btn" data-ref-copy-code style="min-height:48px">
+              ${icon('copy', 15)} Copy code</button>
+          </div>
+          <p style="margin:0;color:var(--text-secondary);font-size:.92rem">
+            <b style="color:var(--brand-gold)">${referrals.length}</b>
+            friend${referrals.length === 1 ? '' : 's'} invited •
+            <b style="color:var(--brand-gold)">${earned}</b> bonus Pro day${earned === 1 ? '' : 's'} earned
+            ${user.proUntil && user.proUntil > Date.now()
+              ? `• Pro active until <b>${fmtDate(user.proUntil)}</b>` : ''}
+          </p>
+          ${referrals.length ? `
+          <div class="dash-grid">
+            ${referrals.map((r) => `
+            <div class="dash-item" style="cursor:default">
+              <span>
+                <span class="t">${escapeHtml(r.referredName || 'New reader')}</span>
+                <span class="m">${escapeHtml(maskEmail(r.referredEmail))} • joined ${fmtDate(r.createdAt)}<br/>
+                ${r.status === 'rewarded'
+                  ? `🎁 +${Number(r.bonusDays) || 0} Pro days for both of you`
+                  : 'Referral recorded'}</span>
+              </span>
+            </div>`).join('')}
+          </div>` : `
+          <div class="dash-empty">No referrals yet. Copy your link above and send it to a friend —
+            your bonus Pro days land as soon as they create their account.</div>`}
+        </div>`;
+      body.querySelector('[data-ref-copy-link]')?.addEventListener('click', () => copyText(link, 'Referral link'));
+      body.querySelector('[data-ref-copy-code]')?.addEventListener('click', () => copyText(code, 'Referral code'));
+    } catch {
+      if (body.isConnected) {
+        body.innerHTML = `<div class="dash-empty">Your referral link couldn't load just now.
+          <br/><button type="button" class="dash-btn" data-ref-retry style="margin-top:12px">Try again</button></div>`;
+        body.querySelector('[data-ref-retry]')?.addEventListener('click', () =>
+          renderDashboardPage({ root, navigate }));
+      }
+    }
+  })();
   root.querySelectorAll('[data-theme]').forEach((btn) => {
     btn.addEventListener('click', () => {
       libraryStore.applyTheme(btn.dataset.theme);
@@ -150,6 +277,41 @@ export function renderDashboardPage({ root, navigate }) {
       renderDashboardPage({ root, navigate });
     });
   });
+
+  // Streak flame + rank fill in async (activity lives in dataService);
+  // the shortcuts above stay usable if the fetch ever fails.
+  Promise.all([getMyStreak(), getLeaderboard()]).then(([streak, board]) => {
+    const count = root.querySelector('#dash-streak-count');
+    const label = root.querySelector('#dash-streak-label');
+    const sub = root.querySelector('#dash-streak-sub');
+    const bodyEl = root.querySelector('#dash-streak-body');
+    if (!count || !bodyEl) return; // navigated away
+    count.textContent = streak.current;
+    if (label) {
+      label.textContent = `Day streak • rank #${board.me?.rank || '—'} of ${board.rows.length} • ${board.me?.points || 0} points`;
+    }
+    if (sub) {
+      sub.textContent = streak.activeToday
+        ? `Active today ✓ • ${streak.todayPoints} points earned today • best streak ${streak.longest} day${streak.longest === 1 ? '' : 's'}.`
+        : `Not active yet today — open a book, audiobook or film to keep your ${streak.current}-day streak alive.`;
+    }
+    bodyEl.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px" aria-label="Last 7 days">
+        ${streak.last7.map((d) => `
+          <div style="width:38px;text-align:center" title="${d.date}${d.active ? ` • ${d.points} points` : ' • no activity'}">
+            <div style="width:34px;height:34px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;
+              border:1px solid ${d.active ? 'var(--brand-gold-border)' : 'var(--card-border)'};
+              background:${d.active ? 'var(--brand-gold-soft)' : 'var(--pill-bg)'};color:var(--text-muted);
+              ${d.isToday ? 'outline:2px solid var(--brand-gold);outline-offset:2px' : ''}">${d.active ? '🔥' : '·'}</div>
+            <div style="margin-top:5px;font-size:.7rem;font-weight:700;color:var(--text-muted);text-transform:uppercase">${escapeHtml(d.label)}</div>
+          </div>`).join('')}
+      </div>
+      <div class="dash-shortcuts">
+        <a class="dash-btn gold" href="/leaderboard" data-nav>${icon('trophy', 15)} View leaderboard</a>
+        <a class="dash-btn" href="/books" data-nav>${icon('books', 15)} Read something now</a>
+        <a class="dash-btn" href="/audio" data-nav>${icon('audio', 15)} Listen</a>
+      </div>`;
+  }).catch(() => {});
 }
 
 export function renderAdminPage({ root, navigate }) {

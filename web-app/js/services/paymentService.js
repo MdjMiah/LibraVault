@@ -30,12 +30,22 @@
  * the browser callback alone is not proof of payment. Until that
  * server exists, treat 'live' mode as checkout-only.
  *
- * pay({ amountRupees, name, description, email, type }) resolves (never
- * rejects for user actions) with:
+ * pay({ amountRupees, name, description, email, type, couponCode })
+ * resolves (never rejects for user actions) with:
  *   { ok: true,  paymentId, mode: 'demo'|'test'|'live',
- *     gateway: 'demo'|'razorpay', transactionId, amount, currency, type }
+ *     gateway: 'demo'|'razorpay'|'coupon', transactionId, amount,
+ *     originalAmount, discount, couponCode, currency, type }
  *   { ok: false, reason: 'dismissed'|'invalid_amount'|'no_methods'|
- *     'load_failed'|'failed', error?, mode, gateway, transactionId, … }
+ *     'coupon_invalid'|'load_failed'|'failed', error?, mode, gateway,
+ *     transactionId, … }
+ * `amountRupees` is the ORIGINAL (pre-coupon) amount: when couponCode
+ * is given it is re-validated here via dataService.validateCoupon and
+ * the charged/recorded `amount` is the discounted total — a page can
+ * never invent its own discount. The transaction record carries
+ * couponCode / discount / originalAmount, and the coupon's usedCount
+ * is incremented only after a successful payment. A coupon covering
+ * the full amount completes as a free checkout (gateway 'coupon')
+ * without opening Razorpay/demo payment fields.
  * `type` is 'pro' | 'donation' | 'product' | 'payment' (default).
  * `name` is the payer's name (Razorpay prefill); the checkout sheet
  * itself is branded LibraVault.
@@ -43,8 +53,11 @@
 import {
   getSettings,
   addTransaction,
-  updateTransaction
-} from './dataService.js?v=20261219e';
+  updateTransaction,
+  validateCoupon,
+  redeemCoupon,
+  normalizeCouponCode
+} from './dataService.js?v=20261219f';
 
 const RAZORPAY_SCRIPT = 'https://checkout.razorpay.com/v1/checkout.js';
 const METHOD_LABELS = {
@@ -118,36 +131,78 @@ async function recordOutcome(id, patch) {
   try { await updateTransaction(id, patch); } catch {}
 }
 
-export async function pay({ amountRupees, name = '', description = '', email = '', type = 'payment' } = {}) {
+export async function pay({ amountRupees, name = '', description = '', email = '', type = 'payment', couponCode = '' } = {}) {
   const cfg = paymentConfig();
-  const amount = Math.round((Number(amountRupees) || 0) * 100) / 100;
+  const originalAmount = Math.round((Number(amountRupees) || 0) * 100) / 100;
   const txnType = ['pro', 'donation', 'product', 'payment'].includes(type) ? type : 'payment';
-  const base = {
+  const cleanCoupon = normalizeCouponCode(couponCode);
+  let amount = originalAmount;
+  let discount = 0;
+  const base = () => ({
     mode: cfg.mode,
     gateway: cfg.live ? 'razorpay' : 'demo',
     amount,
+    originalAmount,
+    discount,
+    couponCode: cleanCoupon,
     currency: cfg.currency,
     type: txnType
-  };
+  });
+  const couponFields = () => (cleanCoupon
+    ? { couponCode: cleanCoupon, discount, originalAmount } : {});
 
-  if (!(amount > 0)) {
-    return { ok: false, reason: 'invalid_amount', error: 'Amount must be greater than zero.', ...base, transactionId: '' };
+  if (!(originalAmount > 0)) {
+    return { ok: false, reason: 'invalid_amount', error: 'Amount must be greater than zero.', ...base(), transactionId: '' };
   }
+
+  // Re-validate the coupon here — the page's preview discount is never
+  // trusted, and an expired/exhausted code stops the charge cleanly.
+  if (cleanCoupon) {
+    let check;
+    try { check = await validateCoupon(cleanCoupon, originalAmount); }
+    catch { check = { ok: false, message: 'Could not check that coupon. Please try again.' }; }
+    if (!check.ok) {
+      const txn = await recordAttempt({
+        type: txnType, amount: originalAmount, currency: cfg.currency, mode: cfg.mode,
+        status: 'failed', email, paymentId: '', couponCode: cleanCoupon,
+        discount: 0, originalAmount
+      });
+      return {
+        ok: false, reason: 'coupon_invalid',
+        error: check.message || 'That coupon is not valid.',
+        ...base(), transactionId: txn.id || ''
+      };
+    }
+    discount = check.discount;
+    amount = check.total;
+  }
+
+  // Coupon covers everything: free checkout, no gateway, still ledgered.
+  if (cleanCoupon && amount === 0) {
+    const paymentId = `coupon_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+    const txn = await recordAttempt({
+      type: txnType, amount: 0, currency: cfg.currency, mode: cfg.mode,
+      status: 'success', email, paymentId, ...couponFields()
+    });
+    try { await redeemCoupon(cleanCoupon); } catch { /* payment already free */ }
+    return { ok: true, paymentId, ...base(), gateway: 'coupon', transactionId: txn.id || '' };
+  }
+
   if (!cfg.enabledMethods.length) {
     const txn = await recordAttempt({
       type: txnType, amount, currency: cfg.currency, mode: cfg.mode,
-      status: 'failed', email, paymentId: ''
+      status: 'failed', email, paymentId: '', ...couponFields()
     });
     return {
       ok: false, reason: 'no_methods',
       error: 'No payment methods are enabled. Please contact the admin.',
-      ...base, transactionId: txn.id || ''
+      ...base(), transactionId: txn.id || ''
     };
   }
 
   const txn = await recordAttempt({
     type: txnType, amount, currency: cfg.currency, mode: cfg.mode,
-    status: 'attempt', email, paymentId: ''
+    status: 'attempt', email, paymentId: '', ...couponFields()
   });
   const transactionId = txn.id || '';
 
@@ -156,7 +211,11 @@ export async function pay({ amountRupees, name = '', description = '', email = '
       status: result.ok ? 'success' : (result.reason === 'dismissed' ? 'dismissed' : 'failed'),
       paymentId: result.paymentId || ''
     });
-    return { ...result, ...base, transactionId };
+    // Count the redemption only once the money actually moved.
+    if (result.ok && cleanCoupon) {
+      try { await redeemCoupon(cleanCoupon); } catch { /* already paid */ }
+    }
+    return { ...result, ...base(), transactionId };
   };
 
   if (cfg.live) {
@@ -177,7 +236,7 @@ export async function pay({ amountRupees, name = '', description = '', email = '
         amount: Math.round(amount * 100), // minor units (paise for INR)
         currency: cfg.currency,
         name: cfg.mode === 'live' ? cfg.siteName : `${cfg.siteName} [${badge}]`,
-        description: `[${badge}] ${description || 'LibraVault payment'}`,
+        description: `[${badge}] ${description || 'LibraVault payment'}${cleanCoupon ? ` (coupon ${cleanCoupon}, −${discount})` : ''}`,
         prefill: { name: name || '', email: email || '' },
         theme: { color: '#c9a227' },
         // Restrict the sheet to the admin-enabled payment methods.
@@ -216,7 +275,12 @@ export async function pay({ amountRupees, name = '', description = '', email = '
     });
   }
 
-  const demoResult = await demoCheckout({ amount, name, description, email, cfg });
+  const demoResult = await demoCheckout({
+    amount, name, description, email, cfg,
+    couponLabel: cleanCoupon
+      ? `${cleanCoupon} applied — you save ${formatMoney(discount, cfg.currency)} (was ${formatMoney(originalAmount, cfg.currency)})`
+      : ''
+  });
   return finish(demoResult);
 }
 
@@ -366,7 +430,7 @@ function validateDemo(method, root) {
   return '';
 }
 
-function demoCheckout({ amount, name, description, email, cfg }) {
+function demoCheckout({ amount, name, description, email, cfg, couponLabel = '' }) {
   return new Promise((resolve) => {
     if (typeof document === 'undefined') {
       resolve({ ok: false, reason: 'failed', error: 'Checkout unavailable.' });
@@ -399,6 +463,7 @@ function demoCheckout({ amount, name, description, email, cfg }) {
             <span class="lbl">Amount payable</span>
             <span class="val">${esc(amountLabel)}</span>
           </div>
+          ${couponLabel ? `<p class="lv-pay-note" style="margin:8px 22px 0;text-align:left;color:var(--brand-emerald,#0c7a4d);font-weight:700">🎟 ${esc(couponLabel)}</p>` : ''}
           <div class="lv-pay-tabs" role="tablist" aria-label="Payment method">
             ${cfg.enabledMethods.map((m) => `
               <button type="button" class="lv-pay-tab" role="tab" data-method="${m}"

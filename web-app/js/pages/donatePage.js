@@ -4,12 +4,13 @@
  * checkout via the payment service, thank-you state and a donor wall.
  * In demo mode no real money moves.
  */
-import { escapeHtml, icon, getInitials } from '../utils/format.js?v=20261219e';
-import { updatePageSeo } from '../utils/seo.js?v=20261219e';
-import { showToast } from '../components/ui.js?v=20261219e';
-import { authStore } from '../store/authStore.js?v=20261219e';
-import { getSettings, addDonation, listDonations, isDemoMode } from '../services/dataService.js?v=20261219e';
-import { pay } from '../services/paymentService.js?v=20261219e';
+import { escapeHtml, icon, getInitials } from '../utils/format.js?v=20261219f';
+import { updatePageSeo } from '../utils/seo.js?v=20261219f';
+import { showToast } from '../components/ui.js?v=20261219f';
+import { authStore } from '../store/authStore.js?v=20261219f';
+import { getSettings, addDonation, listDonations, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219f';
+import { pay } from '../services/paymentService.js?v=20261219f';
+import { mountCouponField } from '../components/couponField.js?v=20261219f';
 
 const inr = (n) => {
   const v = Number(n) || 0;
@@ -169,6 +170,7 @@ export function renderDonatePage({ root }) {
             <label for="don-msg">Message <span class="opt">(optional)</span></label>
             <textarea id="don-msg" data-don-msg maxlength="240" placeholder="A few words for the vault…"></textarea>
           </div>
+          <div data-don-coupon></div>
           <div class="don-error" data-don-error role="alert"></div>
           <button type="submit" class="btn-gold don-submit" data-don-submit></button>
           <div class="don-mode-row">${modeBadgeHtml()}</div>
@@ -209,8 +211,22 @@ export function renderDonatePage({ root }) {
     return customInput.value.trim() && Number.isFinite(custom) && custom > 0 ? Math.round(custom) : selected;
   };
 
+  const couponField = mountCouponField(root.querySelector('[data-don-coupon]'), {
+    getAmount: () => currentAmount(),
+    onChange: () => renderSubmit()
+  });
+  const discountedTotal = (amount) => {
+    const state = couponField?.state();
+    return state ? computeCouponDiscount(state.coupon, amount).total : amount;
+  };
+
   function renderSubmit() {
-    if (!busy) submitBtn.innerHTML = `${icon('lock', 16)} Donate ${inr(currentAmount())}`;
+    if (!busy) {
+      const amount = currentAmount();
+      const total = discountedTotal(amount);
+      submitBtn.innerHTML = `${icon('lock', 16)} Donate ${inr(total)}` +
+        (total < amount ? ` <s style="opacity:.65;font-weight:600">${inr(amount)}</s>` : '');
+    }
   }
 
   function renderChips() {
@@ -227,9 +243,12 @@ export function renderDonatePage({ root }) {
       customInput.value = '';
       errorEl.classList.remove('show');
       renderChips();
+      couponField.refresh();
     });
   });
-  customInput.addEventListener('input', () => { errorEl.classList.remove('show'); renderChips(); });
+  customInput.addEventListener('input', () => {
+    errorEl.classList.remove('show'); renderChips(); couponField.refresh();
+  });
   renderChips();
 
   async function loadWall() {
@@ -301,19 +320,25 @@ export function renderDonatePage({ root }) {
     submitBtn.textContent = 'Opening secure checkout…';
     try {
       const result = await pay({
-        amountRupees: amount,
+        amountRupees: amount, // original; coupon discount applied inside pay()
         name: 'Donation to LibraVault',
         description: message ? `Donation — ${message.slice(0, 80)}` : 'Donation to LibraVault',
         email: user?.email || '',
-        type: 'donation'
+        type: 'donation',
+        couponCode: couponField.code()
       });
       if (!result || result.ok === false) {
-        throw new Error(result?.message || 'Payment was not completed. You have not been charged — please try again.');
+        throw new Error(result?.error || result?.message || 'Payment was not completed. You have not been charged — please try again.');
       }
+      const paidAmount = result.amount ?? amount;
       await addDonation({
         name,
-        amount,
-        amountRupees: amount,
+        amount: paidAmount,
+        amountRupees: paidAmount,
+        ...(result.couponCode ? {
+          couponCode: result.couponCode, discount: result.discount || 0,
+          originalAmount: result.originalAmount ?? amount
+        } : {}),
         message,
         paymentId: result.paymentId || '',
         mode: result.mode || '',
@@ -329,7 +354,7 @@ export function renderDonatePage({ root }) {
         <div class="don-thanks">
           <div class="tick">${icon('check', 30)}</div>
           <h2>Thank you${name ? `, ${escapeHtml(name.split(' ')[0])}` : ''}!</h2>
-          <p>Your <b>${inr(amount)}</b> donation keeps LibraVault free and open for every reader.
+          <p>Your <b>${inr(paidAmount)}</b> donation${result.couponCode && result.discount > 0 ? ` (coupon <b>${escapeHtml(result.couponCode)}</b> saved you ${inr(result.discount)})` : ''} keeps LibraVault free and open for every reader.
           ${result.mode === 'demo' ? 'This was a demo payment — no real money was charged.' : ''}</p>
           ${result.paymentId ? `<p class="pid">Payment ID: ${escapeHtml(result.paymentId)}</p>` : ''}
           <div class="row">
@@ -338,7 +363,7 @@ export function renderDonatePage({ root }) {
           </div>
         </div>`;
       card.querySelector('[data-don-again]')?.addEventListener('click', () => renderDonatePage({ root }));
-      showToast(`Thank you for donating ${inr(amount)}!`);
+      showToast(`Thank you for donating ${inr(paidAmount)}!`);
       loadWall();
     } catch (err) {
       busy = false;

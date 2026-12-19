@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://ebookmela.co.in/sitemap.xml
+Sitemap: https://ebookmela.co.in/sitemap-items.xml

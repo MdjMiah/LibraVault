@@ -42,7 +42,7 @@ import {
   firebaseAuthSignup,
   firebaseAuthLogin,
   firebaseAuthLogout
-} from '../services/dataService.js?v=20261219e';
+} from '../services/dataService.js?v=20261219f';
 
 const SESSION_KEY = 'libravault_auth_session_v1';
 const SESSION_DAYS = 30;
@@ -115,7 +115,9 @@ const publicUser = (u) => (u ? {
   role: u.role,
   proUntil: u.proUntil || null,
   createdAt: u.createdAt,
-  lastLoginAt: u.lastLoginAt || null
+  lastLoginAt: u.lastLoginAt || null,
+  referralCode: u.referralCode || null,
+  referredBy: u.referredBy || null
 } : null);
 
 /** Expired Pro: proUntil set and in the past. */

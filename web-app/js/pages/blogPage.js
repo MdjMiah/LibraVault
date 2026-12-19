@@ -7,10 +7,10 @@
  * `gradient` may be a CSS gradient string or a [from, to] colour pair;
  * anything else falls back to a built-in cover gradient.
  */
-import { listPosts, getPostBySlug } from '../services/dataService.js?v=20261219e';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219e';
-import { updatePageSeo } from '../utils/seo.js?v=20261219e';
-import { showToast } from '../components/ui.js?v=20261219e';
+import { listPosts, getPostBySlug } from '../services/dataService.js?v=20261219f';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219f';
+import { updatePageSeo } from '../utils/seo.js?v=20261219f';
+import { showToast } from '../components/ui.js?v=20261219f';
 
 /* Guards against a slow fetch painting over a newer page. */
 let renderToken = 0;

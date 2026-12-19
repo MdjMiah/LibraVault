@@ -4,9 +4,9 @@
  * manages the Floating Mini Audio Player, Web Audio AnalyserNode (with graceful
  * synthetic fallback), Sleep Timer, Resume Position, and Media Session API.
  */
-import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219e';
-import { libraryStore } from '../store/libraryStore.js?v=20261219e';
-import { showToast } from './ui.js?v=20261219e';
+import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219f';
+import { libraryStore } from '../store/libraryStore.js?v=20261219f';
+import { showToast } from './ui.js?v=20261219f';
 
 class GlobalAudioEngine {
   constructor() {

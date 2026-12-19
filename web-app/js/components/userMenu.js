@@ -9,10 +9,11 @@
  * authStore.currentUser()). Links carry data-nav for the router's global
  * interception; Log Out uses authStore and the navigate callback passed in.
  */
-import { authStore } from '../store/authStore.js?v=20261219e';
-import { libraryStore } from '../store/libraryStore.js?v=20261219e';
-import { icon, escapeHtml } from '../utils/format.js?v=20261219e';
-import { APP_VERSION } from '../data/updates.js?v=20261219e';
+import { authStore } from '../store/authStore.js?v=20261219f';
+import { libraryStore } from '../store/libraryStore.js?v=20261219f';
+import { icon, escapeHtml } from '../utils/format.js?v=20261219f';
+import { APP_VERSION } from '../data/updates.js?v=20261219f';
+import { getCachedStreak } from '../services/activityService.js?v=20261219f';
 
 // Logout glyph in the same stroke style as utils/format.js icon()
 // (no logout glyph exists there, and that file is outside this ownership).
@@ -109,6 +110,7 @@ export function mountUserMenu(slot, { navigate } = {}) {
           <div class="user-menu-sub">${escapeHtml(user.email)}</div>
           ${user.role === 'admin' ? '<span class="user-menu-badge">Admin</span>' : ''}
           ${(user.role === 'pro' || (user.proUntil && user.proUntil > Date.now())) ? '<span class="user-menu-badge">PRO</span>' : ''}
+          ${getCachedStreak() > 0 ? `<span class="user-menu-badge">🔥 ${getCachedStreak()}-day streak</span>` : ''}
         </div>
         ${item('/dashboard', 'users', 'Dashboard')}
         ${user.role === 'admin' ? item('/admin', 'lock', 'Admin Dashboard') : ''}
@@ -120,6 +122,7 @@ export function mountUserMenu(slot, { navigate } = {}) {
         ${item('/login', 'lock', 'Log In')}
         ${item('/signup', 'users', 'Sign Up')}
       `}
+      ${item('/leaderboard', 'trophy', 'Leaderboard', getCachedStreak() > 0 ? `🔥 ${getCachedStreak()}` : '')}
       ${item('/library', 'bookmark', 'Saved / My Library')}
       ${item('/tools', 'tools', 'Studio Tools')}
       ${item('/settings', 'settings', 'Settings')}

@@ -4,12 +4,14 @@
  * Studio split layout: brand/visual panel + form panel.
  * Social buttons are UI only (coming-soon toast) — never fake auth.
  */
-import { authStore } from '../store/authStore.js?v=20261219e';
-import { isDemoMode } from '../services/dataService.js?v=20261219e';
-import { icon } from '../utils/format.js?v=20261219e';
-import { updatePageSeo } from '../utils/seo.js?v=20261219e';
-import { showToast } from '../components/ui.js?v=20261219e';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261219e';
+import { authStore } from '../store/authStore.js?v=20261219f';
+import {
+  isDemoMode, getSettings, findReferrerByCode, applyReferral, normalizeReferralCode
+} from '../services/dataService.js?v=20261219f';
+import { icon, escapeHtml } from '../utils/format.js?v=20261219f';
+import { updatePageSeo } from '../utils/seo.js?v=20261219f';
+import { showToast } from '../components/ui.js?v=20261219f';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261219f';
 
 const REMEMBER_KEY = 'libravault_remember_email_v1';
 
@@ -77,6 +79,9 @@ function visualPanel(isSignup) {
 function renderAuthPage({ root, navigate, query }, mode) {
   const isSignup = mode === 'signup';
   const next = safeNext(query);
+  // Referral invite link: /signup?ref=CODE (kept across login↔signup).
+  const refCode = normalizeReferralCode(query?.get?.('ref') || '');
+  const refQuery = refCode ? `&ref=${encodeURIComponent(refCode)}` : '';
 
   if (authStore.currentUser()) { navigate('/dashboard', { replace: true }); return; }
 
@@ -113,6 +118,8 @@ function renderAuthPage({ root, navigate, query }, mode) {
         <div class="auth-divider" style="--d:.22s" aria-hidden="true"><span>or continue with email</span></div>
 
         <div class="auth-error" id="auth-error" role="alert"></div>
+
+        ${isSignup && refCode ? '<div data-ref-banner style="margin-top:16px"></div>' : ''}
 
         ${isSignup ? `
         <div class="auth-field" style="--d:.28s">
@@ -188,8 +195,8 @@ function renderAuthPage({ root, navigate, query }, mode) {
 
         <p class="auth-switch">
           ${isSignup
-            ? `Already have an account? <a href="/login?next=${encodeURIComponent(next)}" data-nav>Log in</a>`
-            : `New here? <a href="/signup?next=${encodeURIComponent(next)}" data-nav>Create an account</a>`}
+            ? `Already have an account? <a href="/login?next=${encodeURIComponent(next)}${refQuery}" data-nav>Log in</a>`
+            : `New here? <a href="/signup?next=${encodeURIComponent(next)}${refQuery}" data-nav>Create an account</a>`}
         </p>
       </form>
     </section>
@@ -204,6 +211,39 @@ function renderAuthPage({ root, navigate, query }, mode) {
   const rememberBox = root.querySelector('#auth-remember');
 
   if (remembered && !isSignup) emailInput.value = remembered;
+
+  // Referral banner: validate the invite code up front so a bad link
+  // is explained before signup, never a dead end after it.
+  if (isSignup && refCode) {
+    const banner = root.querySelector('[data-ref-banner]');
+    const box = (inner, bad = false) => `
+      <div style="padding:13px 15px;border-radius:14px;font-size:.88rem;line-height:1.6;
+        border:1px dashed ${bad ? 'var(--brand-crimson,#b3261e)' : 'var(--brand-gold-border,rgba(201,162,39,.45))'};
+        background:${bad ? 'rgba(179,38,30,.07)' : 'var(--brand-gold-soft,rgba(201,162,39,.08))'};
+        color:var(--text-secondary,#6b5d43)">${inner}</div>`;
+    if (banner) {
+      banner.innerHTML = box(`Checking referral code <b>${escapeHtml(refCode)}</b>…`);
+      (async () => {
+        try {
+          const referrer = await findReferrerByCode(refCode);
+          if (!banner.isConnected) return;
+          if (!referrer) {
+            banner.innerHTML = box(
+              `Referral code <b>${escapeHtml(refCode)}</b> wasn't found. ` +
+              'You can still create your account — just without the referral bonus.', true);
+            return;
+          }
+          const bonusDays = Math.max(0, Number(getSettings().referralBonusDays) || 0);
+          banner.innerHTML = box(bonusDays > 0
+            ? `🎁 Invited by <b>${escapeHtml(referrer.name || 'a reader')}</b> — ` +
+              `sign up and you <b>both get ${bonusDays} days of Pro free</b>.`
+            : `🎁 Invited by <b>${escapeHtml(referrer.name || 'a reader')}</b> — welcome to LibraVault!`);
+        } catch {
+          if (banner.isConnected) banner.innerHTML = '';
+        }
+      })();
+    }
+  }
 
   root.querySelectorAll('[data-demo-email]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -274,7 +314,21 @@ function renderAuthPage({ root, navigate, query }, mode) {
         if (rememberBox.checked) localStorage.setItem(REMEMBER_KEY, String(email).trim().toLowerCase());
         else localStorage.removeItem(REMEMBER_KEY);
       } catch {}
-      showToast(`Welcome${isSignup ? '' : ' back'}, ${user.name}`);
+      // Referral bonus: grants Pro days to BOTH the new account and
+      // the referrer. A bad/self code never blocks the signup.
+      let referralNote = '';
+      if (isSignup && refCode) {
+        try {
+          const ref = await applyReferral({ code: refCode, newUser: user });
+          if (ref.ok && ref.bonusDays > 0) {
+            referralNote = ` 🎁 Referral bonus: ${ref.bonusDays} days of Pro added for you and ${ref.referrer?.name || 'your inviter'}!`;
+            await authStore.refresh().catch(() => {});
+          } else if (!ref.ok) {
+            referralNote = ` ${ref.message || ''}`;
+          }
+        } catch { /* account is created either way */ }
+      }
+      showToast(`Welcome${isSignup ? '' : ' back'}, ${user.name}${referralNote}`);
       navigate(next, { replace: true });
     } catch (err) {
       errorBox.textContent = err?.message || 'Something went wrong. Please try again.';

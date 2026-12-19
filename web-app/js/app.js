@@ -3,50 +3,54 @@
  * Wires together Theme, Responsive Shell (Desktop Sidebar, Sticky Topbar, Mobile 5-Tab Nav,
  * Luxury Footer), Persistent Audio Engine, and Clean History API Routes.
  */
-import { Router } from './router.js?v=20261219e';
-import { libraryStore } from './store/libraryStore.js?v=20261219e';
-import { authStore } from './store/authStore.js?v=20261219e';
-import { audioEngine } from './components/audioEngine.js?v=20261219e';
-import { renderGlobalFooter, showToast } from './components/ui.js?v=20261219e';
-import { icon, getInitials, escapeHtml, downloadWaitHref, isArchiveDownloadUrl } from './utils/format.js?v=20261219e';
-import { APP_VERSION } from './data/updates.js?v=20261219e';
-import { initDevicePreview, mountDevicePreview } from './components/devicePreview.js?v=20261219e';
-import { mountUserMenu } from './components/userMenu.js?v=20261219e';
-import { initMobileDrawer } from './components/mobileDrawer.js?v=20261219e';
+import { Router } from './router.js?v=20261219f';
+import { libraryStore } from './store/libraryStore.js?v=20261219f';
+import { authStore } from './store/authStore.js?v=20261219f';
+import { audioEngine } from './components/audioEngine.js?v=20261219f';
+import { renderGlobalFooter, showToast } from './components/ui.js?v=20261219f';
+import { icon, getInitials, escapeHtml, downloadWaitHref, isArchiveDownloadUrl } from './utils/format.js?v=20261219f';
+import { APP_VERSION } from './data/updates.js?v=20261219f';
+import { initDevicePreview, mountDevicePreview } from './components/devicePreview.js?v=20261219f';
+import { mountUserMenu } from './components/userMenu.js?v=20261219f';
+import { initMobileDrawer } from './components/mobileDrawer.js?v=20261219f';
+import { recordRouteActivity, recordReaderActivity, getCachedStreak } from './services/activityService.js?v=20261219f';
+import { checkAnnouncementNotification } from './services/notificationService.js?v=20261219f';
 
-import { renderExplorePage } from './pages/explorePage.js?v=20261219e';
+import { renderExplorePage } from './pages/explorePage.js?v=20261219f';
 // Non-home pages load on demand (dynamic import) so first paint ships
 // ~110KB less JS; the router awaits handlers and keeps their cleanup.
 const lazyPage = (path, name) => async (ctx) => (await import(path))[name](ctx);
-const renderHubPage = lazyPage('./pages/hubPage.js?v=20261219e', 'renderHubPage');
-const renderSearchPage = lazyPage('./pages/searchPage.js?v=20261219e', 'renderSearchPage');
-const renderItemDetailsPage = lazyPage('./pages/itemDetailsPage.js?v=20261219e', 'renderItemDetailsPage');
-const renderBookReaderPage = lazyPage('./pages/bookReaderPage.js?v=20261219e', 'renderBookReaderPage');
-const renderImageLightboxPage = lazyPage('./pages/imageLightboxPage.js?v=20261219e', 'renderImageLightboxPage');
-const renderVideoWatchPage = lazyPage('./pages/videoWatchPage.js?v=20261219e', 'renderVideoWatchPage');
-const renderAudioPlayerPage = lazyPage('./pages/audioPlayerPage.js?v=20261219e', 'renderAudioPlayerPage');
-const renderCreatorPage = lazyPage('./pages/creatorPage.js?v=20261219e', 'renderCreatorPage');
-const renderUpdatesPage = lazyPage('./pages/updatesPage.js?v=20261219e', 'renderUpdatesPage');
-const renderFeaturesPage = lazyPage('./pages/featuresPage.js?v=20261219e', 'renderFeaturesPage');
-const renderLoginPage = lazyPage('./pages/authPages.js?v=20261219e', 'renderLoginPage');
-const renderSignupPage = lazyPage('./pages/authPages.js?v=20261219e', 'renderSignupPage');
-const renderDashboardPage = lazyPage('./pages/dashboardPage.js?v=20261219e', 'renderDashboardPage');
-const renderAdminPage = lazyPage('./pages/adminPage.js?v=20261219e', 'renderAdminPage');
-const renderProPage = lazyPage('./pages/proPage.js?v=20261219e', 'renderProPage');
-const renderDonatePage = lazyPage('./pages/donatePage.js?v=20261219e', 'renderDonatePage');
-const renderProductsPage = lazyPage('./pages/productsPage.js?v=20261219e', 'renderProductsPage');
-const renderProductDetailPage = lazyPage('./pages/productsPage.js?v=20261219e', 'renderProductDetailPage');
-const renderBlogPage = lazyPage('./pages/blogPage.js?v=20261219e', 'renderBlogPage');
-const renderBlogPostPage = lazyPage('./pages/blogPage.js?v=20261219e', 'renderBlogPostPage');
-const renderAboutPage = lazyPage('./pages/staticPages.js?v=20261219e', 'renderAboutPage');
-const renderContactPage = lazyPage('./pages/staticPages.js?v=20261219e', 'renderContactPage');
-const renderPrivacyPage = lazyPage('./pages/staticPages.js?v=20261219e', 'renderPrivacyPage');
-const renderTermsPage = lazyPage('./pages/staticPages.js?v=20261219e', 'renderTermsPage');
-const renderDmcaPage = lazyPage('./pages/staticPages.js?v=20261219e', 'renderDmcaPage');
-const renderFaqPage = lazyPage('./pages/staticPages.js?v=20261219e', 'renderFaqPage');
-const renderDownloadPage = lazyPage('./pages/downloadPage.js?v=20261219e', 'renderDownloadPage');
-const renderLibraryPage = lazyPage('./pages/libraryToolsPage.js?v=20261219e', 'renderLibraryPage');
-const renderToolsSettingsPage = lazyPage('./pages/libraryToolsPage.js?v=20261219e', 'renderToolsSettingsPage');
+const renderHubPage = lazyPage('./pages/hubPage.js?v=20261219f', 'renderHubPage');
+const renderBengaliPage = lazyPage('./pages/bengaliPage.js?v=20261219f', 'renderBengaliPage');
+const renderSearchPage = lazyPage('./pages/searchPage.js?v=20261219f', 'renderSearchPage');
+const renderItemDetailsPage = lazyPage('./pages/itemDetailsPage.js?v=20261219f', 'renderItemDetailsPage');
+const renderBookReaderPage = lazyPage('./pages/bookReaderPage.js?v=20261219f', 'renderBookReaderPage');
+const renderImageLightboxPage = lazyPage('./pages/imageLightboxPage.js?v=20261219f', 'renderImageLightboxPage');
+const renderVideoWatchPage = lazyPage('./pages/videoWatchPage.js?v=20261219f', 'renderVideoWatchPage');
+const renderAudioPlayerPage = lazyPage('./pages/audioPlayerPage.js?v=20261219f', 'renderAudioPlayerPage');
+const renderCreatorPage = lazyPage('./pages/creatorPage.js?v=20261219f', 'renderCreatorPage');
+const renderUpdatesPage = lazyPage('./pages/updatesPage.js?v=20261219f', 'renderUpdatesPage');
+const renderFeaturesPage = lazyPage('./pages/featuresPage.js?v=20261219f', 'renderFeaturesPage');
+const renderLoginPage = lazyPage('./pages/authPages.js?v=20261219f', 'renderLoginPage');
+const renderSignupPage = lazyPage('./pages/authPages.js?v=20261219f', 'renderSignupPage');
+const renderDashboardPage = lazyPage('./pages/dashboardPage.js?v=20261219f', 'renderDashboardPage');
+const renderAdminPage = lazyPage('./pages/adminPage.js?v=20261219f', 'renderAdminPage');
+const renderProPage = lazyPage('./pages/proPage.js?v=20261219f', 'renderProPage');
+const renderDonatePage = lazyPage('./pages/donatePage.js?v=20261219f', 'renderDonatePage');
+const renderProductsPage = lazyPage('./pages/productsPage.js?v=20261219f', 'renderProductsPage');
+const renderProductDetailPage = lazyPage('./pages/productsPage.js?v=20261219f', 'renderProductDetailPage');
+const renderBlogPage = lazyPage('./pages/blogPage.js?v=20261219f', 'renderBlogPage');
+const renderBlogPostPage = lazyPage('./pages/blogPage.js?v=20261219f', 'renderBlogPostPage');
+const renderAboutPage = lazyPage('./pages/staticPages.js?v=20261219f', 'renderAboutPage');
+const renderContactPage = lazyPage('./pages/staticPages.js?v=20261219f', 'renderContactPage');
+const renderPrivacyPage = lazyPage('./pages/staticPages.js?v=20261219f', 'renderPrivacyPage');
+const renderTermsPage = lazyPage('./pages/staticPages.js?v=20261219f', 'renderTermsPage');
+const renderDmcaPage = lazyPage('./pages/staticPages.js?v=20261219f', 'renderDmcaPage');
+const renderFaqPage = lazyPage('./pages/staticPages.js?v=20261219f', 'renderFaqPage');
+const renderDownloadPage = lazyPage('./pages/downloadPage.js?v=20261219f', 'renderDownloadPage');
+const renderLeaderboardPage = lazyPage('./pages/leaderboardPage.js?v=20261219f', 'renderLeaderboardPage');
+const renderLibraryPage = lazyPage('./pages/libraryToolsPage.js?v=20261219f', 'renderLibraryPage');
+const renderToolsSettingsPage = lazyPage('./pages/libraryToolsPage.js?v=20261219f', 'renderToolsSettingsPage');
 
 const PRIMARY_NAV = [
   { href: '/', label: 'Explore', icon: 'explore', match: (p) => p === '/' },
@@ -56,6 +60,10 @@ const PRIMARY_NAV = [
   { href: '/images', label: 'Images', icon: 'images', match: (p) => p.startsWith('/images') || p.startsWith('/image/') },
   { href: '/software', label: 'Software', icon: 'software', match: (p) => p.startsWith('/software') }
 ];
+
+// Sidebar-only extra (the mobile bottom bar is PRIMARY_NAV alone, so
+// it stays at six tabs); the drawer and footer link here too.
+const BENGALI_NAV = { href: '/bengali', label: 'বাংলা · Bengali', icon: 'books', match: (p) => p.startsWith('/bengali') };
 
 // Personal Vault — sign-in lives in the sidebar user card, not here.
 const personalNav = () => [
@@ -73,6 +81,7 @@ const appNav = () => {
     ...(user?.role === 'admin'
       ? [{ href: '/admin', label: 'Admin Dashboard', icon: 'lock', match: (p) => p.startsWith('/admin') }]
       : []),
+    { href: '/leaderboard', label: 'Leaderboard', icon: 'trophy', match: (p) => p.startsWith('/leaderboard') },
     { href: '/blog', label: 'Blog', icon: 'books', match: (p) => p.startsWith('/blog') },
     { href: '/products', label: 'Products', icon: 'bookmark', match: (p) => p.startsWith('/products') || p.startsWith('/product/') },
     { href: '/pro', label: 'Go Pro', icon: 'check', match: (p) => p === '/pro' },
@@ -119,7 +128,7 @@ function renderShell(activePath = '/') {
       <div class="sidebar-section">
         <div class="sidebar-section-label">Open Archives</div>
         <nav class="sidebar-nav-list" aria-label="Browse archives">
-          ${sidebarLinks(PRIMARY_NAV)}
+          ${sidebarLinks([...PRIMARY_NAV, BENGALI_NAV])}
         </nav>
       </div>
 
@@ -143,7 +152,7 @@ function renderShell(activePath = '/') {
             <span class="sidebar-user-avatar" aria-hidden="true">${user ? escapeHtml(getInitials(user.name)) : 'G'}</span>
             <span class="sidebar-user-meta">
               <span class="sidebar-user-name">${user ? escapeHtml(user.name) : 'Guest'}</span>
-              <span class="sidebar-user-sub">${user ? escapeHtml(user.role === 'admin' ? `Admin · ${user.email}` : user.email) : 'Browsing as guest'}</span>
+              <span class="sidebar-user-sub">${user ? escapeHtml(user.role === 'admin' ? `Admin · ${user.email}` : user.email) : 'Browsing as guest'}${getCachedStreak() > 0 ? ` · 🔥 ${getCachedStreak()}` : ''}</span>
             </span>
           </a>
           ${user
@@ -277,6 +286,7 @@ router.add('/audio', (ctx) => renderHubPage({ ...ctx, hubKey: 'audio' }));
 router.add('/video', (ctx) => renderHubPage({ ...ctx, hubKey: 'video' }));
 router.add('/images', (ctx) => renderHubPage({ ...ctx, hubKey: 'images' }));
 router.add('/software', (ctx) => renderHubPage({ ...ctx, hubKey: 'software' }));
+router.add('/bengali', (ctx) => renderBengaliPage(ctx));
 router.add('/search', (ctx) => renderSearchPage(ctx));
 router.add('/item/:id', (ctx) => renderItemDetailsPage(ctx));
 router.add('/book/:id', (ctx) => renderItemDetailsPage(ctx));
@@ -293,6 +303,7 @@ router.add('/updates', (ctx) => renderUpdatesPage(ctx));
 router.add('/login', (ctx) => renderLoginPage(ctx));
 router.add('/signup', (ctx) => renderSignupPage(ctx));
 router.add('/dashboard', (ctx) => renderDashboardPage(ctx));
+router.add('/leaderboard', (ctx) => renderLeaderboardPage(ctx));
 router.add('/admin', (ctx) => renderAdminPage(ctx));
 router.add('/download', (ctx) => renderDownloadPage(ctx));
 router.add('/pro', (ctx) => renderProPage(ctx));
@@ -315,6 +326,7 @@ document.addEventListener('click', (e) => {
   if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
   if (!isArchiveDownloadUrl(a.href)) return;
   e.preventDefault();
+  recordReaderActivity('download'); // streak/leaderboard activity
   router.navigate(downloadWaitHref(a.href, a.dataset.dlName || '', a.dataset.dlSize || ''));
 });
 // Copy-link icon beside every download action: copies the shareable
@@ -386,12 +398,22 @@ router.setNotFound(({ root, pathname }) => {
     <a href="/search" data-nav style="margin-left:14px">Search the archive</a></p></section>`;
 });
 
-// Announcement bar from admin settings (demo/Firebase data layer)
-import('./services/dataService.js?v=20261219e').then(({ getSettings }) => {
-  const bar = document.getElementById('announcement-bar');
-  const text = (getSettings()?.announcement || '').trim();
-  if (bar && text) { bar.textContent = text; bar.hidden = false; }
-}).catch(() => {});
+// Announcement bar from admin settings (demo/Firebase data layer).
+// Opted-in readers also get it as a local notification when it changes
+// (checked on load, and live when another tab saves a new announcement).
+function applyAnnouncement() {
+  return import('./services/dataService.js?v=20261219f').then(async ({ getSettings, refreshSettings }) => {
+    await refreshSettings().catch(() => {});
+    const bar = document.getElementById('announcement-bar');
+    const text = (getSettings()?.announcement || '').trim();
+    if (bar) { bar.textContent = text; bar.hidden = !text; }
+    checkAnnouncementNotification(text).catch(() => {});
+  }).catch(() => {});
+}
+applyAnnouncement();
+window.addEventListener('storage', (e) => {
+  if (e.key === 'libravault_db_v1' || e.key === 'libravault_settings_cache_v1') applyAnnouncement();
+});
 
 // Initialize application
 libraryStore.applyTheme();
@@ -415,6 +437,12 @@ libraryStore.subscribe(() => {
 authStore.subscribe(() => {
   renderShell(router.getCurrentPath().split('?')[0]);
   renderTopbar();
+  recordRouteActivity(router.getCurrentPath()); // login counts as today's visit
+});
+
+// Refresh the sidebar flame once today's activity lands.
+window.addEventListener('libravault-activity', () => {
+  renderShell(router.getCurrentPath().split('?')[0]);
 });
 
 // Listen for system theme changes when user chose "System Auto"
@@ -427,6 +455,7 @@ window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', ()
 router.start((pathname) => {
   renderShell(pathname);
   audioEngine.renderMiniPlayer();
+  recordRouteActivity(pathname); // daily visit + read/play streak activity
 });
 
 initDevicePreview();

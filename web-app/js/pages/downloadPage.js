@@ -12,11 +12,12 @@
  * blocked too (fail closed) with Retry / Back — never a dead end.
  * PRO PERK: a Pro user skips the countdown (instant download).
  */
-import { escapeHtml, formatBytes, icon, isArchiveDownloadUrl } from '../utils/format.js?v=20261219e';
-import { updatePageSeo } from '../utils/seo.js?v=20261219e';
-import { getItemMetadata, isLicensedMetadata } from '../services/archiveApi.js?v=20261219e';
-import { getSettings } from '../services/dataService.js?v=20261219e';
-import { authStore } from '../store/authStore.js?v=20261219e';
+import { escapeHtml, formatBytes, icon, isArchiveDownloadUrl } from '../utils/format.js?v=20261219f';
+import { updatePageSeo } from '../utils/seo.js?v=20261219f';
+import { getItemMetadata, isLicensedMetadata } from '../services/archiveApi.js?v=20261219f';
+import { getSettings, recordDownloadEvent } from '../services/dataService.js?v=20261219f';
+import { authStore } from '../store/authStore.js?v=20261219f';
+import { libraryStore } from '../store/libraryStore.js?v=20261219f';
 
 const WAIT_SECONDS = 10;
 const RING_C = 2 * Math.PI * 54;
@@ -93,6 +94,28 @@ export function renderDownloadPage({ root, query, navigate }) {
   let timer = null;
   let instantTimer = null;
   let disposed = false;
+
+  // Download history (local): recorded once, only when the download
+  // actually starts — countdown completion, "Download now", Pro instant,
+  // or the direct-file link. Never on blocked/invalid/cancelled states.
+  let historyRecorded = false;
+  const recordDownloadStart = () => {
+    if (historyRecorded || !valid) return;
+    historyRecorded = true;
+    try {
+      libraryStore.recordDownload({
+        name: fileName,
+        identifier: identifierFromDownloadUrl(rawUrl),
+        url: rawUrl,
+        size: sizeBytes
+      });
+    } catch { /* history is best-effort, never block the download */ }
+    // Admin → Analytics counts these real local download events.
+    recordDownloadEvent({
+      identifier: identifierFromDownloadUrl(rawUrl),
+      title: fileName, fileName, size: sizeBytes
+    });
+  };
 
   const renderCard = (inner) => {
     root.innerHTML = `
@@ -244,7 +267,7 @@ export function renderDownloadPage({ root, query, navigate }) {
             <a class="btn-glass dlw-cancel" href="/" data-nav id="dlw-cancel">Cancel</a>
           </div>
           <p class="dlw-note">Please keep this tab open. The file is served by archive.org — LibraVault never hosts or modifies it.<br>
-            Download not starting? <a href="${escapeHtml(rawUrl)}" target="_blank" rel="noopener">Open the direct archive.org file</a>.</p>
+            Download not starting? <a href="${escapeHtml(rawUrl)}" target="_blank" rel="noopener" id="dlw-direct">Open the direct archive.org file</a>.</p>
     `);
 
     const numEl = root.querySelector('#dlw-num');
@@ -261,6 +284,7 @@ export function renderDownloadPage({ root, query, navigate }) {
       if (done || disposed) return;
       done = true;
       if (timer) clearInterval(timer);
+      recordDownloadStart();
       statusEl.textContent = 'Starting your download…';
       window.location.href = targetUrl;
     };
@@ -300,7 +324,9 @@ export function renderDownloadPage({ root, query, navigate }) {
       done = true;
       if (timer) clearInterval(timer);
       if (instantTimer) clearTimeout(instantTimer);
+      recordDownloadStart();
     });
+    root.querySelector('#dlw-direct')?.addEventListener('click', recordDownloadStart);
     cancelBtn.addEventListener('click', (e) => {
       if (timer) clearInterval(timer);
       if (instantTimer) clearTimeout(instantTimer);

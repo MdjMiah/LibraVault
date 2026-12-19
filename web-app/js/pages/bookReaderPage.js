@@ -4,11 +4,11 @@
  * Fallback Mode: Direct PDF view & plain-text archival reader (.txt)
  * Tracks daily reading minutes live toward the user's Reading Goal!
  */
-import { getItemMetadata, getBookEmbedUrl, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219e';
-import { libraryStore } from '../store/libraryStore.js?v=20261219e';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219e';
-import { updatePageSeo } from '../utils/seo.js?v=20261219e';
-import { showToast } from '../components/ui.js?v=20261219e';
+import { getItemMetadata, getBookEmbedUrl, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219f';
+import { libraryStore } from '../store/libraryStore.js?v=20261219f';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219f';
+import { updatePageSeo } from '../utils/seo.js?v=20261219f';
+import { showToast } from '../components/ui.js?v=20261219f';
 
 export async function renderBookReaderPage({ root, params, navigate }) {
   const id = params.id;
@@ -39,9 +39,17 @@ export async function renderBookReaderPage({ root, params, navigate }) {
   const txtFile = item.documents.flatMap((g) => g.variants).find((f) => /\.txt$/i.test(f.name));
   const epubFile = item.documents.flatMap((g) => g.variants).find((f) => /\.epub$/i.test(f.name));
 
-  let mode = 'embed'; // 'embed' | 'pdf' | 'txt'
-  let ambiance = 'night'; // 'night' | 'sepia' | 'light'
+  // Reading theme + font size persist in settings; position resumes per book.
+  const prefs = libraryStore.getState().settings;
+  let readerTheme = ['paper', 'sepia', 'night'].includes(prefs.readerTheme) ? prefs.readerTheme : 'night';
+  let readerFontSize = Math.max(14, Math.min(28, Number(prefs.readerFontSize) || 18));
+  const savedPos = libraryStore.getReadingPosition(item.identifier);
+  const modeAvailable = (m) => m === 'embed' || (m === 'pdf' && pdfFile) || (m === 'txt' && txtFile);
+  let mode = savedPos && modeAvailable(savedPos.mode) ? savedPos.mode : 'embed'; // 'embed' | 'pdf' | 'txt'
   let sessionMinutes = 0;
+  let txtScrollTop = Number(savedPos?.scrollTop) || 0;
+  let txtScrollRatio = Number(savedPos?.scrollRatio) || 0;
+  const resumed = Boolean(savedPos && (mode !== 'embed' || txtScrollRatio > 0.01));
 
   root.innerHTML = `
     <style>
@@ -58,6 +66,27 @@ export async function renderBookReaderPage({ root, params, navigate }) {
         .reader-download{flex-shrink:0;padding:0 12px !important}
         .reader-text-view{overflow-wrap:anywhere}
       }
+      /* Reading themes (Paper / Sepia / Night) + font size. The plain-text
+         view is themed directly; the cross-origin BookReader/PDF iframe
+         cannot be restyled, so it gets a gentle tint filter instead. */
+      .reader-shell{--reader-font-size:18px}
+      .reader-shell .reader-text-view{font-size:var(--reader-font-size)}
+      .reader-shell[data-reader-theme="paper"]{background:#FAF7F0;color:#1A1510}
+      .reader-shell[data-reader-theme="paper"] .reader-text-view{background:#FFFDF7;color:#211A12}
+      .reader-shell[data-reader-theme="sepia"]{background:#F4EAD5;color:#2C2216}
+      .reader-shell[data-reader-theme="sepia"] .reader-text-view{background:#F8F0DC;color:#33281A}
+      .reader-shell[data-reader-theme="sepia"] .reader-iframe{filter:sepia(.38) saturate(.88) brightness(.98)}
+      .reader-shell[data-reader-theme="night"]{background:#0B0E15;color:#EDE6D6}
+      .reader-shell[data-reader-theme="night"] .reader-text-view{background:#12161F;color:#E8E1D0}
+      .reader-shell[data-reader-theme="night"] .reader-iframe{filter:brightness(.84) contrast(1.02)}
+      .reader-theme-group{display:inline-flex;align-items:center;gap:4px}
+      .reader-font-btn{min-width:40px;min-height:40px;padding:0 10px;border-radius:999px;
+        border:1px solid var(--card-border);background:var(--pill-bg);color:inherit;
+        font-weight:800;cursor:pointer}
+      .reader-font-btn:disabled{opacity:.4;cursor:default}
+      .reader-font-btn:focus-visible,.reader-theme-group .chip-pill:focus-visible{
+        outline:2px solid var(--brand-gold);outline-offset:2px}
+      .reader-font-size-lbl{font-size:.78rem;min-width:44px;text-align:center;color:var(--text-muted)}
     </style>
     <div class="reader-shell" id="reader-shell">
       <div class="reader-bar">
@@ -70,13 +99,21 @@ export async function renderBookReaderPage({ root, params, navigate }) {
         </div>
 
         <div class="reader-controls" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">
-          <div class="pill-strip" style="padding:0" id="reader-mode-pills">
-            <button type="button" class="chip-pill active" data-mode="embed" >BookReader</button>
-            ${pdfFile ? `<button type="button" class="chip-pill" data-mode="pdf" >Direct PDF</button>` : ''}
-            ${txtFile ? `<button type="button" class="chip-pill" data-mode="txt" >Plain Text</button>` : ''}
+          <div class="pill-strip" style="padding:0" id="reader-mode-pills" role="group" aria-label="Reader mode">
+            <button type="button" class="chip-pill ${mode === 'embed' ? 'active' : ''}" data-mode="embed" aria-pressed="${mode === 'embed'}">BookReader</button>
+            ${pdfFile ? `<button type="button" class="chip-pill ${mode === 'pdf' ? 'active' : ''}" data-mode="pdf" aria-pressed="${mode === 'pdf'}">Direct PDF</button>` : ''}
+            ${txtFile ? `<button type="button" class="chip-pill ${mode === 'txt' ? 'active' : ''}" data-mode="txt" aria-pressed="${mode === 'txt'}">Plain Text</button>` : ''}
           </div>
 
-          <button type="button" class="icon-btn" id="reader-ambiance-btn" title="Switch Ambiance (Night / Sepia / Light)" aria-label="Switch reading ambiance">${icon('sun', 18)}</button>
+          <div class="reader-theme-group" role="group" aria-label="Reading theme">
+            ${[['paper', 'Paper'], ['sepia', 'Sepia'], ['night', 'Night']].map(([id, label]) =>
+              `<button type="button" class="chip-pill ${readerTheme === id ? 'active' : ''}" data-reader-theme="${id}" aria-pressed="${readerTheme === id}" aria-label="${label} reading theme">${label}</button>`).join('')}
+          </div>
+          <div class="reader-theme-group" role="group" aria-label="Reader font size">
+            <button type="button" class="reader-font-btn" id="reader-font-dec" aria-label="Decrease reader font size">A−</button>
+            <span class="reader-font-size-lbl mono-tabular" id="reader-font-size-lbl" aria-live="polite">${readerFontSize}px</span>
+            <button type="button" class="reader-font-btn" id="reader-font-inc" aria-label="Increase reader font size">A+</button>
+          </div>
           <button type="button" class="icon-btn" id="reader-fs-btn" title="Toggle Fullscreen" aria-label="Toggle fullscreen">${icon('fullscreen', 18)}</button>
           <a class="btn-glass reader-download" style="min-height:40px;padding:0 14px;font-size:0.82rem" href="${escapeHtml(pdfFile?.url || epubFile?.url || getArchiveDetailsUrl(item.identifier))}" target="_blank" rel="noopener noreferrer" ${pdfFile || epubFile ? `download data-download-wait data-dl-name="${escapeHtml((pdfFile || epubFile).name || '')}" data-dl-size="${(pdfFile || epubFile).size || ''}"` : ''}>
             ${icon('download', 16)} ${pdfFile ? 'PDF' : epubFile ? 'EPUB' : 'Archive'}
@@ -92,6 +129,44 @@ export async function renderBookReaderPage({ root, params, navigate }) {
   const stage = root.querySelector('#reader-stage');
   const timerLbl = root.querySelector('#reader-timer-lbl');
 
+  const applyReaderPrefs = () => {
+    shell.dataset.readerTheme = readerTheme;
+    // Keep the legacy ambiance classes in sync with players.css.
+    shell.classList.toggle('ambiance-sepia', readerTheme === 'sepia');
+    shell.classList.toggle('ambiance-light', readerTheme === 'paper');
+    shell.style.setProperty('--reader-font-size', `${readerFontSize}px`);
+    root.querySelectorAll('[data-reader-theme]').forEach((b) => {
+      const on = b.dataset.readerTheme === readerTheme;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    const lbl = root.querySelector('#reader-font-size-lbl');
+    if (lbl) lbl.textContent = `${readerFontSize}px`;
+    const dec = root.querySelector('#reader-font-dec');
+    const inc = root.querySelector('#reader-font-inc');
+    if (dec) dec.disabled = readerFontSize <= 14;
+    if (inc) inc.disabled = readerFontSize >= 28;
+  };
+
+  // Resume position: mode for every book; scroll offset/ratio for the
+  // plain-text view (the embed/PDF iframes are cross-origin, so their
+  // internal page cannot be read — mode is what resumes there).
+  const savePosition = (silent = true) => {
+    libraryStore.saveReadingPosition(item.identifier, {
+      title: item.title,
+      creator: item.creator || 'Internet Archive',
+      thumbnail: item.thumbnail || `https://archive.org/services/img/${encodeURIComponent(item.identifier)}`,
+      mode,
+      scrollTop: txtScrollTop,
+      scrollRatio: txtScrollRatio
+    }, { silent });
+  };
+  let scrollSaveTimer = null;
+  const queueScrollSave = () => {
+    if (scrollSaveTimer) return;
+    scrollSaveTimer = setTimeout(() => { scrollSaveTimer = null; savePosition(true); }, 800);
+  };
+
   const renderStage = async () => {
     if (mode === 'embed') {
       stage.innerHTML = `<iframe class="reader-iframe" src="${escapeHtml(getBookEmbedUrl(item.identifier))}" title="${escapeHtml(item.title)}" allowfullscreen loading="eager"></iframe>`;
@@ -103,7 +178,21 @@ export async function renderBookReaderPage({ root, params, navigate }) {
         const res = await fetch(txtFile.url);
         if (!res.ok) throw new Error('Text stream blocked');
         const text = await res.text();
-        stage.innerHTML = `<article class="reader-text-view">${escapeHtml(text.slice(0, 250000))}</article>`;
+        stage.innerHTML = `<article class="reader-text-view" tabindex="0" aria-label="Book plain text">${escapeHtml(text.slice(0, 250000))}</article>`;
+        const view = stage.querySelector('.reader-text-view');
+        if (view) {
+          // Restore where they left off (ratio survives font-size changes).
+          const max = view.scrollHeight - view.clientHeight;
+          if (max > 0 && (txtScrollRatio > 0 || txtScrollTop > 0)) {
+            view.scrollTop = txtScrollRatio > 0 ? txtScrollRatio * max : Math.min(txtScrollTop, max);
+          }
+          view.addEventListener('scroll', () => {
+            const m = view.scrollHeight - view.clientHeight;
+            txtScrollTop = view.scrollTop;
+            txtScrollRatio = m > 0 ? view.scrollTop / m : 0;
+            queueScrollSave();
+          }, { passive: true });
+        }
       } catch {
         stage.innerHTML = `
           <div class="empty-state" style="margin:auto">
@@ -123,19 +212,38 @@ export async function renderBookReaderPage({ root, params, navigate }) {
   root.querySelectorAll('#reader-mode-pills button').forEach((btn) => {
     btn.addEventListener('click', () => {
       mode = btn.dataset.mode;
-      root.querySelectorAll('#reader-mode-pills button').forEach((b) => b.classList.toggle('active', b === btn));
+      root.querySelectorAll('#reader-mode-pills button').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
+      savePosition(true);
       renderStage();
     });
   });
 
-  root.querySelector('#reader-ambiance-btn')?.addEventListener('click', () => {
-    const order = ['night', 'sepia', 'light'];
-    ambiance = order[(order.indexOf(ambiance) + 1) % order.length];
-    shell.classList.remove('ambiance-sepia', 'ambiance-light');
-    if (ambiance === 'sepia') shell.classList.add('ambiance-sepia');
-    if (ambiance === 'light') shell.classList.add('ambiance-light');
-    showToast(`Reader ambiance: ${ambiance.charAt(0).toUpperCase() + ambiance.slice(1)}`);
+  root.querySelectorAll('[data-reader-theme]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      readerTheme = btn.dataset.readerTheme;
+      libraryStore.updateReaderPrefs({ readerTheme });
+      applyReaderPrefs();
+      showToast(`Reading theme: ${readerTheme.charAt(0).toUpperCase() + readerTheme.slice(1)}`);
+    });
   });
+
+  const stepFont = (delta) => {
+    const next = Math.max(14, Math.min(28, readerFontSize + delta));
+    if (next === readerFontSize) return;
+    readerFontSize = next;
+    libraryStore.updateReaderPrefs({ readerFontSize });
+    applyReaderPrefs();
+    // Keep the same passage in view after the text reflows.
+    const view = stage.querySelector('.reader-text-view');
+    if (view && txtScrollRatio > 0) {
+      view.scrollTop = txtScrollRatio * Math.max(0, view.scrollHeight - view.clientHeight);
+    }
+  };
+  root.querySelector('#reader-font-dec')?.addEventListener('click', () => stepFont(-1));
+  root.querySelector('#reader-font-inc')?.addEventListener('click', () => stepFont(1));
 
   root.querySelector('#reader-fs-btn')?.addEventListener('click', () => {
     if (!document.fullscreenElement) {
@@ -145,7 +253,15 @@ export async function renderBookReaderPage({ root, params, navigate }) {
     }
   });
 
+  applyReaderPrefs();
   await renderStage();
+  savePosition(true); // opening a book puts it in "Continue reading"
+  if (resumed) showToast('Resumed where you left off');
+
+  const onVisibility = () => {
+    if (document.visibilityState === 'hidden') savePosition(true);
+  };
+  document.addEventListener('visibilitychange', onVisibility);
 
   // Automatic Daily Reading Goal tracker (increments every 30s -> +0.5 min)
   const readingInterval = setInterval(() => {
@@ -161,6 +277,9 @@ export async function renderBookReaderPage({ root, params, navigate }) {
 
   return () => {
     clearInterval(readingInterval);
+    if (scrollSaveTimer) clearTimeout(scrollSaveTimer);
+    document.removeEventListener('visibilitychange', onVisibility);
+    savePosition(true);
     root.classList.remove('full-bleed');
   };
 }

@@ -15,10 +15,10 @@
  * personalNav() / appNav() in js/app.js because those are not
  * exported. Keep the two in sync when routes change.
  */
-import { authStore } from '../store/authStore.js?v=20261219e';
-import { libraryStore } from '../store/libraryStore.js?v=20261219e';
-import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261219e';
-import { APP_VERSION } from '../data/updates.js?v=20261219e';
+import { authStore } from '../store/authStore.js?v=20261219f';
+import { libraryStore } from '../store/libraryStore.js?v=20261219f';
+import { icon, getInitials, escapeHtml } from '../utils/format.js?v=20261219f';
+import { APP_VERSION } from '../data/updates.js?v=20261219f';
 
 const ARCHIVE_NAV = [
   { href: '/', label: 'Explore', icon: 'explore', match: (p) => p === '/' },
@@ -26,7 +26,8 @@ const ARCHIVE_NAV = [
   { href: '/audio', label: 'Audio', icon: 'audio', match: (p) => p === '/audio' || p.startsWith('/audio/') },
   { href: '/video', label: 'Video', icon: 'video', match: (p) => p.startsWith('/video') || p.startsWith('/watch/') },
   { href: '/images', label: 'Images', icon: 'images', match: (p) => p.startsWith('/images') || p.startsWith('/image/') },
-  { href: '/software', label: 'Software', icon: 'software', match: (p) => p.startsWith('/software') }
+  { href: '/software', label: 'Software', icon: 'software', match: (p) => p.startsWith('/software') },
+  { href: '/bengali', label: 'বাংলা · Bengali', icon: 'books', match: (p) => p.startsWith('/bengali') }
 ];
 
 const PERSONAL_NAV = [
@@ -40,6 +41,7 @@ const PERSONAL_NAV = [
 const appNav = () => {
   const user = authStore.currentUser();
   return [
+    { href: '/leaderboard', label: 'Leaderboard', icon: 'trophy', match: (p) => p.startsWith('/leaderboard') },
     { href: '/blog', label: 'Blog', icon: 'books', match: (p) => p.startsWith('/blog') },
     { href: '/products', label: 'Products', icon: 'bookmark', match: (p) => p.startsWith('/products') || p.startsWith('/product/') },
     { href: '/pro', label: 'Go Pro', icon: 'check', match: (p) => p === '/pro' },

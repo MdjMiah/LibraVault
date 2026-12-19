@@ -11,8 +11,8 @@ import {
   buildCitations,
   licenseLabel,
   icon
-} from '../utils/format.js?v=20261219e';
-import { APP_VERSION } from '../data/updates.js?v=20261219e';
+} from '../utils/format.js?v=20261219f';
+import { APP_VERSION } from '../data/updates.js?v=20261219f';
 
 export function showToast(message) {
   const root = document.getElementById('toast-root');
@@ -311,6 +311,7 @@ export function renderGlobalFooter() {
             <li><a href="/video" data-nav>Cinema &amp; Video</a></li>
             <li><a href="/images" data-nav>High-Res Images</a></li>
             <li><a href="/software" data-nav>Software</a></li>
+            <li><a href="/bengali" data-nav>বাংলা · Bengali Collection</a></li>
           </ul>
         </nav>
 

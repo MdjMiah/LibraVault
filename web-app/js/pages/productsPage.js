@@ -3,12 +3,13 @@
  * Demo catalogue from the data service; checkout via the payment service.
  * In demo mode no real money moves and delivery is simulated.
  */
-import { escapeHtml, icon, getCoverPalette, getInitials } from '../utils/format.js?v=20261219e';
-import { updatePageSeo } from '../utils/seo.js?v=20261219e';
-import { showToast } from '../components/ui.js?v=20261219e';
-import { authStore } from '../store/authStore.js?v=20261219e';
-import { getSettings, listProducts, getProduct, isDemoMode } from '../services/dataService.js?v=20261219e';
-import { pay } from '../services/paymentService.js?v=20261219e';
+import { escapeHtml, icon, getCoverPalette, getInitials } from '../utils/format.js?v=20261219f';
+import { updatePageSeo } from '../utils/seo.js?v=20261219f';
+import { showToast } from '../components/ui.js?v=20261219f';
+import { authStore } from '../store/authStore.js?v=20261219f';
+import { getSettings, listProducts, getProduct, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219f';
+import { pay } from '../services/paymentService.js?v=20261219f';
+import { mountCouponField } from '../components/couponField.js?v=20261219f';
 
 const inr = (n) => {
   const v = Number(n) || 0;
@@ -390,6 +391,7 @@ export function renderProductDetailPage({ root, params }) {
             ? `<p class="shop-stock${soldOut ? ' out' : ''}">${soldOut ? 'Out of stock' : product.stock <= 5 ? `Only ${product.stock} left` : 'In stock'}</p>`
             : ''}
           <div data-shop-buy-zone>
+            ${soldOut ? '' : '<div data-shop-coupon></div>'}
             <div class="shop-buy-row">
               <div class="shop-qty" role="group" aria-label="Quantity">
                 <button type="button" data-qty="-1" aria-label="Decrease quantity" disabled>−</button>
@@ -412,14 +414,27 @@ export function renderProductDetailPage({ root, params }) {
     const minusBtn = slot.querySelector('[data-qty="-1"]');
     const plusBtn = slot.querySelector('[data-qty="1"]');
 
+    const couponField = soldOut ? null : mountCouponField(
+      slot.querySelector('[data-shop-coupon]'), {
+        getAmount: () => product.price * qty,
+        onChange: () => renderBuy()
+      });
+    const discountedTotal = (amount) => {
+      const state = couponField?.state();
+      return state ? computeCouponDiscount(state.coupon, amount).total : amount;
+    };
+
     function renderBuy() {
       qtyOut.textContent = String(qty);
       minusBtn.disabled = busy || qty <= 1;
       plusBtn.disabled = busy || soldOut || qty >= maxQty;
       if (!busy) {
+        const subtotal = product.price * qty;
+        const total = discountedTotal(subtotal);
         buyBtn.innerHTML = soldOut
           ? 'Out of stock'
-          : `${icon('lock', 16)} Buy now — ${inr(product.price * qty)}`;
+          : `${icon('lock', 16)} Buy now — ${inr(total)}` +
+            (total < subtotal ? ` <s style="opacity:.65;font-weight:600">${inr(subtotal)}</s>` : '');
       }
     }
 
@@ -428,6 +443,7 @@ export function renderProductDetailPage({ root, params }) {
         if (busy) return;
         qty = Math.max(1, Math.min(maxQty, qty + Number(btn.dataset.qty)));
         renderBuy();
+        couponField?.refresh();
       });
     });
     renderBuy();
@@ -442,15 +458,17 @@ export function renderProductDetailPage({ root, params }) {
       try {
         const total = product.price * qty;
         const result = await pay({
-          amountRupees: total,
+          amountRupees: total, // original; coupon discount applied inside pay()
           name: product.name,
           description: `${product.name} × ${qty} — LibraVault Shop`,
           email: user?.email || '',
-          type: 'product'
+          type: 'product',
+          couponCode: couponField?.code() || ''
         });
         if (!result || result.ok === false) {
-          throw new Error(result?.message || 'Payment was not completed. You have not been charged — please try again.');
+          throw new Error(result?.error || result?.message || 'Payment was not completed. You have not been charged — please try again.');
         }
+        const paidTotal = result.amount ?? total;
         if (!alive()) return;
         busy = false;
         const zone = slot.querySelector('[data-shop-buy-zone]');
@@ -458,7 +476,7 @@ export function renderProductDetailPage({ root, params }) {
           <div class="shop-success">
             <div class="tick">${icon('check', 30)}</div>
             <h2>Order confirmed!</h2>
-            <p><b>${escapeHtml(product.name)}</b> × ${qty} — ${inr(total)}.
+            <p><b>${escapeHtml(product.name)}</b> × ${qty} — ${inr(paidTotal)}${result.couponCode && result.discount > 0 ? ` (coupon <b>${escapeHtml(result.couponCode)}</b> saved you ${inr(result.discount)})` : ''}.
             ${result.mode === 'demo' || String(settings().razorpayMode || 'demo').toLowerCase() !== 'live'
               ? 'This is a demo order: no real money was charged and delivery is simulated — in the live shop your order would be dispatched and tracked here.'
               : 'Your order is being prepared; delivery details will follow by email.'}</p>

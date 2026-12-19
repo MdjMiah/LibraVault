@@ -6,21 +6,23 @@
  * Coordinator wiring: import { renderAdminPage } and route /admin here.
  * Guard: logged-out visitors get a login CTA; non-admins get access denied.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261219e';
-import { updatePageSeo } from '../utils/seo.js?v=20261219e';
-import { showToast } from '../components/ui.js?v=20261219e';
-import { authStore } from '../store/authStore.js?v=20261219e';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219f';
+import { updatePageSeo } from '../utils/seo.js?v=20261219f';
+import { showToast } from '../components/ui.js?v=20261219f';
+import { authStore } from '../store/authStore.js?v=20261219f';
 import {
   isDemoMode, getSettings, saveSettings,
   listUsers, updateUser, deleteUser,
   listProducts, saveProduct, deleteProduct,
   listPosts, savePost, deletePost,
-  listDonations, getStats
-} from '../services/dataService.js?v=20261219e';
+  listDonations, getStats, listDownloadEvents, clearDownloadEvents,
+  listCoupons, saveCoupon, deleteCoupon, couponStatus, listReferrals
+} from '../services/dataService.js?v=20261219f';
 
 const esc = escapeHtml;
 const TABS = [
   ['overview', 'Overview', 'explore'],
+  ['analytics', 'Analytics', 'wave'],
   ['mode', 'Site Mode', 'lock'],
   ['users', 'Users', 'users'],
   ['products', 'Products', 'bookmark'],
@@ -28,6 +30,7 @@ const TABS = [
   ['donations', 'Donations', 'like'],
   ['payments', 'Payments', 'lock'],
   ['subscriptions', 'Subscriptions', 'bookmark'],
+  ['coupons', 'Coupons', 'like'],
   ['settings', 'Settings', 'settings']
 ];
 
@@ -58,6 +61,7 @@ function readSettings() {
     safeMode: s.safeMode === true,
     adultFilter: s.adultFilter !== false,
     announcement: s.announcement || '',
+    amazonAffiliateTag: s.amazonAffiliateTag || '',
     donationAmounts: Array.isArray(s.donationAmounts) && s.donationAmounts.length
       ? s.donationAmounts : [51, 101, 251, 501],
     razorpayKeyId: s.razorpayKeyId || '',
@@ -71,6 +75,7 @@ function readSettings() {
     },
     currency: s.currency || 'INR',
     trialDays: num(s.trialDays, 0),
+    referralBonusDays: s.referralBonusDays == null ? 7 : num(s.referralBonusDays, 0),
     proBenefits: { noCountdown: s.proBenefits?.noCountdown !== false,
       adFree: s.proBenefits?.adFree !== false },
     proPlansActive: { monthly: s.proPlansActive?.monthly !== false,
@@ -229,6 +234,31 @@ const CSS = `
 .adm-method b{color:var(--text-primary)}
 .adm-table tr.adm-expired td{opacity:.62}
 .adm-method p{margin:2px 0 0;color:var(--text-muted);font-size:.85rem}
+
+.adm-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px}
+.adm-chart{padding:16px;border-radius:16px;border:1px solid var(--card-border);background:var(--bg-surface-low);min-width:0}
+.adm-chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.adm-chart-head h3{margin:0;font-size:.98rem;color:var(--text-primary)}
+.adm-chart-head b{color:var(--brand-gold);font-size:1.15rem;overflow-wrap:anywhere;text-align:right}
+.adm-chart-sub{margin:2px 0 12px;color:var(--text-muted);font-size:.8rem}
+.adm-bars{display:flex;align-items:flex-end;gap:4px;height:120px}
+.adm-bar-col{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px}
+.adm-bar{width:100%;max-width:26px;border-radius:5px 5px 2px 2px;min-height:3px;
+  background:linear-gradient(180deg,var(--brand-gold-highlight),var(--brand-gold));opacity:.55}
+.adm-bar.has-real{opacity:1;box-shadow:0 0 0 1px var(--brand-gold-border)}
+.adm-bar-col span{font-size:.62rem;color:var(--text-muted);line-height:1}
+.adm-chart-foot{display:flex;justify-content:space-between;gap:8px;margin-top:8px;color:var(--text-muted);font-size:.72rem}
+.adm-top{display:flex;flex-direction:column;gap:12px}
+.adm-top-row{display:flex;align-items:center;gap:12px;min-width:0}
+.adm-top-rank{flex:0 0 auto;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;font-weight:800;color:var(--brand-gold);border:1px solid var(--brand-gold-border);background:var(--brand-gold-soft)}
+.adm-top-main{flex:1 1 auto;min-width:0}
+.adm-top-main b{color:var(--text-primary);overflow-wrap:anywhere}
+.adm-top-main a{text-decoration:none}
+.adm-top-main a:hover b{color:var(--brand-gold)}
+.adm-top-bar{height:7px;border-radius:99px;background:var(--pill-bg);overflow:hidden;margin-top:6px}
+.adm-top-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand-gold),var(--brand-gold-highlight))}
+.adm-top-row .adm-pill{margin-top:0;flex:0 0 auto}
 @media (max-width:719px){
   .adm-form{grid-template-columns:minmax(0,1fr)}
   .adm-card{padding:16px}
@@ -295,6 +325,7 @@ export function renderAdminPage({ root }) {
     settings: readSettings(), users: [], products: [], posts: [],
     donations: [], stats: null, userQuery: '', transactions: null,
     plans: null, subscriptions: null, editingPlanId: '',
+    coupons: [], referrals: [], editingCouponId: '',
     editingProductId: '', editingPostId: '', busy: false
   };
 
@@ -380,7 +411,7 @@ export function renderAdminPage({ root }) {
     state.stats = stats.status === 'fulfilled' ? stats.value : null;
     state.transactions = null; state.plans = null; state.subscriptions = null;
     try {
-      const ds = await import('../services/dataService.js?v=20261219e');
+      const ds = await import('../services/dataService.js?v=20261219f');
       dsExtra = ds;
       if (typeof ds.listTransactions === 'function') {
         const tx = await ds.listTransactions();
@@ -394,6 +425,9 @@ export function renderAdminPage({ root }) {
         const sb = await ds.listSubscriptions();
         if (Array.isArray(sb)) state.subscriptions = sb;
       }
+      const [cpns, refs] = await Promise.allSettled([listCoupons(), listReferrals()]);
+      if (cpns.status === 'fulfilled' && Array.isArray(cpns.value)) state.coupons = cpns.value;
+      if (refs.status === 'fulfilled' && Array.isArray(refs.value)) state.referrals = refs.value;
     } catch { /* optional exports unavailable — fallbacks render instead */ }
     if (!alive()) return;
     if (failed.length) state.loadError = `Could not load: ${failed.join(', ')}. Check your connection, then retry.`;
@@ -458,10 +492,12 @@ export function renderAdminPage({ root }) {
     <section class="adm-card"><h2><span class="ic">${icon('explore', 19)}</span>Quick actions</h2>
       <p class="sub">Jump straight to the most common admin jobs.</p>
       <div class="adm-actions">
+        <button type="button" class="adm-btn" data-goto="analytics">${icon('wave', 15)} Analytics</button>
         <button type="button" class="adm-btn gold" data-goto="mode">${icon('lock', 15)} Site Mode</button>
         <button type="button" class="adm-btn" data-goto="users">${icon('users', 15)} Manage users</button>
         <button type="button" class="adm-btn" data-goto="products">${icon('bookmark', 15)} Add a product</button>
         <button type="button" class="adm-btn" data-goto="blog">${icon('books', 15)} Write a blog post</button>
+        <button type="button" class="adm-btn" data-goto="coupons">${icon('like', 15)} Coupons &amp; referrals</button>
         <button type="button" class="adm-btn" data-goto="settings">${icon('settings', 15)} Settings</button>
       </div></section>`;
   }
@@ -686,7 +722,8 @@ export function renderAdminPage({ root }) {
         <td data-label="Transaction"><span class="cell"><b>${esc(t.name || t.donorName || t.email || 'Customer')}</b>
           ${t.email ? `<br/>${esc(t.email)}` : ''}${idOf(t) ? `<br/>${esc(idOf(t))}` : ''}</span></td>
         <td data-label="Type"><span class="cell">${esc(t.type || t.kind || 'Payment')}</span></td>
-        <td data-label="Amount"><span class="cell"><b>${money(t.amount)}</b></span></td>
+        <td data-label="Amount"><span class="cell"><b>${money(t.amount)}</b>
+          ${t.couponCode ? `<br/>🎟 ${esc(t.couponCode)} −${money(t.discount)}${t.originalAmount ? ` (was ${money(t.originalAmount)})` : ''}` : ''}</span></td>
         <td data-label="Method"><span class="cell">${esc(t.method || t.paymentMethod || '—')}</span></td>
         <td data-label="Date"><span class="cell">${fmtDate(t.createdAt ?? t.date)}</span></td>
         <td data-label="Status"><span class="cell">${esc(t.status || '—')}</span></td>
@@ -911,6 +948,113 @@ export function renderAdminPage({ root }) {
     </section>`;
   }
 
+  function viewCoupons() {
+    const s = state.settings;
+    const editing = state.coupons.find((c) => idOf(c) === state.editingCouponId) || {};
+    const toDateInput = (ms) => {
+      if (!ms) return '';
+      const d = new Date(Number(ms));
+      if (Number.isNaN(d.getTime())) return '';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const statusPill = (c) => {
+      const st = couponStatus(c);
+      return st === 'active' ? '<span class="adm-pill on">Active</span>'
+        : st === 'expired' ? '<span class="adm-pill warn">Expired</span>'
+        : st === 'exhausted' ? '<span class="adm-pill warn">Usage limit reached</span>'
+        : '<span class="adm-pill off">Inactive</span>';
+    };
+    const discountLabel = (c) => c.type === 'flat' ? `${money(c.value)} off` : `${num(c.value)}% off`;
+    const rows = state.coupons.length ? `<div class="adm-table-wrap"><table class="adm-table">
+      <thead><tr><th>Code</th><th>Discount</th><th>Expiry</th><th>Usage</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>${state.coupons.map((c) => `<tr>
+        <td data-label="Code"><span class="cell"><b>${esc(c.code)}</b></span></td>
+        <td data-label="Discount"><span class="cell">${esc(discountLabel(c))}</span></td>
+        <td data-label="Expiry"><span class="cell">${c.expiresAt ? fmtDate(c.expiresAt) : 'No expiry'}</span></td>
+        <td data-label="Usage"><span class="cell">${num(c.usedCount)} used${c.usageLimit ? ` / ${num(c.usageLimit)} limit` : ' • unlimited'}</span></td>
+        <td data-label="Status"><span class="cell">${statusPill(c)}</span></td>
+        <td data-label="Actions"><span class="cell">
+          <button type="button" class="adm-switch sm" data-coupon-active="${esc(idOf(c))}" role="switch"
+            aria-checked="${c.active !== false}" aria-label="Coupon ${esc(c.code)} active"></button>
+          <button type="button" class="adm-mini" data-coupon-edit="${esc(idOf(c))}">Edit</button>
+          <button type="button" class="adm-mini danger" data-coupon-del="${esc(idOf(c))}">Delete</button>
+        </span></td></tr>`).join('')}</tbody></table></div>`
+      : `<div class="adm-empty"><b>No coupons yet.</b><br/>Create your first coupon with the form above —
+         it will work at Pro, product and donation checkout right away.</div>`;
+
+    const userName = (id, email) =>
+      state.users.find((u) => idOf(u) === String(id || ''))?.name || email || 'Reader';
+    const bonusGranted = state.referrals.reduce(
+      (sum, r) => sum + (r.status === 'rewarded' ? num(r.bonusDays) * 2 : 0), 0);
+    const refRows = state.referrals.length ? `<div class="adm-table-wrap"><table class="adm-table">
+      <thead><tr><th>Referrer</th><th>Invited</th><th>Code</th><th>Bonus</th><th>Date</th></tr></thead>
+      <tbody>${state.referrals.map((r) => `<tr>
+        <td data-label="Referrer"><span class="cell"><b>${esc(userName(r.referrerId, r.referrerEmail))}</b>
+          ${r.referrerEmail ? `<br/>${esc(r.referrerEmail)}` : ''}</span></td>
+        <td data-label="Invited"><span class="cell"><b>${esc(r.referredName || 'New reader')}</b>
+          ${r.referredEmail ? `<br/>${esc(r.referredEmail)}` : ''}</span></td>
+        <td data-label="Code"><span class="cell">${esc(r.code || '—')}</span></td>
+        <td data-label="Bonus"><span class="cell">${r.status === 'rewarded'
+          ? `+${num(r.bonusDays)} Pro days each` : 'Recorded (bonus off)'}</span></td>
+        <td data-label="Date"><span class="cell">${fmtDate(r.createdAt)}</span></td>
+      </tr>`).join('')}</tbody></table></div>`
+      : `<div class="adm-empty"><b>No referrals yet.</b><br/>Every user has a referral link on their
+         dashboard (<b>/signup?ref=CODE</b>) — signups through it will be listed here.</div>`;
+
+    return `${demoBanner()}${errorBanner()}
+    <section class="adm-card"><h2><span class="ic">${icon('like', 19)}</span>Coupon codes
+      <span class="adm-pill on">${state.coupons.filter((c) => couponStatus(c) === 'active').length} active</span>
+      <span class="adm-pill">${state.coupons.length} total</span></h2>
+      <p class="sub">Discount codes for Pro, product and donation checkout. The discount is
+      re-checked at payment time, shown in the checkout total, and recorded on the transaction.</p>
+      <form class="adm-form" id="adm-coupon-form">
+        <div class="adm-field"><label for="cp-code">Code *</label>
+          <input id="cp-code" required maxlength="24" placeholder="e.g. WELCOME10"
+            autocomplete="off" spellcheck="false" style="text-transform:uppercase"
+            value="${esc(editing.code || '')}" />
+          <div class="hint">3–24 letters, numbers or dashes. Case-insensitive at checkout.</div></div>
+        <div class="adm-field"><label for="cp-type">Discount type</label>
+          <select id="cp-type">
+            <option value="percent" ${editing.type !== 'flat' ? 'selected' : ''}>Percent (%)</option>
+            <option value="flat" ${editing.type === 'flat' ? 'selected' : ''}>Flat amount (${esc(s.currency)})</option>
+          </select></div>
+        <div class="adm-field"><label for="cp-value">Value *</label>
+          <input id="cp-value" type="number" min="0" step="any" required placeholder="10"
+            value="${esc(editing.value ?? '')}" />
+          <div class="hint">Percent: 1–100. Flat: amount off, e.g. 50.</div></div>
+        <div class="adm-field"><label for="cp-expiry">Expiry date (optional)</label>
+          <input id="cp-expiry" type="date" value="${esc(toDateInput(editing.expiresAt))}" />
+          <div class="hint">Blank = never expires. The code stops working after this date.</div></div>
+        <div class="adm-field"><label for="cp-limit">Usage limit (optional)</label>
+          <input id="cp-limit" type="number" min="1" step="1" placeholder="Unlimited"
+            value="${esc(editing.usageLimit ?? '')}" />
+          <div class="hint">Blank = unlimited redemptions.</div></div>
+        <div class="adm-field"><label for="cp-active">Status</label>
+          <select id="cp-active">
+            <option value="1" ${editing.active !== false ? 'selected' : ''}>Active — usable at checkout</option>
+            <option value="0" ${editing.active === false ? 'selected' : ''}>Inactive — hidden from checkout</option>
+          </select></div>
+        <div class="adm-form-actions full">
+          <button type="submit" class="adm-btn gold">${state.editingCouponId ? 'Save coupon' : 'Add coupon'}</button>
+          ${state.editingCouponId ? '<button type="button" class="adm-btn" id="cp-cancel">Cancel editing</button>' : ''}
+        </div></form>
+      ${rows}</section>
+    <section class="adm-card"><h2><span class="ic">${icon('users', 19)}</span>Referrals
+      <span class="adm-pill">${state.referrals.length} signups</span>
+      <span class="adm-pill on">${bonusGranted} bonus Pro days granted</span></h2>
+      <p class="sub">Every user shares <b>/signup?ref=CODE</b> from their dashboard. A signup through
+      that link grants bonus Pro days to <b>both</b> the new user and the referrer.
+      Self-referral is rejected automatically.</p>
+      <form class="adm-form" id="adm-referral-form">
+        <div class="adm-field"><label for="rf-days">Referral bonus (Pro days, each side)</label>
+          <input id="rf-days" type="number" min="0" step="1" value="${esc(s.referralBonusDays)}" />
+          <div class="hint">0 = referrals are recorded but no Pro bonus is granted.</div></div>
+        <div class="adm-form-actions" style="align-items:flex-end">
+          <button type="submit" class="adm-btn gold">Save referral bonus</button></div>
+      </form>
+      ${refRows}</section>`;
+  }
+
   function viewSettings() {
     const s = state.settings;
     return `${demoBanner()}
@@ -926,6 +1070,10 @@ export function renderAdminPage({ root }) {
           <input id="sf-monthly" type="number" min="0" step="1" value="${esc(s.proMonthly)}" /></div>
         <div class="adm-field"><label for="sf-yearly">Pro price — yearly (₹)</label>
           <input id="sf-yearly" type="number" min="0" step="1" value="${esc(s.proYearly)}" /></div>
+        <div class="adm-field full"><label for="sf-amazon-tag">Amazon affiliate tag</label>
+          <input id="sf-amazon-tag" maxlength="64" placeholder="e.g. yourtag-21" autocomplete="off" spellcheck="false" value="${esc(s.amazonAffiliateTag)}" />
+          <div class="hint">Your Amazon Associates tracking ID, added to the “Buy on Amazon” button on book/item pages.
+          Leave empty to show a plain Amazon search link with no affiliate tag.</div></div>
         <div class="adm-form-actions full"><button type="submit" class="adm-btn gold">Save settings</button></div>
       </form></section>
     <section class="adm-card"><h2><span class="ic">${icon('lock', 19)}</span>Payments — Razorpay</h2>
@@ -945,9 +1093,170 @@ export function renderAdminPage({ root }) {
     </section>`;
   }
 
-  const VIEWS = { overview: viewOverview, mode: viewMode, users: viewUsers,
+  /* ---------- Analytics (demo series + real local download events) ---------- */
+  // Deterministic demo value for a day+metric: stable across renders
+  // (same day always shows the same bar), weekend-boosted, no storage.
+  function demoValue(dayKey, metric, min, max, weekendBoost = 1.25) {
+    let h = 2166136261;
+    const str = `${dayKey}:${metric}`;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    const frac = ((h >>> 0) % 1000) / 1000;
+    const dow = new Date(`${dayKey}T12:00:00`).getDay();
+    const boost = (dow === 0 || dow === 6) ? weekendBoost : 1;
+    return Math.round((min + frac * (max - min)) * boost);
+  }
+  const dayKeyOf = (ms) => {
+    const d = new Date(ms);
+    return Number.isNaN(d.getTime()) ? '' :
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  function analyticsSeries() {
+    const days = [];
+    const today = new Date(); today.setHours(12, 0, 0, 0);
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(today.getTime() - i * 86400000);
+      days.push({
+        key: dayKeyOf(d.getTime()),
+        label: d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
+        short: d.toLocaleDateString(undefined, { weekday: 'narrow' }),
+        downloads: 0, views: 0, users: 0, earnings: 0, realDownloads: 0
+      });
+    }
+    const byKey = new Map(days.map((d) => [d.key, d]));
+    for (const d of days) {
+      d.views = demoValue(d.key, 'views', 850, 2300);
+      d.downloads = demoValue(d.key, 'downloads', 55, 210);
+      d.users = demoValue(d.key, 'users', 3, 26, 1.1);
+      d.earnings = demoValue(d.key, 'earnings', 0, 650, 1.15);
+    }
+    // Real local download events merge on top of the demo downloads.
+    let events = [];
+    try { events = listDownloadEvents() || []; } catch { events = []; }
+    for (const e of events) {
+      const day = byKey.get(dayKeyOf(e.at));
+      if (day) { day.downloads += 1; day.realDownloads += 1; }
+    }
+    // Real signups and real money (transactions, else donations).
+    for (const u of state.users) {
+      const day = byKey.get(dayKeyOf(u.createdAt));
+      if (day) day.users += 1;
+    }
+    const moneyRows = state.transactions !== null
+      ? state.transactions.filter((t) => !t.status || /success|paid|received/i.test(t.status))
+      : state.donations;
+    for (const t of moneyRows) {
+      const day = byKey.get(dayKeyOf(t.date ?? t.createdAt));
+      if (day) day.earnings += num(t.amount);
+    }
+    return { days, events };
+  }
+
+  function barChart(title, sub, days, field, fmt) {
+    const max = Math.max(1, ...days.map((d) => d[field]));
+    const total = days.reduce((a, d) => a + d[field], 0);
+    return `<div class="adm-chart">
+      <div class="adm-chart-head"><h3>${title}</h3><b>${esc(fmt(total))}</b></div>
+      <p class="adm-chart-sub">${sub}</p>
+      <div class="adm-bars" role="img" aria-label="${esc(title)}: ${esc(fmt(total))} in the last 14 days">
+        ${days.map((d) => `<div class="adm-bar-col" title="${esc(d.label)} — ${esc(fmt(d[field]))}${field === 'downloads' && d.realDownloads ? ` (incl. ${d.realDownloads} real on this browser)` : ''}">
+          <div class="adm-bar${field === 'downloads' && d.realDownloads ? ' has-real' : ''}"
+            style="height:${Math.max(3, Math.round((d[field] / max) * 100))}%"></div>
+          <span>${esc(d.short)}</span></div>`).join('')}
+      </div>
+      <div class="adm-chart-foot"><span>${esc(days[0].label)}</span><span>last 14 days</span><span>${esc(days[days.length - 1].label)}</span></div>
+    </div>`;
+  }
+
+  function viewAnalytics() {
+    const { days, events } = analyticsSeries();
+    const sum = (f) => days.reduce((a, d) => a + d[f], 0);
+    const real14 = days.reduce((a, d) => a + d.realDownloads, 0);
+    const realToday = days[days.length - 1].realDownloads;
+    // Top items: real local downloads first, demo rows pad the list.
+    const topMap = new Map();
+    for (const e of events) {
+      const key = e.identifier || e.title || 'Download';
+      const row = topMap.get(key) || { identifier: e.identifier || '', title: e.title || key, count: 0, real: true };
+      row.count += 1;
+      topMap.set(key, row);
+    }
+    const top = [...topMap.values()].sort((a, b) => b.count - a.count);
+    const demoTop = [
+      ['alice_in_wonderland_librivox', "Alice's Adventures in Wonderland (audio)", 412],
+      ['amusementsinmath16713gut', 'Amusements in Mathematics (book)', 356],
+      ['charlie_chaplin_film_fest', 'Charlie Chaplin Festival (film)', 298],
+      ['pride_and_prejudice_librivox', 'Pride and Prejudice (audio)', 264],
+      ['dracula_librivox', 'Dracula (audio)', 231]
+    ].map(([identifier, title, count]) => ({ identifier, title, count, real: false }));
+    const topRows = [...top, ...demoTop.filter((d) => !topMap.has(d.identifier))].slice(0, 8);
+    const topMax = Math.max(1, ...topRows.map((r) => r.count));
+    const recent = events.slice(0, 8);
+    return `${demoBanner()}${errorBanner()}
+    <div class="adm-banner"><b>How to read this:</b> views and the base of each chart are
+    <b>demo data</b> (no analytics backend connected yet). <b>Real</b> numbers merged in:
+    downloads started on <b>this browser</b> (${events.length} recorded, ${real14} in 14 days),
+    actual user signups, and actual donation/payment amounts. Connect Firebase + an
+    analytics service later to replace the demo base with site-wide truth.</div>
+    <div class="adm-stats">
+      <div class="adm-stat"><div class="n">${esc(sum('downloads').toLocaleString('en-IN'))}</div>
+        <div class="l"><span class="ic">${icon('download', 15)}</span>Downloads • 14d (incl. ${real14} real here)</div></div>
+      <div class="adm-stat"><div class="n">${esc(sum('views').toLocaleString('en-IN'))}</div>
+        <div class="l"><span class="ic">${icon('explore', 15)}</span>Page views • 14d (demo)</div></div>
+      <div class="adm-stat"><div class="n">${esc(sum('users').toLocaleString('en-IN'))}</div>
+        <div class="l"><span class="ic">${icon('users', 15)}</span>New users • 14d</div></div>
+      <div class="adm-stat"><div class="n">${esc(money(sum('earnings')))}</div>
+        <div class="l"><span class="ic">${icon('like', 15)}</span>Earnings • 14d</div></div>
+      <div class="adm-stat"><div class="n">${esc(realToday)}</div>
+        <div class="l"><span class="ic">${icon('check', 15)}</span>Real downloads today (this browser)</div></div>
+    </div>
+    <section class="adm-card"><h2><span class="ic">${icon('wave', 19)}</span>Last 14 days</h2>
+      <p class="sub">Daily bars — hover/tap a bar for the exact day. Gold-highlighted download
+      bars include real downloads from this browser.</p>
+      <div class="adm-charts">
+        ${barChart('Downloads', 'Demo base + real local events', days, 'downloads', (n) => n.toLocaleString('en-IN'))}
+        ${barChart('Page views', 'Demo until analytics is connected', days, 'views', (n) => n.toLocaleString('en-IN'))}
+        ${barChart('New users', 'Demo base + real signups', days, 'users', (n) => n.toLocaleString('en-IN'))}
+        ${barChart('Earnings', 'Demo base + real donations/payments', days, 'earnings', money)}
+      </div></section>
+    <section class="adm-card"><h2><span class="ic">${icon('bookmark', 19)}</span>Top downloaded items</h2>
+      <p class="sub">Real downloads on this browser rank first; demo rows (marked) fill the list
+      until enough real downloads accumulate.</p>
+      <div class="adm-top">${topRows.map((r, i) => `
+        <div class="adm-top-row">
+          <span class="adm-top-rank">${i + 1}</span>
+          <div class="adm-top-main">
+            ${r.identifier
+              ? `<a href="/item/${esc(encodeURIComponent(r.identifier))}" data-nav><b>${esc(r.title)}</b></a>`
+              : `<b>${esc(r.title)}</b>`}
+            <div class="adm-top-bar"><i style="width:${Math.max(4, Math.round((r.count / topMax) * 100))}%"></i></div>
+          </div>
+          <span class="adm-pill ${r.real ? 'on' : 'warn'}">${r.real ? `${r.count} real` : `${r.count} demo`}</span>
+        </div>`).join('')}</div></section>
+    <section class="adm-card"><h2><span class="ic">${icon('download', 19)}</span>Recent real downloads
+      <span class="adm-pill ${events.length ? 'on' : ''}">${events.length} on this browser</span></h2>
+      <p class="sub">Recorded when a download actually starts on the waiting page
+      (auto-start, “Download now”, Pro instant, or the direct file link).</p>
+      ${recent.length ? `<div class="adm-table-wrap"><table class="adm-table">
+        <thead><tr><th>File</th><th>Item</th><th>When</th></tr></thead>
+        <tbody>${recent.map((e) => `<tr>
+          <td data-label="File"><span class="cell"><b>${esc(e.fileName || e.title || 'Download')}</b></span></td>
+          <td data-label="Item"><span class="cell">${e.identifier
+            ? `<a href="/item/${esc(encodeURIComponent(e.identifier))}" data-nav>${esc(e.identifier)}</a>` : '—'}</span></td>
+          <td data-label="When"><span class="cell">${esc(new Date(e.at).toLocaleString())}</span></td>
+        </tr>`).join('')}</tbody></table></div>
+        <div class="adm-actions" style="margin-top:14px">
+          <button type="button" class="adm-btn danger" id="adm-analytics-clear">Clear local download events</button>
+        </div>`
+      : `<div class="adm-empty"><b>No real downloads recorded on this browser yet.</b><br/>
+         Download any book, audiobook or film and it will appear here and in the charts above.</div>`}
+    </section>`;
+  }
+
+  const VIEWS = { overview: viewOverview, analytics: viewAnalytics, mode: viewMode, users: viewUsers,
     products: viewProducts, blog: viewBlog, donations: viewDonations,
-    payments: viewPayments, subscriptions: viewSubscriptions, settings: viewSettings };
+    payments: viewPayments, subscriptions: viewSubscriptions, coupons: viewCoupons,
+    settings: viewSettings };
 
   function renderPanel() {
     if (!alive()) return;
@@ -969,6 +1278,15 @@ export function renderAdminPage({ root }) {
     panel.querySelector('[data-retry]')?.addEventListener('click', loadAll);
     panel.querySelectorAll('[data-goto]').forEach((b) =>
       b.addEventListener('click', () => goto(b.dataset.goto)));
+    panel.querySelector('#adm-analytics-clear')?.addEventListener('click', async () => {
+      const ok = await confirmBox('Clear local download events?',
+        'This forgets the real download events recorded on this browser. Demo chart data is not affected.',
+        'Clear events');
+      if (!ok) return;
+      clearDownloadEvents();
+      showToast('Local download events cleared');
+      if (alive()) renderPanel();
+    });
 
     /* Site Mode */
     panel.querySelector('#adm-safe')?.addEventListener('click', async (e) => {
@@ -1401,14 +1719,100 @@ export function renderAdminPage({ root }) {
         if (alive()) renderPanel();
       }));
 
+    /* Coupons & referrals */
+    async function refreshCoupons() {
+      const [cpns, refs] = await Promise.allSettled([listCoupons(), listReferrals()]);
+      if (cpns.status === 'fulfilled' && Array.isArray(cpns.value)) state.coupons = cpns.value;
+      if (refs.status === 'fulfilled' && Array.isArray(refs.value)) state.referrals = refs.value;
+    }
+    panel.querySelector('#adm-coupon-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = panel.querySelector('#cp-code').value.trim().toUpperCase();
+      const type = panel.querySelector('#cp-type').value === 'flat' ? 'flat' : 'percent';
+      const value = num(panel.querySelector('#cp-value').value, NaN);
+      const expiryRaw = panel.querySelector('#cp-expiry').value;
+      // End of the chosen day, local time — the code works through it.
+      const expiresAt = expiryRaw ? new Date(`${expiryRaw}T23:59:59`).getTime() : null;
+      const limitRaw = panel.querySelector('#cp-limit').value.trim();
+      const usageLimit = limitRaw === '' ? null : num(limitRaw, NaN);
+      const active = panel.querySelector('#cp-active').value === '1';
+      if (!code) { showToast('Enter a coupon code, e.g. WELCOME10.'); return; }
+      if (!Number.isFinite(value) || value <= 0) { showToast('Discount value must be greater than zero.'); return; }
+      if (type === 'percent' && value > 100) { showToast('Percent discount cannot be more than 100%.'); return; }
+      if (usageLimit !== null && (!Number.isFinite(usageLimit) || usageLimit < 1)) {
+        showToast('Usage limit must be 1 or more, or blank for unlimited.'); return;
+      }
+      const btn = e.target.querySelector('[type="submit"]'); btn.disabled = true;
+      try {
+        const editing = state.coupons.find((c) => idOf(c) === state.editingCouponId);
+        await saveCoupon({
+          ...(state.editingCouponId ? { id: state.editingCouponId } : {}),
+          code, type, value, expiresAt, usageLimit, active,
+          usedCount: editing?.usedCount || 0
+        });
+        showToast(state.editingCouponId ? `Coupon ${code} updated` : `Coupon ${code} added — live at checkout`);
+        state.editingCouponId = '';
+        await refreshCoupons();
+      } catch (err) { showToast(err?.message || 'Could not save this coupon.'); }
+      if (alive()) renderPanel();
+    });
+    panel.querySelector('#cp-cancel')?.addEventListener('click', () => {
+      state.editingCouponId = ''; renderPanel();
+    });
+    panel.querySelectorAll('[data-coupon-edit]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        state.editingCouponId = btn.dataset.couponEdit; renderPanel();
+        panel.querySelector('#cp-code')?.focus();
+        panel.scrollIntoView({ block: 'start' });
+      }));
+    panel.querySelectorAll('[data-coupon-active]').forEach((btn) =>
+      btn.addEventListener('click', async () => {
+        const coupon = state.coupons.find((c) => idOf(c) === btn.dataset.couponActive);
+        if (!coupon) return;
+        btn.disabled = true;
+        try {
+          await saveCoupon({ ...coupon, active: coupon.active === false });
+          showToast(`Coupon ${coupon.code} ${coupon.active === false ? 'activated' : 'deactivated'}`);
+          await refreshCoupons();
+        } catch (err) { showToast(err?.message || 'Could not update this coupon.'); }
+        if (alive()) renderPanel();
+      }));
+    panel.querySelectorAll('[data-coupon-del]').forEach((btn) =>
+      btn.addEventListener('click', async () => {
+        const coupon = state.coupons.find((c) => idOf(c) === btn.dataset.couponDel);
+        if (!await confirmBox('Delete this coupon?',
+          `“${coupon?.code || 'This coupon'}” will stop working at checkout immediately. Past transactions keep their record.`)) return;
+        btn.disabled = true;
+        try {
+          await deleteCoupon(btn.dataset.couponDel);
+          if (state.editingCouponId === btn.dataset.couponDel) state.editingCouponId = '';
+          showToast('Coupon deleted');
+          await refreshCoupons();
+        } catch (err) { showToast(err?.message || 'Could not delete this coupon.'); }
+        if (alive()) renderPanel();
+      }));
+    panel.querySelector('#adm-referral-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const days = Math.max(0, Math.floor(num(panel.querySelector('#rf-days').value, 0)));
+      const ok = await persistSettings({ referralBonusDays: days },
+        days ? `Referral bonus set to ${days} Pro days for both sides` : 'Referral bonus switched off');
+      if (ok && alive()) renderPanel();
+    });
+
     /* Settings */
     panel.querySelector('#adm-settings-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const amounts = panel.querySelector('#sf-amounts').value
         .split(',').map((v) => num(v.trim(), NaN)).filter((v) => Number.isFinite(v) && v > 0);
       if (!amounts.length) { showToast('Enter at least one donation amount, e.g. 51, 101, 251.'); return; }
+      const amazonTag = panel.querySelector('#sf-amazon-tag').value.trim();
+      if (amazonTag && !/^[A-Za-z0-9._-]{1,64}$/.test(amazonTag)) {
+        showToast('Amazon affiliate tag can only contain letters, numbers, dots, underscores and hyphens (e.g. yourtag-21).');
+        return;
+      }
       const ok = await persistSettings({
         siteName: panel.querySelector('#sf-name').value.trim() || 'LibraVault',
+        amazonAffiliateTag: amazonTag,
         donationAmounts: amounts,
         proMonthly: Math.max(0, num(panel.querySelector('#sf-monthly').value, 0)),
         proYearly: Math.max(0, num(panel.querySelector('#sf-yearly').value, 0))

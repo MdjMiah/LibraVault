@@ -10,8 +10,9 @@
  *  - FIREBASE MODE (config pasted in js/config/firebase.js): the
  *    Firebase compat SDK is lazy-loaded from Google's CDN and the same
  *    functions read/write Firestore collections:
- *    users / products / posts / donations / transactions and the
- *    settings/site document. Auth then goes through Firebase Auth
+ *    users / products / posts / donations / transactions / plans /
+ *    subscriptions / coupons / referrals and the settings/site
+ *    document. Auth then goes through Firebase Auth
  *    (see firebaseAuthSignup/Login/Logout below).
  *
  * If the Firebase SDK fails to load, we fall back to demo mode instead
@@ -28,7 +29,7 @@
  * payments need a server that creates the order and verifies the
  * payment signature; the browser checkout alone is not proof of payment.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from '../config/firebase.js?v=20261219e';
+import { FIREBASE_CONFIG, isFirebaseConfigured } from '../config/firebase.js?v=20261219f';
 
 const DB_KEY = 'libravault_db_v1';
 const SETTINGS_CACHE_KEY = 'libravault_settings_cache_v1';
@@ -36,11 +37,18 @@ const USERS_CACHE_KEY = 'libravault_users_cache_v1';
 const LEGACY_USERS_KEY = 'libravault_auth_users_v1'; // v1.8.7 local accounts
 const FIREBASE_SDK_VERSION = '10.12.2';
 
+/**
+ * Leaderboard points per activity type, earned once per type per day
+ * (see recordActivity). Reading is worth most; a plain visit least.
+ */
+export const ACTIVITY_POINTS = { visit: 2, read: 10, play: 8, download: 6 };
+
 export const DEFAULT_SETTINGS = {
   siteName: 'LibraVault',
   safeMode: false,
   adultFilter: true,
   announcement: '',
+  amazonAffiliateTag: '', // Amazon Associates tag for "Buy on Amazon" ('' = plain search link)
   donationAmounts: [51, 101, 251, 501],
   razorpayKeyId: '', // legacy single key — still honoured as fallback
   razorpayMode: 'demo', // 'demo' | 'test' | 'live'
@@ -51,6 +59,7 @@ export const DEFAULT_SETTINGS = {
   proMonthly: 149,
   proYearly: 999,
   trialDays: 0, // free Pro trial days granted on signup (0 = no trial)
+  referralBonusDays: 7, // bonus Pro days for BOTH referrer + referred signup (0 = off)
   proBenefits: { noCountdown: true, adFree: true }
 };
 
@@ -112,9 +121,14 @@ function mergeSettings(patch) {
     ...((patch && patch.proBenefits) || {})
   };
   merged.trialDays = Math.max(0, Number(merged.trialDays) || 0);
+  merged.referralBonusDays = Math.max(0, Math.floor(Number(merged.referralBonusDays) || 0));
   if (!Array.isArray(merged.donationAmounts) || !merged.donationAmounts.length) {
     merged.donationAmounts = [...DEFAULT_SETTINGS.donationAmounts];
   }
+  // Affiliate tag is interpolated into an Amazon URL — keep only the
+  // characters a real Associates tag uses, anything else means "no tag".
+  merged.amazonAffiliateTag = /^[A-Za-z0-9._-]{1,64}$/.test(String(merged.amazonAffiliateTag || '').trim())
+    ? String(merged.amazonAffiliateTag).trim() : '';
   if (!['demo', 'test', 'live'].includes(merged.razorpayMode)) merged.razorpayMode = 'demo';
   if (!merged.currency) merged.currency = 'INR';
   return merged;
@@ -139,17 +153,18 @@ function seedDb() {
 
   const users = [
     demoUser('u_admin', 'LibraVault Admin', 'admin@libravault.demo', 'admin', 'admin123',
-      { createdAt: t - 180 * DAY }),
+      { createdAt: t - 180 * DAY, referralCode: 'LVADMIN' }),
     demoUser('u_pro', 'Pro Reader', 'pro@libravault.demo', 'pro', 'pro123',
-      { proUntil: t + 30 * DAY, createdAt: t - 90 * DAY }),
+      { proUntil: t + 30 * DAY, createdAt: t - 90 * DAY, referralCode: 'LVPRO' }),
     demoUser('u_user', 'Demo User', 'user@libravault.demo', 'user', 'user123',
-      { createdAt: t - 60 * DAY }),
+      { createdAt: t - 60 * DAY, referralCode: 'LVREADER' }),
     demoUser('u_priya', 'Priya Sharma', 'priya@example.com', 'pro', 'priya123',
-      { proUntil: t + 90 * DAY, createdAt: t - 45 * DAY }),
+      { proUntil: t + 90 * DAY, createdAt: t - 45 * DAY, referralCode: 'LVPRIYA' }),
     demoUser('u_arjun', 'Arjun Mehta', 'arjun@example.com', 'user', 'arjun123',
-      { createdAt: t - 20 * DAY }),
+      { createdAt: t - 20 * DAY, referralCode: 'LVARJUN', referredBy: 'u_priya', referredByCode: 'LVPRIYA' }),
     demoUser('u_sneha', 'Sneha Patel', 'sneha@example.com', 'user', 'sneha123',
-      { proUntil: t - 10 * DAY, createdAt: t - 150 * DAY }) // expired pro
+      { proUntil: t - 10 * DAY, createdAt: t - 150 * DAY, referralCode: 'LVSNEHA',
+        referredBy: 'u_user', referredByCode: 'LVREADER' }) // expired pro
   ];
 
   // Carry over accounts created with the old local-only auth (v1.8.7)
@@ -326,10 +341,92 @@ function seedDb() {
     }
   ];
 
+  // Demo reading activity (streaks + leaderboard): one record per user
+  // per local day. Seeded with believable streaks so /leaderboard and
+  // the dashboard flame have something to show before real use; the
+  // signed-in reader's own days are added by recordActivity() below.
+  const dayKey = (ts) => {
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const activity = [];
+  const seedActivity = (userId, name, streak, { activeToday = true, olderDays = 4 } = {}) => {
+    const combos = [
+      ['visit', 'read'], ['visit', 'read', 'play'], ['visit', 'play'],
+      ['visit', 'read', 'download'], ['visit', 'read', 'play', 'download']
+    ];
+    const startOffset = activeToday ? 0 : 1;
+    // Current streak run, then a gap day, then some older active days
+    // (so total points / longest streak differ from the current run).
+    const offsets = [];
+    for (let i = 0; i < streak; i++) offsets.push(startOffset + i);
+    for (let i = 0; i < olderDays; i++) offsets.push(startOffset + streak + 1 + i * 2);
+    offsets.forEach((offset, i) => {
+      const types = combos[(i + userId.length) % combos.length];
+      const date = dayKey(t - offset * DAY);
+      activity.push({
+        id: `act_${userId}_${date}`, userId, name, date, types,
+        count: types.length,
+        points: types.reduce((sum, type) => sum + (ACTIVITY_POINTS[type] || 0), 0),
+        updatedAt: t - offset * DAY
+      });
+    });
+  };
+  seedActivity('u_priya', 'Priya Sharma', 12);
+  seedActivity('u_pro', 'Pro Reader', 8);
+  seedActivity('u_arjun', 'Arjun Mehta', 5);
+  seedActivity('u_admin', 'LibraVault Admin', 4);
+  seedActivity('u_sneha', 'Sneha Patel', 3, { activeToday: false });
+  seedActivity('u_user', 'Demo User', 2);
+
+  // Demo coupons (admin CRUD in Admin → Coupons). WELCOME10 is the one
+  // hinted at checkout in demo mode; OLD5 is expired on purpose so the
+  // expiry validation can be seen working.
+  const coupons = [
+    {
+      id: 'cpn_welcome10', code: 'WELCOME10', type: 'percent', value: 10,
+      active: true, expiresAt: t + 90 * DAY, usageLimit: 100, usedCount: 3,
+      createdAt: t - 30 * DAY
+    },
+    {
+      id: 'cpn_reader20', code: 'READER20', type: 'percent', value: 20,
+      active: true, expiresAt: t + 60 * DAY, usageLimit: 50, usedCount: 1,
+      createdAt: t - 14 * DAY
+    },
+    {
+      id: 'cpn_flat50', code: 'FLAT50', type: 'flat', value: 50,
+      active: true, expiresAt: null, usageLimit: null, usedCount: 0,
+      createdAt: t - 7 * DAY
+    },
+    {
+      id: 'cpn_old5', code: 'OLD5', type: 'percent', value: 5,
+      active: true, expiresAt: t - 1 * DAY, usageLimit: null, usedCount: 12,
+      createdAt: t - 120 * DAY
+    }
+  ];
+
+  // Demo referrals matching the seeded users' referredBy fields, so the
+  // demo user's dashboard referral list is not empty.
+  const referrals = [
+    {
+      id: 'ref_seed_1', referrerId: 'u_priya', referrerEmail: 'priya@example.com',
+      referredUserId: 'u_arjun', referredName: 'Arjun Mehta',
+      referredEmail: 'arjun@example.com', code: 'LVPRIYA',
+      bonusDays: 7, status: 'rewarded', createdAt: t - 20 * DAY
+    },
+    {
+      id: 'ref_seed_2', referrerId: 'u_user', referrerEmail: 'user@libravault.demo',
+      referredUserId: 'u_sneha', referredName: 'Sneha Patel',
+      referredEmail: 'sneha@example.com', code: 'LVREADER',
+      bonusDays: 7, status: 'rewarded', createdAt: t - 150 * DAY
+    }
+  ];
+
   return {
     version: 1,
     settings: clone(DEFAULT_SETTINGS),
-    users, products, posts, donations, transactions, plans, subscriptions
+    users, products, posts, donations, transactions, plans, subscriptions, activity,
+    coupons, referrals
   };
 }
 
@@ -356,7 +453,14 @@ function loadDemoDb() {
     donations: Array.isArray(parsed.donations) ? parsed.donations : seed.donations,
     transactions: Array.isArray(parsed.transactions) ? parsed.transactions : seed.transactions,
     plans: Array.isArray(parsed.plans) ? parsed.plans : seed.plans,
-    subscriptions: Array.isArray(parsed.subscriptions) ? parsed.subscriptions : seed.subscriptions
+    subscriptions: Array.isArray(parsed.subscriptions) ? parsed.subscriptions : seed.subscriptions,
+    // Pre-streak DBs have no activity key — seed it so the leaderboard
+    // is populated on upgrade instead of starting empty.
+    activity: Array.isArray(parsed.activity) ? parsed.activity : seed.activity,
+    // v1.9.1: DBs seeded before coupons/referrals existed get the demo
+    // seed; an admin who deletes every coupon keeps the empty list.
+    coupons: Array.isArray(parsed.coupons) ? parsed.coupons : seed.coupons,
+    referrals: Array.isArray(parsed.referrals) ? parsed.referrals : seed.referrals
   };
   return demoDb;
 }
@@ -569,6 +673,8 @@ export async function createUser(user) {
     id: user?.id || uid('u'),
     email: String(user?.email || '').trim().toLowerCase()
   };
+  // Every account gets a stable referral code from day one.
+  if (!record.referralCode) record.referralCode = derivedReferralCode(record);
   const saved = await putDoc('users', record);
   setUsersCache([...usersCache.filter((u) => u.id !== saved.id), saved]);
   return publicUser(saved);
@@ -742,12 +848,336 @@ export async function deleteSubscription(id) {
   return removeDoc('subscriptions', id);
 }
 
+/* ───────────────────────── coupons ───────────────────────── */
+/**
+ * Discount coupons, managed in Admin → Coupons and applied at Pro /
+ * product / donation checkout. Shape:
+ *   { id, code, type: 'percent'|'flat', value, active,
+ *     expiresAt: ms|null, usageLimit: number|null, usedCount, createdAt }
+ * paymentService re-validates the code at charge time (never trusts a
+ * discount computed by the page), records couponCode / discount /
+ * originalAmount on the transaction, and calls redeemCoupon() only
+ * after a successful payment. NOTE: usedCount is a client-side counter
+ * in both backends — a live store should enforce limits server-side
+ * (Firestore transaction / Cloud Function) to close the race.
+ */
+
+const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+/** Codes are case-insensitive; stored/compared upper-case, no spaces. */
+export function normalizeCouponCode(code) {
+  return String(code || '').trim().toUpperCase().replace(/\s+/g, '');
+}
+
+const COUPON_CODE_RE = /^[A-Z0-9][A-Z0-9-]{2,23}$/;
+
+/**
+ * Pure discount math. Percent is capped at 100, flat at the amount, so
+ * the total never goes below zero (a 100%-off checkout is free and
+ * paymentService records it without opening a gateway).
+ */
+export function computeCouponDiscount(coupon, amount) {
+  const originalAmount = Math.max(0, round2(amount));
+  const value = Math.max(0, Number(coupon?.value) || 0);
+  let discount = 0;
+  if (coupon?.type === 'percent') discount = originalAmount * Math.min(100, value) / 100;
+  else if (coupon?.type === 'flat') discount = Math.min(value, originalAmount);
+  discount = Math.min(originalAmount, round2(discount));
+  return { originalAmount, discount, total: round2(originalAmount - discount) };
+}
+
+/** 'active' | 'inactive' | 'expired' | 'exhausted' for a coupon record. */
+export function couponStatus(coupon, at = now()) {
+  if (!coupon || coupon.active === false) return 'inactive';
+  if (coupon.expiresAt && Number(coupon.expiresAt) <= at) return 'expired';
+  if (coupon.usageLimit != null && Number(coupon.usageLimit) > 0 &&
+      (Number(coupon.usedCount) || 0) >= Number(coupon.usageLimit)) return 'exhausted';
+  return 'active';
+}
+
+export async function listCoupons() {
+  const coupons = await listCollection('coupons');
+  return coupons.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+
+export async function getCouponByCode(code) {
+  const target = normalizeCouponCode(code);
+  if (!target) return null;
+  const coupons = await listCoupons();
+  return coupons.find((c) => normalizeCouponCode(c.code) === target) || null;
+}
+
+/**
+ * Validate a code against an amount. Resolves (never throws for a bad
+ * code) with { ok, code, coupon?, originalAmount, discount, total,
+ * reason?, message? } — reason: 'invalid_code' | 'not_found' |
+ * 'inactive' | 'expired' | 'limit_reached' | 'invalid_amount'.
+ */
+export async function validateCoupon(code, amount) {
+  const clean = normalizeCouponCode(code);
+  const originalAmount = Math.max(0, round2(amount));
+  const fail = (reason, message) => ({
+    ok: false, code: clean, originalAmount, discount: 0, total: originalAmount, reason, message
+  });
+  if (!COUPON_CODE_RE.test(clean)) {
+    return fail('invalid_code', 'Enter a valid coupon code.');
+  }
+  if (!(originalAmount > 0)) {
+    return fail('invalid_amount', 'Add an amount first, then apply the coupon.');
+  }
+  const coupon = await getCouponByCode(clean);
+  if (!coupon) return fail('not_found', `Coupon “${clean}” was not found. Check the code and try again.`);
+  const status = couponStatus(coupon);
+  if (status === 'inactive') return fail('inactive', `Coupon “${clean}” is not active right now.`);
+  if (status === 'expired') return fail('expired', `Coupon “${clean}” has expired.`);
+  if (status === 'exhausted') return fail('limit_reached', `Coupon “${clean}” has reached its usage limit.`);
+  const { discount, total } = computeCouponDiscount(coupon, originalAmount);
+  if (!(discount > 0)) return fail('invalid_amount', `Coupon “${clean}” gives no discount on this amount.`);
+  return { ok: true, code: clean, coupon, originalAmount, discount, total };
+}
+
+/** Insert when c.id is missing, otherwise update. Code must be unique. */
+export async function saveCoupon(c) {
+  const code = normalizeCouponCode(c?.code);
+  if (!COUPON_CODE_RE.test(code)) {
+    throw new Error('Coupon code must be 3–24 letters, numbers or dashes (e.g. WELCOME10).');
+  }
+  const type = c?.type === 'flat' ? 'flat' : 'percent';
+  const value = round2(c?.value);
+  if (!(value > 0)) throw new Error('Discount value must be greater than zero.');
+  if (type === 'percent' && value > 100) throw new Error('Percent discount cannot be more than 100%.');
+  const existing = c?.id ? await getDoc('coupons', c.id) : null;
+  const clash = (await listCoupons()).find(
+    (x) => normalizeCouponCode(x.code) === code && x.id !== (c?.id || ''));
+  if (clash) throw new Error(`Coupon code “${code}” already exists. Edit that coupon instead.`);
+  const expiresAt = c?.expiresAt ? Number(c.expiresAt) || null : null;
+  const usageLimit = c?.usageLimit == null || c?.usageLimit === ''
+    ? null : Math.max(1, Math.floor(Number(c.usageLimit) || 0)) || null;
+  return putDoc('coupons', {
+    ...(existing || {}),
+    id: c?.id || uid('cpn'),
+    code, type, value,
+    active: c?.active !== false,
+    expiresAt,
+    usageLimit,
+    usedCount: Math.max(0, Math.floor(Number(c?.usedCount ?? existing?.usedCount) || 0)),
+    createdAt: existing?.createdAt || c?.createdAt || now()
+  });
+}
+
+export async function deleteCoupon(id) {
+  return removeDoc('coupons', id);
+}
+
+/**
+ * Count one successful redemption. Re-checks status first; throws when
+ * the coupon stopped being valid between apply and payment.
+ */
+export async function redeemCoupon(code) {
+  const coupon = await getCouponByCode(code);
+  if (!coupon) throw new Error(`Coupon “${normalizeCouponCode(code)}” was not found.`);
+  const status = couponStatus(coupon);
+  if (status !== 'active') {
+    throw new Error(`Coupon “${coupon.code}” is ${status === 'exhausted' ? 'fully used' : status}.`);
+  }
+  return putDoc('coupons', {
+    ...coupon, usedCount: (Number(coupon.usedCount) || 0) + 1
+  });
+}
+
+/* ───────────────────────── referrals ───────────────────────── */
+/**
+ * Every user has a referral code; sharing /signup?ref=CODE and a new
+ * account signing up through it grants BOTH sides
+ * settings.referralBonusDays of Pro (extending any current Pro), and
+ * records a row in the `referrals` collection:
+ *   { id, referrerId, referrerEmail, referredUserId, referredName,
+ *     referredEmail, code, bonusDays, status, createdAt }
+ * Self-referral and a second referral for the same account are
+ * rejected. NOTE: like coupons, granting is client-side in demo /
+ * Firebase-ready mode — a live deployment should move applyReferral
+ * behind a server/Cloud Function so bonuses cannot be forged.
+ */
+
+export function normalizeReferralCode(code) {
+  return String(code || '').trim().toUpperCase().replace(/\s+/g, '');
+}
+
+const REFERRAL_CODE_RE = /^[A-Z0-9][A-Z0-9-]{2,23}$/;
+
+/**
+ * Stable code derived from the account id+email, so accounts created
+ * before referrals existed (or in Firebase) still have a working code
+ * before anything is persisted. Stored referralCode wins when present.
+ */
+export function derivedReferralCode(user) {
+  const seed = `${user?.id || ''}:${String(user?.email || '').toLowerCase()}`;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < seed.length; i++) {
+    h = Math.imul(h ^ seed.charCodeAt(i), 0x01000193) >>> 0;
+  }
+  return `LV${h.toString(36).toUpperCase().padStart(6, '0').slice(-6)}`;
+}
+
+/** The code to show/share for a user (stored, else derived). */
+export function referralCodeForUser(user) {
+  return normalizeReferralCode(user?.referralCode) || derivedReferralCode(user);
+}
+
+export function buildReferralLink(code, origin = '') {
+  const base = String(origin || '').replace(/\/+$/, '');
+  return `${base}/signup?ref=${encodeURIComponent(normalizeReferralCode(code))}`;
+}
+
+/**
+ * Make sure the user's code is persisted (dashboard share box), fixing
+ * the rare derived-code collision with a numeric suffix. Returns code.
+ */
+export async function ensureReferralCode(user) {
+  if (!user?.id) return referralCodeForUser(user);
+  if (normalizeReferralCode(user.referralCode)) return normalizeReferralCode(user.referralCode);
+  let code = derivedReferralCode(user);
+  try {
+    const users = await listUsers();
+    // The passed snapshot may predate the stored code — never overwrite it.
+    const stored = normalizeReferralCode(users.find((u) => u.id === user.id)?.referralCode);
+    if (stored) return stored;
+    const taken = new Set(users.filter((u) => u.id !== user.id).map(referralCodeForUser));
+    let n = 2;
+    while (taken.has(code)) code = `${derivedReferralCode(user)}${n++}`;
+    await updateUser(user.id, { referralCode: code });
+  } catch { /* derived code still works for lookup; persist is best-effort */ }
+  return code;
+}
+
+/** Find the account a referral code belongs to (stored or derived). */
+export async function findReferrerByCode(code) {
+  const target = normalizeReferralCode(code);
+  if (!REFERRAL_CODE_RE.test(target)) return null;
+  const users = await listUsers();
+  return users.find((u) => referralCodeForUser(u) === target) || null;
+}
+
+export async function listReferrals() {
+  const referrals = await listCollection('referrals');
+  return referrals.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+
+export async function listReferralsForUser(userId) {
+  const referrals = await listReferrals();
+  return referrals.filter((r) => String(r.referrerId) === String(userId));
+}
+
+/** Extend (or start) Pro by `days`; admins keep their admin role. */
+async function grantProDays(user, days) {
+  const base = Math.max(now(), Number(user?.proUntil) || 0);
+  const proUntil = days > 0 ? base + days * DAY : (Number(user?.proUntil) || null);
+  const role = user?.role === 'admin' ? 'admin' : (days > 0 ? 'pro' : (user?.role || 'user'));
+  return updateUser(user.id, { role, proUntil });
+}
+
+/**
+ * Apply a referral code to a just-created account. Resolves with
+ * { ok, code, bonusDays, referrer?, referral?, newUserProUntil?,
+ *   referrerProUntil?, reason?, message? } — reason: 'invalid_code' |
+ * 'not_found' | 'self_referral' | 'already_referred'. A bad code never
+ * blocks signup; the caller just shows the message.
+ */
+export async function applyReferral({ code, newUser } = {}) {
+  const clean = normalizeReferralCode(code);
+  const fail = (reason, message) => ({ ok: false, code: clean, bonusDays: 0, reason, message });
+  if (!newUser?.id) return fail('invalid_code', 'Referral needs a new account first.');
+  if (!REFERRAL_CODE_RE.test(clean)) return fail('invalid_code', 'That referral code does not look valid.');
+  const referrer = await findReferrerByCode(clean);
+  if (!referrer) return fail('not_found', `Referral code “${clean}” was not found — no bonus applied.`);
+  if (String(referrer.id) === String(newUser.id) ||
+      String(referrer.email || '').toLowerCase() === String(newUser.email || '').toLowerCase()) {
+    return fail('self_referral', 'You cannot refer yourself — no bonus applied.');
+  }
+  const existing = await listReferrals();
+  if (newUser.referredBy || existing.some((r) => String(r.referredUserId) === String(newUser.id))) {
+    return fail('already_referred', 'This account already used a referral code.');
+  }
+  const bonusDays = Math.max(0, Math.floor(Number(getSettings().referralBonusDays) || 0));
+  const referral = await putDoc('referrals', {
+    id: uid('ref'),
+    referrerId: referrer.id,
+    referrerEmail: referrer.email || '',
+    referredUserId: newUser.id,
+    referredName: newUser.name || '',
+    referredEmail: newUser.email || '',
+    code: clean,
+    bonusDays,
+    status: bonusDays > 0 ? 'rewarded' : 'recorded',
+    createdAt: now()
+  });
+  // Mark the new account first so a retry cannot double-grant, then
+  // grant both sides (extending any trial/current Pro).
+  const marked = await updateUser(newUser.id, {
+    referredBy: referrer.id, referredByCode: clean
+  });
+  let newUserProUntil = marked.proUntil || null;
+  let referrerProUntil = referrer.proUntil || null;
+  if (bonusDays > 0) {
+    const grantedNew = await grantProDays(marked, bonusDays);
+    newUserProUntil = grantedNew.proUntil || null;
+    const grantedReferrer = await grantProDays(referrer, bonusDays);
+    referrerProUntil = grantedReferrer.proUntil || null;
+  }
+  return {
+    ok: true, code: clean, bonusDays, referrer, referral,
+    newUserProUntil, referrerProUntil
+  };
+}
+
+
+/* ───────────────────────── reading activity ───────────────────────── */
+/**
+ * Daily activity for streaks + leaderboard. One record per user per
+ * local day: { id, userId, name, date: 'YYYY-MM-DD', types, count,
+ * points, updatedAt }. Points are recomputed from the day's type set,
+ * so repeating an action the same day never farms extra points.
+ * Demo mode: localStorage DB (seeded demo readers included).
+ * Firebase mode: the Firestore `activity` collection, same shape.
+ */
+
+export async function listActivity() {
+  const rows = await listCollection('activity');
+  return rows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+}
+
+/**
+ * Record one activity type ('visit' | 'read' | 'play' | 'download')
+ * for a user today (local date). Returns the day's record, or null
+ * when userId/type are missing or unknown.
+ */
+export async function recordActivity({ userId, name, type } = {}) {
+  if (!userId || !ACTIVITY_POINTS[type]) return null;
+  const d = new Date();
+  const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const id = `act_${userId}_${date}`;
+  const existing = await getDoc('activity', id);
+  const types = [...new Set([...(existing?.types || []), type])];
+  return putDoc('activity', {
+    id,
+    userId,
+    name: name || existing?.name || 'Reader',
+    date,
+    types,
+    count: (existing?.count || 0) + 1,
+    points: types.reduce((sum, t) => sum + (ACTIVITY_POINTS[t] || 0), 0),
+    updatedAt: now()
+  });
+}
+
 /* ───────────────────────── stats ───────────────────────── */
 
 export async function getStats() {
-  const [users, products, posts, donations, plans, subscriptions] = await Promise.all([
-    listUsers(), listProducts(), listPosts(), listDonations(), listPlans(), listSubscriptions()
-  ]);
+  const [users, products, posts, donations, plans, subscriptions, coupons, referrals] =
+    await Promise.all([
+      listUsers(), listProducts(), listPosts(), listDonations(), listPlans(),
+      listSubscriptions(), listCoupons(), listReferrals()
+    ]);
   const t = now();
   return {
     users: users.length,
@@ -759,8 +1189,60 @@ export async function getStats() {
     plans: plans.length,
     subscriptions: subscriptions.length,
     activeSubscriptions: subscriptions.filter(
-      (s) => s.status === 'active' && (!s.expiresAt || s.expiresAt > t)).length
+      (s) => s.status === 'active' && (!s.expiresAt || s.expiresAt > t)).length,
+    coupons: coupons.length,
+    activeCoupons: coupons.filter((c) => couponStatus(c, t) === 'active').length,
+    referrals: referrals.length
   };
+}
+
+/* ───────────────────────── download analytics (local) ───────────────────────── */
+/**
+ * Real download events from THIS browser, kept in their own
+ * localStorage key so they work in both demo and Firebase mode and
+ * survive demo-DB reseeds. The download waiting page records one
+ * event when a download actually starts (auto-redirect, "Download
+ * now", or the direct archive.org link) — never on a mere button
+ * click that may still be cancelled during the countdown.
+ * The Admin → Analytics tab merges these real events into its
+ * (otherwise demo) charts. Capped at the newest 500 events.
+ */
+const ANALYTICS_KEY = 'libravault_analytics_v1';
+const ANALYTICS_CAP = 500;
+
+function loadDownloadEvents() {
+  try {
+    const parsed = JSON.parse(storageGet(ANALYTICS_KEY) || '[]');
+    return Array.isArray(parsed) ? parsed.filter((e) => e && Number.isFinite(e.at)) : [];
+  } catch { return []; }
+}
+
+/** Record one started download. Synchronous; never throws. */
+export function recordDownloadEvent({ identifier = '', title = '', fileName = '', size = 0 } = {}) {
+  try {
+    const events = loadDownloadEvents();
+    events.push({
+      id: uid('dl'),
+      identifier: String(identifier || '').slice(0, 200),
+      title: String(title || fileName || identifier || 'Download').slice(0, 200),
+      fileName: String(fileName || '').slice(0, 200),
+      size: Number(size) || 0,
+      at: now()
+    });
+    storageSet(ANALYTICS_KEY, JSON.stringify(events.slice(-ANALYTICS_CAP)));
+    return true;
+  } catch { return false; }
+}
+
+/** All locally recorded download events, newest first. Synchronous. */
+export function listDownloadEvents() {
+  return clone(loadDownloadEvents().sort((a, b) => b.at - a.at));
+}
+
+/** Forget this browser's recorded download events (Admin → Analytics). */
+export function clearDownloadEvents() {
+  try { localStorage.removeItem(ANALYTICS_KEY); } catch {}
+  return true;
 }
 
 /* ───────────────────────── Firebase Auth bridge ───────────────────────── */
@@ -805,6 +1287,7 @@ async function ensureProfile(fb, authUser, name) {
     email: String(authUser.email || '').toLowerCase(),
     role, proUntil: null, createdAt: now(), lastLoginAt: now()
   };
+  profile.referralCode = derivedReferralCode(profile);
   const { id, ...data } = profile;
   await ref.set(data, { merge: true });
   return publicUser(profile);

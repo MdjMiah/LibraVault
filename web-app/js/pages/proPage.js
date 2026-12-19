@@ -4,13 +4,14 @@
  * upgrade checkout. Payment + account upgrade go through the shared
  * data/payment services; in demo mode no real money moves.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261219e';
-import { updatePageSeo } from '../utils/seo.js?v=20261219e';
-import { showToast } from '../components/ui.js?v=20261219e';
-import { authStore } from '../store/authStore.js?v=20261219e';
-import { getSettings, updateUser, isDemoMode } from '../services/dataService.js?v=20261219e';
-import * as dataService from '../services/dataService.js?v=20261219e';
-import { pay } from '../services/paymentService.js?v=20261219e';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219f';
+import { updatePageSeo } from '../utils/seo.js?v=20261219f';
+import { showToast } from '../components/ui.js?v=20261219f';
+import { authStore } from '../store/authStore.js?v=20261219f';
+import { getSettings, updateUser, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219f';
+import * as dataService from '../services/dataService.js?v=20261219f';
+import { pay } from '../services/paymentService.js?v=20261219f';
+import { mountCouponField } from '../components/couponField.js?v=20261219f';
 
 const inr = (n) => {
   const v = Number(n) || 0;
@@ -271,6 +272,9 @@ export function renderProPage({ root }) {
       </article>
     </div>
     </div>
+    <div data-pro-coupon style="max-width:560px;margin:4px auto 0"></div>
+    <p data-pro-coupon-note style="display:none;max-width:560px;margin:8px auto 0;text-align:center;
+      color:var(--text-muted);font-size:.85rem;line-height:1.55"></p>
     <div class="pro-mode-row">${modeBadgeHtml()}<span>Secure checkout — cancel any time, Pro stays active until the period ends.</span></div>
     <div class="pro-error" data-pro-error role="alert"></div>
 
@@ -313,6 +317,30 @@ export function renderProPage({ root }) {
 
   const priceFor = () => (period === 'yearly' ? yearly : monthly);
 
+  // Coupon preview amount: toggle price, or the highlighted plan once
+  // real plan cards load. The charge itself is computed per chosen
+  // plan by paymentService from the original amount + coupon code.
+  let previewAmount = priceFor();
+  let couponField = null;
+  const couponState = () => couponField?.state() || null;
+  const discountedTotal = (amount) => {
+    const state = couponState();
+    return state ? computeCouponDiscount(state.coupon, amount).total : amount;
+  };
+  function updatePlanButtons() {
+    root.querySelectorAll('[data-plan-buy]').forEach((btn) => {
+      if (busy || settled) return;
+      const planPrice = Number(btn.dataset.planPrice) || 0;
+      btn.innerHTML = `${icon('lock', 16)} Go Pro — ${inr(discountedTotal(planPrice))}`;
+    });
+  }
+  if (user && !pro) {
+    couponField = mountCouponField(root.querySelector('[data-pro-coupon]'), {
+      getAmount: () => previewAmount,
+      onChange: () => { renderPrice(); updatePlanButtons(); }
+    });
+  }
+
   function renderPrice() {
     amtEl.textContent = inr(priceFor());
     perEl.textContent = period === 'yearly' ? '/ year' : '/ month';
@@ -323,7 +351,11 @@ export function renderProPage({ root }) {
       btn.setAttribute('aria-pressed', String(btn.dataset.period === period));
     });
     const buyBtn = actionEl.querySelector('[data-pro-buy]');
-    if (buyBtn && !busy) buyBtn.innerHTML = `${icon('lock', 16)} Go Pro — ${inr(priceFor())}`;
+    if (buyBtn && !busy) {
+      const total = discountedTotal(priceFor());
+      buyBtn.innerHTML = `${icon('lock', 16)} Go Pro — ${inr(total)}` +
+        (total < priceFor() ? ` <s style="opacity:.65;font-weight:600">${inr(priceFor())}</s>` : '');
+    }
   }
 
   function showError(message) {
@@ -364,6 +396,7 @@ export function renderProPage({ root }) {
     return `
       <div class="pro-status"><span class="ic">${icon('check', 19)}</span>
         <span><b>Welcome to Pro!</b>${untilText}
+        ${extra.couponCode && extra.discount > 0 ? ` Coupon <b>${escapeHtml(extra.couponCode)}</b> saved you ${inr(extra.discount)}.` : ''}
         ${extra.mode === 'demo' ? ' This was a demo payment — no real money was charged.' : ''}
         ${extra.paymentId ? ` Payment ID: <b>${escapeHtml(extra.paymentId)}</b>.` : ''}</span>
       </div>
@@ -396,14 +429,15 @@ export function renderProPage({ root }) {
     if (activeBtn) { activeBtn.disabled = true; activeBtn.textContent = 'Opening secure checkout…'; }
     try {
       const result = await pay({
-        amountRupees: chosen.amount,
+        amountRupees: chosen.amount, // original; coupon discount applied inside pay()
         name: 'LibraVault Pro',
         description: `LibraVault Pro — ${chosen.label}`,
         email: me.email || '',
-        type: 'pro'
+        type: 'pro',
+        couponCode: couponField?.code() || ''
       });
       if (!result || result.ok === false) {
-        throw new Error(result?.message || 'Payment was not completed. You have not been charged — please try again.');
+        throw new Error(result?.error || result?.message || 'Payment was not completed. You have not been charged — please try again.');
       }
       const startedAt = Date.now();
       const proUntil = startedAt + chosen.durationDays * 24 * 60 * 60 * 1000;
@@ -414,7 +448,8 @@ export function renderProPage({ root }) {
           await dataService.saveSubscription({
             userId: me.id, email: me.email || '',
             planId: chosen.planId || '', planName: chosen.planName || chosen.label,
-            amount: chosen.amount, currency: 'INR', status: 'active',
+            amount: result.amount ?? chosen.amount, currency: 'INR', status: 'active',
+            ...(result.couponCode ? { couponCode: result.couponCode, discount: result.discount || 0, originalAmount: result.originalAmount ?? chosen.amount } : {}),
             mode: result.mode || '', paymentId: result.paymentId || '',
             startedAt, expiresAt: proUntil, createdAt: startedAt
           });
@@ -425,11 +460,15 @@ export function renderProPage({ root }) {
       settled = true;
       if (plansMode) {
         const zone = root.querySelector('[data-pro-zone]');
-        zone.insertAdjacentHTML('afterbegin', `<div class="pro-zone-banner">${statusHtml({ proUntil, paymentId: result.paymentId, mode: result.mode })}</div>`);
+        zone.insertAdjacentHTML('afterbegin', `<div class="pro-zone-banner">${statusHtml({ proUntil, paymentId: result.paymentId, mode: result.mode, couponCode: result.couponCode, discount: result.discount })}</div>`);
         zone.querySelectorAll('[data-plan-buy]').forEach((b) => { b.disabled = true; b.textContent = "You're Pro"; });
       } else {
-        renderAction('success', { proUntil, paymentId: result.paymentId, mode: result.mode });
+        renderAction('success', { proUntil, paymentId: result.paymentId, mode: result.mode, couponCode: result.couponCode, discount: result.discount });
       }
+      const couponBox = root.querySelector('[data-pro-coupon]');
+      if (couponBox) couponBox.style.display = 'none';
+      const couponNote = root.querySelector('[data-pro-coupon-note]');
+      if (couponNote) couponNote.style.display = 'none';
       showToast('Welcome to LibraVault Pro!');
     } catch (err) {
       busy = false;
@@ -460,7 +499,7 @@ export function renderProPage({ root }) {
         ? `<a class="btn-gold pro-cta" href="/login?next=/pro" data-nav>${icon('login', 16)} Log in to go Pro</a>`
         : pro
           ? `<div class="pro-status"><span class="ic">${icon('bookmarkFill', 18)}</span><span><b>You're Pro.</b> This plan is available when you renew.</span></div>`
-          : `<button type="button" class="btn-gold pro-cta" data-plan-buy="${i}">${icon('lock', 16)} Go Pro — ${inr(plan.price)}</button>`;
+          : `<button type="button" class="btn-gold pro-cta" data-plan-buy="${i}" data-plan-price="${plan.price}">${icon('lock', 16)} Go Pro — ${inr(discountedTotal(plan.price))}</button>`;
       return `
       <article class="pro-plan is-pro" aria-label="Pro ${escapeHtml(plan.name)} plan">
         <h2>${escapeHtml(plan.name)}${tag ? ` <span class="pro-tag">${escapeHtml(tag)}</span>` : ''}</h2>
@@ -478,6 +517,17 @@ export function renderProPage({ root }) {
         ${FREE_CARD}
         ${plans.map(planCard).join('')}
       </div>`;
+    // Coupon preview follows the highlighted plan; the discount itself
+    // applies to whichever plan is chosen (button prices show it).
+    const highlighted = plans.find((pl) => pl.popular) || bestValue || plans[0];
+    if (highlighted) previewAmount = highlighted.price;
+    const note = root.querySelector('[data-pro-coupon-note]');
+    if (note && user && !pro) {
+      note.textContent = 'Coupon preview is for the highlighted plan — the discount applies to whichever plan you choose.';
+      note.style.display = '';
+    }
+    couponField?.refresh();
+    updatePlanButtons();
     zone.querySelectorAll('[data-plan-buy]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const plan = plans[Number(btn.dataset.planBuy)];
@@ -497,7 +547,9 @@ export function renderProPage({ root }) {
     btn.addEventListener('click', () => {
       if (busy) return;
       period = btn.dataset.period === 'monthly' ? 'monthly' : 'yearly';
+      previewAmount = priceFor();
       renderPrice();
+      couponField?.refresh();
     });
   });
 

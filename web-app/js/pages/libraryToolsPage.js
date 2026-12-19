@@ -4,11 +4,13 @@
  * - Studio Tools: Daily Reading Goal Ring & Streak, Quick Citation Builder,
  *   API Cache Manager, Zero-Cloud JSON Backup Export/Import, Theme & Auto-Play Settings.
  */
-import { libraryStore } from '../store/libraryStore.js?v=20261219e';
-import { clearApiCache } from '../services/archiveApi.js?v=20261219e';
-import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon } from '../utils/format.js?v=20261219e';
-import { updatePageSeo } from '../utils/seo.js?v=20261219e';
-import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219e';
+import { libraryStore } from '../store/libraryStore.js?v=20261219f';
+import { clearApiCache } from '../services/archiveApi.js?v=20261219f';
+import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon, formatBytes, downloadWaitHref, isArchiveDownloadUrl } from '../utils/format.js?v=20261219f';
+import { updatePageSeo } from '../utils/seo.js?v=20261219f';
+import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219f';
+import { notificationCardHtml, bindNotificationCard } from '../components/notificationCard.js?v=20261219f';
+import { getCachedStreak } from '../services/activityService.js?v=20261219f';
 
 export function renderLibraryPage({ root, query }) {
   let activeTab = query.get('tab') || 'bookmarks';
@@ -20,12 +22,48 @@ export function renderLibraryPage({ root, query }) {
 
   const draw = () => {
     const st = libraryStore.getState();
+    const downloads = Array.isArray(st.downloadHistory) ? st.downloadHistory : [];
+    const continueReading = libraryStore.getContinueReading(8);
     const tabs = [
       { id: 'bookmarks', label: `Saved (${st.bookmarks.length})` },
       { id: 'watchlater', label: `Watch Later (${st.watchLater.length})` },
       { id: 'following', label: `Following (${st.followedCreators.length})` },
+      { id: 'downloads', label: `Downloads (${downloads.length})` },
       { id: 'history', label: `History (${st.history.length})` }
     ];
+    if (!tabs.some((t) => t.id === activeTab)) activeTab = 'bookmarks';
+
+    const fmtDate = (ts) => {
+      const d = new Date(Number(ts) || 0);
+      return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(undefined, {
+        day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit'
+      });
+    };
+
+    const continueHtml = continueReading.length ? `
+      <section aria-label="Continue reading" style="margin-bottom:22px">
+        <div class="section-eyebrow" style="margin-bottom:10px">Continue Reading</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">
+          ${continueReading.map((p) => {
+            const pct = Math.round((Number(p.scrollRatio) || 0) * 100);
+            const note = p.mode === 'txt' && pct > 0 ? `${pct}% through the text`
+              : p.mode === 'pdf' ? 'Direct PDF' : 'BookReader';
+            return `
+            <div class="surface-card" style="margin:0;display:flex;gap:12px;align-items:center;padding:14px">
+              <img src="${escapeHtml(p.thumbnail || `https://archive.org/services/img/${encodeURIComponent(p.identifier)}`)}" alt="" loading="lazy" style="width:46px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;background:var(--pill-bg)" />
+              <div style="min-width:0;flex:1">
+                <div class="text-truncate" style="font-weight:700">${escapeHtml(p.title || p.identifier)}</div>
+                <div style="font-size:0.8rem;color:var(--text-muted)">${escapeHtml(note)}${p.updatedAt ? ` • ${escapeHtml(fmtDate(p.updatedAt))}` : ''}</div>
+                ${p.mode === 'txt' && pct > 0 ? `<div style="height:6px;border-radius:99px;background:var(--pill-bg);margin-top:8px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:var(--brand-gold)"></i></div>` : ''}
+                <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+                  <a href="/read/${encodeURIComponent(p.identifier)}" class="btn-gold" style="min-height:38px;padding:0 16px" data-nav>${icon('books', 16)} Resume</a>
+                  <button type="button" class="btn-glass" style="min-height:38px;padding:0 14px" data-remove-reading="${escapeHtml(p.identifier)}" aria-label="Remove ${escapeHtml(p.title || p.identifier)} from Continue Reading">Remove</button>
+                </div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </section>` : '';
 
     let bodyHtml = '';
     if (activeTab === 'bookmarks') {
@@ -50,6 +88,37 @@ export function renderLibraryPage({ root, query }) {
             </a>
           `).join('')}</div>`
         : `<div class="empty-state"><h3>Not following any creators yet</h3><p>Follow authors, LibriVox readers, and film archives to find their catalogs fast.</p><a href="/" class="btn-gold" data-nav>Discover Creators</a></div>`;
+    } else if (activeTab === 'downloads') {
+      bodyHtml = downloads.length
+        ? `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+            <p style="margin:0;font-size:0.86rem;color:var(--text-muted)">Files you downloaded, saved only in this browser.</p>
+            <button type="button" class="btn-glass" id="lib-clear-downloads" style="min-height:40px">Clear Download History</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            ${downloads.map((d) => {
+              const valid = isArchiveDownloadUrl(d.url);
+              const size = formatBytes(d.size);
+              return `
+              <div class="surface-card" style="margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px">
+                <span class="avatar-circle" aria-hidden="true">${icon('download', 18)}</span>
+                <div style="min-width:0;flex:1 1 220px">
+                  <div style="font-weight:700;overflow-wrap:anywhere">${escapeHtml(d.name || 'file')}</div>
+                  <div style="font-size:0.8rem;color:var(--text-muted)">
+                    ${d.identifier ? `<a href="/item/${encodeURIComponent(d.identifier)}" data-nav style="color:var(--brand-gold)">${escapeHtml(d.identifier)}</a> • ` : ''}${escapeHtml(fmtDate(d.downloadedAt))}${size ? ` • ${escapeHtml(size)}` : ''}
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  ${valid ? `<a class="btn-gold" style="min-height:40px;padding:0 16px" href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer" download data-download-wait data-dl-name="${escapeHtml(d.name || '')}" data-dl-size="${Number(d.size) || ''}">${icon('download', 16)} Re-download</a>
+                  <button type="button" class="btn-glass" style="min-height:40px;padding:0 14px" data-copy-download="${escapeHtml(d.url)}" data-copy-name="${escapeHtml(d.name || '')}" data-copy-size="${Number(d.size) || ''}" aria-label="Copy download link for ${escapeHtml(d.name || 'file')}">${icon('copy', 16)} Copy link</button>` : ''}
+                  ${d.identifier ? `<a class="btn-glass" style="min-height:40px;padding:0 14px" href="/item/${encodeURIComponent(d.identifier)}" data-nav>View item</a>` : ''}
+                  <button type="button" class="btn-glass" style="min-height:40px;padding:0 14px" data-remove-download="${escapeHtml(d.url || '')}" aria-label="Remove ${escapeHtml(d.name || 'file')} from download history">Remove</button>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        `
+        : `<div class="empty-state"><h3>No downloads yet</h3><p>Files you download from any book, audiobook, film, or image page will be listed here for quick re-download.</p><a href="/" class="btn-gold" data-nav>Explore Archives</a></div>`;
     } else {
       bodyHtml = st.history.length
         ? `
@@ -70,6 +139,8 @@ export function renderLibraryPage({ root, query }) {
         <a href="/tools" class="btn-glass" style="min-height:42px" data-nav>${icon('tools', 17)} Backup &amp; Goals</a>
       </div>
 
+      ${continueHtml}
+
       <div class="pill-strip" id="lib-tabs" style="margin-bottom:18px">
         ${tabs.map((t) => `<button type="button" class="chip-pill ${t.id === activeTab ? 'active' : ''}" data-tab="${t.id}">${t.label}</button>`).join('')}
       </div>
@@ -88,6 +159,37 @@ export function renderLibraryPage({ root, query }) {
       libraryStore.clearHistory();
       showToast('Browsing history cleared');
       draw();
+    });
+    root.querySelector('#lib-clear-downloads')?.addEventListener('click', () => {
+      libraryStore.clearDownloadHistory();
+      showToast('Download history cleared');
+      draw();
+    });
+    root.querySelectorAll('[data-remove-download]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        libraryStore.removeDownload(btn.dataset.removeDownload);
+        showToast('Removed from download history');
+        draw();
+      });
+    });
+    root.querySelectorAll('[data-remove-reading]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        libraryStore.removeReadingPosition(btn.dataset.removeReading);
+        showToast('Removed from Continue Reading');
+        draw();
+      });
+    });
+    root.querySelectorAll('[data-copy-download]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const shareUrl = 'https://ebookmela.co.in'
+          + downloadWaitHref(btn.dataset.copyDownload, btn.dataset.copyName || '', btn.dataset.copySize || '');
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          showToast('Download link copied');
+        } catch {
+          showToast('Ready to share: ' + shareUrl);
+        }
+      });
     });
   };
 
@@ -125,7 +227,7 @@ export function renderToolsSettingsPage({ root, mode = 'tools' }) {
       <div class="tools-grid fade-in-up">
         <!-- Daily Reading Goal Card -->
         <section class="surface-card" style="margin:0">
-          <h3><span>Daily Reading Goal</span><span class="footer-badge">${goal.streakDays}d Streak</span></h3>
+          <h3><span>Daily Reading Goal</span><span class="footer-badge">🔥 ${getCachedStreak() || goal.streakDays}d Streak</span></h3>
           <div class="goal-ring-wrap">
             <div class="goal-ring" style="background:conic-gradient(var(--brand-gold) ${deg}deg, var(--pill-bg) ${deg}deg)">
               <div class="goal-ring-inner">
@@ -138,6 +240,7 @@ export function renderToolsSettingsPage({ root, mode = 'tools' }) {
               <p style="margin:4px 0 8px;font-size:0.82rem;color:var(--text-secondary)">Total lifetime reading tracked: ${goal.totalMinutes.toFixed(0)} min</p>
               <div style="display:flex;gap:6px;flex-wrap:wrap">
                 <button type="button" class="chip-pill" id="goal-add-5" style="">+5 min</button>
+                <a class="chip-pill" href="/leaderboard" data-nav style="text-decoration:none;display:inline-flex;align-items:center;gap:5px">${icon('trophy', 14)} Leaderboard</a>
                 <select id="goal-target-sel" class="hub-sort-select" style="font-size:0.8rem">
                   ${[10, 15, 20, 30, 45, 60].map((m) => `<option value="${m}" ${goal.dailyMinutesTarget === m ? 'selected' : ''}>Target: ${m}m/day</option>`).join('')}
                 </select>
@@ -187,6 +290,23 @@ export function renderToolsSettingsPage({ root, mode = 'tools' }) {
               </div>
             </div>
 
+            <div>
+              <div style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:8px">Reading Theme (book reader)</div>
+              <div class="pill-strip" style="padding:0" role="group" aria-label="Reading theme">
+                ${[
+                  { id: 'paper', label: 'Paper' },
+                  { id: 'sepia', label: 'Sepia' },
+                  { id: 'night', label: 'Night' }
+                ].map((t) => `<button type="button" class="chip-pill ${(st.settings.readerTheme || 'night') === t.id ? 'active' : ''}" data-reader-theme-set="${t.id}" aria-pressed="${(st.settings.readerTheme || 'night') === t.id}">${t.label}</button>`).join('')}
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:10px">
+                <span style="font-size:0.84rem;color:var(--text-secondary)">Reader Font Size</span>
+                <button type="button" class="btn-glass" style="min-height:38px;padding:0 14px" id="reader-font-dec-set" aria-label="Decrease reader font size" ${(st.settings.readerFontSize || 18) <= 14 ? 'disabled' : ''}>A−</button>
+                <span class="mono-tabular" aria-live="polite">${st.settings.readerFontSize || 18}px</span>
+                <button type="button" class="btn-glass" style="min-height:38px;padding:0 14px" id="reader-font-inc-set" aria-label="Increase reader font size" ${(st.settings.readerFontSize || 18) >= 28 ? 'disabled' : ''}>A+</button>
+              </div>
+            </div>
+
             <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer">
               <span style="font-size:0.9rem;font-weight:600">Auto-Play Next Video (5s countdown)</span>
               <input type="checkbox" id="pref-autoplay" ${st.settings.autoPlayNext !== false ? 'checked' : ''} />
@@ -204,6 +324,9 @@ export function renderToolsSettingsPage({ root, mode = 'tools' }) {
           </div>
         </section>
 
+        <!-- Notifications opt-in (local Notification API; no server push yet) -->
+        ${notificationCardHtml()}
+
         <!-- Quick Academic Citation Generator -->
         <section class="surface-card" style="margin:0">
           <h3><span>Quick Citation Generator</span></h3>
@@ -220,6 +343,8 @@ export function renderToolsSettingsPage({ root, mode = 'tools' }) {
         </section>
       </div>
     `;
+
+    bindNotificationCard(root);
 
     root.querySelector('#goal-add-5')?.addEventListener('click', () => {
       libraryStore.addReadingMinutes(5);
@@ -271,6 +396,22 @@ export function renderToolsSettingsPage({ root, mode = 'tools' }) {
         draw();
       });
     });
+
+    root.querySelectorAll('[data-reader-theme-set]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        libraryStore.updateReaderPrefs({ readerTheme: btn.dataset.readerThemeSet });
+        showToast(`Reading theme: ${btn.textContent.trim()}`);
+        draw();
+      });
+    });
+
+    const stepReaderFont = (delta) => {
+      const cur = libraryStore.getState().settings.readerFontSize || 18;
+      libraryStore.updateReaderPrefs({ readerFontSize: cur + delta });
+      draw();
+    };
+    root.querySelector('#reader-font-dec-set')?.addEventListener('click', () => stepReaderFont(-1));
+    root.querySelector('#reader-font-inc-set')?.addEventListener('click', () => stepReaderFont(1));
 
     root.querySelector('#pref-autoplay')?.addEventListener('change', (e) => {
       libraryStore.updateSettings({ autoPlayNext: e.target.checked });
