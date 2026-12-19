@@ -5,8 +5,8 @@
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
 import { esc, icon, money, num, idOf } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219j';
-import { listProducts, saveProduct, deleteProduct } from '../../services/dataService.js?v=20261219j';
+import { showToast } from '../../components/ui.js?v=20261219k';
+import { listProducts, saveProduct, deleteProduct } from '../../services/dataService.js?v=20261219k';
 
 function productForm(state, p = {}) {
   const editing = !!state.editingProductId;

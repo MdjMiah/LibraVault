@@ -1,10 +1,10 @@
 /** Dashboard section: Settings & shortcuts. */
-import { icon, escapeHtml } from '../../utils/format.js?v=20261219j';
-import { showToast } from '../../components/ui.js?v=20261219j';
-import { libraryStore } from '../../store/libraryStore.js?v=20261219j';
-import { APP_VERSION } from '../../data/updates.js?v=20261219j';
-import { authStore } from '../../store/authStore.js?v=20261219j';
-import { photoUploadHtml, bindPhotoUpload } from '../../components/avatar.js?v=20261219j';
+import { icon, escapeHtml } from '../../utils/format.js?v=20261219k';
+import { showToast } from '../../components/ui.js?v=20261219k';
+import { libraryStore } from '../../store/libraryStore.js?v=20261219k';
+import { APP_VERSION } from '../../data/updates.js?v=20261219k';
+import { authStore } from '../../store/authStore.js?v=20261219k';
+import { photoUploadHtml, bindPhotoUpload } from '../../components/avatar.js?v=20261219k';
 
 export function render({ st }) {
   return `

@@ -5,8 +5,8 @@
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
 import { esc, icon, money, num, idOf, isProUser, fmtDate } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219j';
-import { listUsers, updateUser } from '../../services/dataService.js?v=20261219j';
+import { showToast } from '../../components/ui.js?v=20261219k';
+import { listUsers, updateUser } from '../../services/dataService.js?v=20261219k';
 
 const planBenefits = (pl) => Array.isArray(pl?.benefits) ? pl.benefits
   : String(pl?.benefits || '').split('\n').map((x) => x.trim()).filter(Boolean);

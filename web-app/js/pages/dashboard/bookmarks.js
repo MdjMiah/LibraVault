@@ -1,6 +1,6 @@
 /** Dashboard section: Bookmarks. */
-import { icon } from '../../utils/format.js?v=20261219j';
-import { itemCard, sectionBlock } from './shared.js?v=20261219j';
+import { icon } from '../../utils/format.js?v=20261219k';
+import { itemCard, sectionBlock } from './shared.js?v=20261219k';
 
 export function render({ st }) {
   const items = st.bookmarks.slice(0, 6).map((b) => itemCard(b)).join('');

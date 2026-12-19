@@ -1,6 +1,6 @@
 /** Dashboard section: Notifications. */
-import { icon } from '../../utils/format.js?v=20261219j';
-import { notificationCardHtml, bindNotificationCard } from '../../components/notificationCard.js?v=20261219j';
+import { icon } from '../../utils/format.js?v=20261219k';
+import { notificationCardHtml, bindNotificationCard } from '../../components/notificationCard.js?v=20261219k';
 
 export function render() {
   return `

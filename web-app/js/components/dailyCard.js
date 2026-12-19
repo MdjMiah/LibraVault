@@ -14,8 +14,8 @@
  * hard-coded archive.org identifier, so the card can never dead-end
  * on a renamed/removed item; search itself honours Safe Mode.
  */
-import { escapeHtml, icon, getCoverPalette } from '../utils/format.js?v=20261219j';
-import { t, getLang, onLangChange } from '../i18n.js?v=20261219j';
+import { escapeHtml, icon, getCoverPalette } from '../utils/format.js?v=20261219k';
+import { t, getLang, onLangChange } from '../i18n.js?v=20261219k';
 
 export const DAILY_QUOTES = [
   {

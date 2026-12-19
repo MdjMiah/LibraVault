@@ -11,9 +11,19 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.9.5';
+export const APP_VERSION = '1.9.6';
 
 export const UPDATES = [
+  {
+    version: '1.9.6',
+    date: '2026-12-19',
+    time: 'Night IST',
+    title: 'Footer kept in dashboards',
+    summary: 'Site footer stays visible inside admin and user dashboards, as chosen.',
+    items: [
+      { tag: 'Improved', text: 'Footer restored in dashboards, aligned with the dashboard sidebar.' }
+    ]
+  },
   {
     version: '1.9.5',
     date: '2026-12-19',

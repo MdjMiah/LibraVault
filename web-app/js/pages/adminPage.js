@@ -18,16 +18,16 @@
  * configured, local demo data otherwise). Guard: logged-out visitors get
  * a login CTA; non-admins get access denied.
  */
-import { icon } from '../utils/format.js?v=20261219j';
-import { updatePageSeo } from '../utils/seo.js?v=20261219j';
-import { showToast } from '../components/ui.js?v=20261219j';
-import { authStore } from '../store/authStore.js?v=20261219j';
-import { avatarHtml, avatarCss } from '../components/avatar.js?v=20261219j';
+import { icon } from '../utils/format.js?v=20261219k';
+import { updatePageSeo } from '../utils/seo.js?v=20261219k';
+import { showToast } from '../components/ui.js?v=20261219k';
+import { authStore } from '../store/authStore.js?v=20261219k';
+import { avatarHtml, avatarCss } from '../components/avatar.js?v=20261219k';
 import {
   isDemoMode, saveSettings,
   listUsers, listProducts, listPosts, listDonations, getStats,
   listCoupons, listReferrals
-} from '../services/dataService.js?v=20261219j';
+} from '../services/dataService.js?v=20261219k';
 import { esc, readSettings, demoBanner, errorBanner } from './admin/shared.js';
 
 const TABS = [
@@ -50,21 +50,21 @@ const TABS = [
 
 /* One lazy loader per tab — the tab's code downloads only when opened. */
 const TAB_LOADERS = {
-    overview: () => import('./admin/overview.js?v=20261219j'),
-    analytics: () => import('./admin/analytics.js?v=20261219j'),
-    mode: () => import('./admin/mode.js?v=20261219j'),
-    users: () => import('./admin/users.js?v=20261219j'),
-    products: () => import('./admin/products.js?v=20261219j'),
-    blog: () => import('./admin/blog.js?v=20261219j'),
-    donations: () => import('./admin/donations.js?v=20261219j'),
-    payments: () => import('./admin/payments.js?v=20261219j'),
-    subscriptions: () => import('./admin/subscriptions.js?v=20261219j'),
-    coupons: () => import('./admin/coupons.js?v=20261219j'),
-    engagement: () => import('./admin/engagement.js?v=20261219j'),
-    comments: () => import('./admin/comments.js?v=20261219j'),
-    seo: () => import('./admin/seo.js?v=20261219j'),
-    backup: () => import('./admin/backup.js?v=20261219j'),
-    settings: () => import('./admin/settings.js?v=20261219j')
+    overview: () => import('./admin/overview.js?v=20261219k'),
+    analytics: () => import('./admin/analytics.js?v=20261219k'),
+    mode: () => import('./admin/mode.js?v=20261219k'),
+    users: () => import('./admin/users.js?v=20261219k'),
+    products: () => import('./admin/products.js?v=20261219k'),
+    blog: () => import('./admin/blog.js?v=20261219k'),
+    donations: () => import('./admin/donations.js?v=20261219k'),
+    payments: () => import('./admin/payments.js?v=20261219k'),
+    subscriptions: () => import('./admin/subscriptions.js?v=20261219k'),
+    coupons: () => import('./admin/coupons.js?v=20261219k'),
+    engagement: () => import('./admin/engagement.js?v=20261219k'),
+    comments: () => import('./admin/comments.js?v=20261219k'),
+    seo: () => import('./admin/seo.js?v=20261219k'),
+    backup: () => import('./admin/backup.js?v=20261219k'),
+    settings: () => import('./admin/settings.js?v=20261219k')
 };
 
 async function resolveDemoMode() {
@@ -503,7 +503,7 @@ export function renderAdminPage({ root, query, navigate }) {
     state.stats = stats.status === 'fulfilled' ? stats.value : null;
     state.transactions = null; state.plans = null; state.subscriptions = null;
     try {
-      const ds = await import('../services/dataService.js?v=20261219j');
+      const ds = await import('../services/dataService.js?v=20261219k');
       dsExtra = ds;
       if (typeof ds.listTransactions === 'function') {
         const tx = await ds.listTransactions();

@@ -5,7 +5,7 @@
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
 import { esc, icon, money, num, idOf, fmtDate, activeRazorpayKey, PAY_METHODS } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219j';
+import { showToast } from '../../components/ui.js?v=20261219k';
 
 export function view(ctx) {
   const { state, me, panel, alive, renderPanel, goto, confirmBox,

@@ -4,7 +4,7 @@
  * ctx: { state, me, panel, alive, renderPanel, goto, confirmBox,
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
-import { mountBackupPanel } from '../../components/backupPanel.js?v=20261219j';
+import { mountBackupPanel } from '../../components/backupPanel.js?v=20261219k';
 
 /* Backup tab (component: js/components/backupPanel.js) — slot only;
    bindPanel mounts it so it can own its file/preview state. */

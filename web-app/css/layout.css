@@ -1339,11 +1339,6 @@ body.has-mini-player .site-footer {
 /* Site chrome off; page column goes truly full-bleed */
 html.dashboard-route #sidebar,
 html.dashboard-route #topbar,
-html.dashboard-route #site-footer,
-html.dashboard-route .site-footer,
-html.dashboard-route footer.site-footer,
-body.dashboard-route #site-footer,
-body.dashboard-route .site-footer,
 html.dashboard-route #mobile-nav,
 html.dashboard-route #announcement-bar,
 html.dashboard-route #mobile-drawer,
@@ -1671,3 +1666,8 @@ body.has-mini-player .dash-content {
 }
 
 .lv-avatar-img{overflow:hidden;padding:0!important}.lv-avatar-img img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+
+/* Dashboard keeps the site footer (user choice 2026-12-19), offset past dash sidebar */
+@media (min-width: 861px) {
+  html.dashboard-route .site-footer { margin-left: 260px; }
+}

@@ -6,10 +6,10 @@
  * filter need no code here: searchArchive() applies both from
  * settings on every query, exactly as on the hubs and search.
  */
-import { searchArchive } from '../services/archiveApi.js?v=20261219j';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219j';
-import { updatePageSeo } from '../utils/seo.js?v=20261219j';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219j';
+import { searchArchive } from '../services/archiveApi.js?v=20261219k';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219k';
+import { updatePageSeo } from '../utils/seo.js?v=20261219k';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219k';
 
 const TYPES = [
   { id: 'all', label: 'সব · All', mediatype: '' },

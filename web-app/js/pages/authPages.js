@@ -7,14 +7,14 @@
  * account (nothing leaves the browser). Facebook/GitHub are UI only
  * (coming-soon toast) — never fake auth.
  */
-import { authStore } from '../store/authStore.js?v=20261219j';
+import { authStore } from '../store/authStore.js?v=20261219k';
 import {
   isDemoMode, getSettings, findReferrerByCode, applyReferral, normalizeReferralCode
-} from '../services/dataService.js?v=20261219j';
-import { icon, escapeHtml } from '../utils/format.js?v=20261219j';
-import { updatePageSeo } from '../utils/seo.js?v=20261219j';
-import { showToast } from '../components/ui.js?v=20261219j';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261219j';
+} from '../services/dataService.js?v=20261219k';
+import { icon, escapeHtml } from '../utils/format.js?v=20261219k';
+import { updatePageSeo } from '../utils/seo.js?v=20261219k';
+import { showToast } from '../components/ui.js?v=20261219k';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261219k';
 
 const REMEMBER_KEY = 'libravault_remember_email_v1';
 

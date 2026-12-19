@@ -13,13 +13,13 @@
  * memory, so without a reload the old data would keep being served
  * (and the next save would overwrite the restored DB).
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261219j';
-import { showToast } from './ui.js?v=20261219j';
-import { APP_VERSION } from '../data/updates.js?v=20261219j';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219k';
+import { showToast } from './ui.js?v=20261219k';
+import { APP_VERSION } from '../data/updates.js?v=20261219k';
 import {
   BACKUP_COLLECTIONS, MAX_BACKUP_BYTES, backupStamp, collectionToCsv,
   createBackup, readDemoDb, restoreBackup, summarizeDb, validateBackup
-} from '../services/backupService.js?v=20261219j';
+} from '../services/backupService.js?v=20261219k';
 
 const esc = escapeHtml;
 const LABELS = {

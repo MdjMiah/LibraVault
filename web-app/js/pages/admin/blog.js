@@ -5,8 +5,8 @@
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
 import { esc, icon, idOf, fmtDate, slugify } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219j';
-import { listPosts, savePost, deletePost } from '../../services/dataService.js?v=20261219j';
+import { showToast } from '../../components/ui.js?v=20261219k';
+import { listPosts, savePost, deletePost } from '../../services/dataService.js?v=20261219k';
 
 function postForm(state, p = {}) {
   const editing = !!state.editingPostId;

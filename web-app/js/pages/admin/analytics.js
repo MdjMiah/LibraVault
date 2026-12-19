@@ -5,8 +5,8 @@
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
 import { esc, icon, money, num } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219j';
-import { listDownloadEvents, clearDownloadEvents } from '../../services/dataService.js?v=20261219j';
+import { showToast } from '../../components/ui.js?v=20261219k';
+import { listDownloadEvents, clearDownloadEvents } from '../../services/dataService.js?v=20261219k';
 
 /* ---------- Analytics (demo series + real local download events) ---------- */
 // Deterministic demo value for a day+metric: stable across renders

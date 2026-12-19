@@ -5,8 +5,8 @@
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
 import { esc, icon, money, fmtDate } from './shared.js';
-import { showToast } from '../../components/ui.js?v=20261219j';
-import { commerceStats, listSubscribers, removeSubscriber, listGifts, revokeGift, listPriceAlerts, removePriceAlert, listQuizResults } from '../../services/commerceService.js?v=20261219j';
+import { showToast } from '../../components/ui.js?v=20261219k';
+import { commerceStats, listSubscribers, removeSubscriber, listGifts, revokeGift, listPriceAlerts, removePriceAlert, listQuizResults } from '../../services/commerceService.js?v=20261219k';
 
 export function view(ctx) {
   const { state, me, panel, alive, renderPanel, goto, confirmBox,
