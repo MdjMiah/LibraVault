@@ -6,11 +6,13 @@
  * Coordinator wiring: import { renderAdminPage } and route /admin here.
  * Guard: logged-out visitors get a login CTA; non-admins get access denied.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261219g';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219h';
 import { updatePageSeo, SEO_PAGES, sanitizeSeoOverrides, setSeoOverrides,
-  effectiveSeoTitle, SEO_TITLE_MAX, SEO_DESCRIPTION_MAX } from '../utils/seo.js?v=20261219g';
-import { showToast } from '../components/ui.js?v=20261219g';
-import { authStore } from '../store/authStore.js?v=20261219g';
+  effectiveSeoTitle, SEO_TITLE_MAX, SEO_DESCRIPTION_MAX } from '../utils/seo.js?v=20261219h';
+import { showToast } from '../components/ui.js?v=20261219h';
+import { adminCommentsTabHtml, bindAdminCommentsTab } from '../components/commentSection.js?v=20261219h';
+import { mountBackupPanel } from '../components/backupPanel.js?v=20261219h';
+import { authStore } from '../store/authStore.js?v=20261219h';
 import {
   isDemoMode, getSettings, saveSettings,
   listUsers, updateUser, deleteUser,
@@ -18,12 +20,12 @@ import {
   listPosts, savePost, deletePost,
   listDonations, getStats, listDownloadEvents, clearDownloadEvents,
   listCoupons, saveCoupon, deleteCoupon, couponStatus, listReferrals
-} from '../services/dataService.js?v=20261219g';
-import { SAFE_MODE_DEFAULT } from '../config/siteMode.js?v=20261219g';
+} from '../services/dataService.js?v=20261219h';
+import { SAFE_MODE_DEFAULT } from '../config/siteMode.js?v=20261219h';
 import {
   commerceStats, listSubscribers, removeSubscriber, listGifts, revokeGift,
   listPriceAlerts, removePriceAlert, listQuizResults
-} from '../services/commerceService.js?v=20261219g';
+} from '../services/commerceService.js?v=20261219h';
 
 const esc = escapeHtml;
 const TABS = [
@@ -38,7 +40,9 @@ const TABS = [
   ['subscriptions', 'Subscriptions', 'bookmark'],
   ['coupons', 'Coupons', 'like'],
   ['engagement', 'Engagement', 'heart'],
+  ['comments', 'Comments', 'quote'],
   ['seo', 'SEO', 'search'],
+  ['backup', 'Backup', 'download'],
   ['settings', 'Settings', 'settings']
 ];
 
@@ -456,7 +460,7 @@ export function renderAdminPage({ root, query }) {
     state.stats = stats.status === 'fulfilled' ? stats.value : null;
     state.transactions = null; state.plans = null; state.subscriptions = null;
     try {
-      const ds = await import('../services/dataService.js?v=20261219g');
+      const ds = await import('../services/dataService.js?v=20261219h');
       dsExtra = ds;
       if (typeof ds.listTransactions === 'function') {
         const tx = await ds.listTransactions();
@@ -544,6 +548,7 @@ export function renderAdminPage({ root, query }) {
         <button type="button" class="adm-btn" data-goto="blog">${icon('books', 15)} Write a blog post</button>
         <button type="button" class="adm-btn" data-goto="coupons">${icon('like', 15)} Coupons &amp; referrals</button>
         <button type="button" class="adm-btn" data-goto="seo">${icon('search', 15)} SEO titles</button>
+        <button type="button" class="adm-btn" data-goto="backup">${icon('download', 15)} Backup &amp; restore</button>
         <button type="button" class="adm-btn" data-goto="settings">${icon('settings', 15)} Settings</button>
       </div></section>`;
   }
@@ -1499,11 +1504,17 @@ export function renderAdminPage({ root, query }) {
     </section>`;
   }
 
+  /* Backup tab (component: js/components/backupPanel.js) — slot only;
+     bindPanel mounts it so it can own its file/preview state. */
+  function viewBackup() {
+    return `${demoBanner()}${errorBanner()}<div id="adm-backup-slot" style="margin-top:18px"></div>`;
+  }
+
   const VIEWS = { overview: viewOverview, analytics: viewAnalytics, mode: viewMode, users: viewUsers,
     products: viewProducts, blog: viewBlog, donations: viewDonations,
     payments: viewPayments, subscriptions: viewSubscriptions, coupons: viewCoupons,
-    engagement: viewEngagement,
-    seo: viewSeo, settings: viewSettings };
+    engagement: viewEngagement, comments: adminCommentsTabHtml,
+    seo: viewSeo, backup: viewBackup, settings: viewSettings };
 
   function renderPanel() {
     if (!alive()) return;
@@ -1582,6 +1593,11 @@ export function renderAdminPage({ root, query }) {
 
   function bindPanel() {
     panel.querySelector('[data-retry]')?.addEventListener('click', loadAll);
+    /* Comments moderation tab (component: js/components/commentSection.js) */
+    bindAdminCommentsTab(panel, { confirmBox, rerender: renderPanel });
+    /* Backup tab (component: js/components/backupPanel.js) */
+    const backupSlot = panel.querySelector('#adm-backup-slot');
+    if (backupSlot) mountBackupPanel(backupSlot, { demo: state.demo, currentUser: me, confirm: confirmBox });
 
     /* Engagement tab actions */
     panel.querySelectorAll('[data-eng-remove-sub]').forEach((btn) =>

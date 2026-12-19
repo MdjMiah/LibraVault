@@ -5,12 +5,12 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata } from '../services/archiveApi.js?v=20261219g';
-import { getSettings } from '../services/dataService.js?v=20261219g';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219g';
-import { libraryStore } from '../store/libraryStore.js?v=20261219g';
-import { licenseLabel, escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219g';
-import { updatePageSeo } from '../utils/seo.js?v=20261219g';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata } from '../services/archiveApi.js?v=20261219h';
+import { getSettings } from '../services/dataService.js?v=20261219h';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219h';
+import { libraryStore } from '../store/libraryStore.js?v=20261219h';
+import { licenseLabel, escapeHtml, formatBytes, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219h';
+import { updatePageSeo } from '../utils/seo.js?v=20261219h';
 import {
   renderMediaCard,
   renderSkeletonCards,
@@ -18,9 +18,12 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261219g';
-import { reviewsSectionHtml, bindReviewsSection } from '../components/reviewSection.js?v=20261219g';
-import { listReviews, reviewSummary } from '../services/reviewService.js?v=20261219g';
+} from '../components/ui.js?v=20261219h';
+import { reviewsSectionHtml, bindReviewsSection } from '../components/reviewSection.js?v=20261219h';
+import { listReviews, reviewSummary } from '../services/reviewService.js?v=20261219h';
+import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261219h';
+import { commentsSectionHtml, bindCommentsSection } from '../components/commentSection.js?v=20261219h';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219h';
 
 /** Safe Mode from settings, guarded — any failure means Full mode. */
 function safeModeOn() {
@@ -267,6 +270,7 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
           <span>${escapeHtml(limitCreatorName(item.creator, 36))}</span>
           ${icon('external', 14)}
         </a>
+        ${followButtonHtml(item.creator, { compact: true, label: 'Follow' })}
 
         <div class="pill-strip" style="padding:0">
           ${licenseLabel(item.licenseUrl) ? `<a href="${escapeHtml(item.licenseUrl)}" target="_blank" rel="noopener noreferrer" class="license-badge is-${licenseLabel(item.licenseUrl).kind}" style="margin-top:0;min-height:32px;font-size:0.76rem" title="View license">✓ ${escapeHtml(licenseLabel(item.licenseUrl).text)}</a>` : ''}
@@ -303,6 +307,7 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
             <span>Files</span>
           </button>
         </div>
+        ${itemCollectionActionsHtml(item)}
       </div>
     </section>
 
@@ -357,6 +362,8 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
 
     ${reviewsSectionHtml(item)}
 
+    ${commentsSectionHtml({ type: 'item', targetId: item.identifier })}
+
     <section class="surface-card">
       <h3>
         <span>Internet Archive Community Reviews</span>
@@ -378,6 +385,9 @@ export async function renderItemDetailsPage({ root, params, navigate }) {
 
   bindImageFallbacks(root);
   bindReviewsSection(root, item);
+  bindItemCollectionActions(root, item);
+  bindCommentsSection(root, { type: 'item', targetId: item.identifier, title: item.title, href: `/item/${encId}` });
+  bindFollowButtons(root);
   root.querySelector('#detail-rating-chip')?.addEventListener('click', () => {
     root.querySelector('#lv-reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });

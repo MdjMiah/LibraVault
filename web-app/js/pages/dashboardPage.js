@@ -3,21 +3,23 @@
  * Local accounts only (see js/store/authStore.js) — all data shown here
  * comes from this browser: libraryStore + local auth users + app data files.
  */
-import { authStore } from '../store/authStore.js?v=20261219g';
-import { libraryStore } from '../store/libraryStore.js?v=20261219g';
-import { escapeHtml, icon, formatTimecode } from '../utils/format.js?v=20261219g';
-import { updatePageSeo } from '../utils/seo.js?v=20261219g';
-import { getItemRoute, showToast } from '../components/ui.js?v=20261219g';
-import { APP_VERSION, UPDATES } from '../data/updates.js?v=20261219g';
-import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261219g';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261219g';
-import { getMyStreak, getLeaderboard, getCachedStreak } from '../services/activityService.js?v=20261219g';
-import { notificationCardHtml, bindNotificationCard } from '../components/notificationCard.js?v=20261219g';
+import { authStore } from '../store/authStore.js?v=20261219h';
+import { libraryStore } from '../store/libraryStore.js?v=20261219h';
+import { escapeHtml, icon, formatTimecode } from '../utils/format.js?v=20261219h';
+import { updatePageSeo } from '../utils/seo.js?v=20261219h';
+import { getItemRoute, showToast } from '../components/ui.js?v=20261219h';
+import { APP_VERSION, UPDATES } from '../data/updates.js?v=20261219h';
+import { AVAILABLE_FEATURES, UPCOMING_FEATURES } from '../data/features.js?v=20261219h';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261219h';
+import { getMyStreak, getLeaderboard, getCachedStreak } from '../services/activityService.js?v=20261219h';
+import { notificationCardHtml, bindNotificationCard } from '../components/notificationCard.js?v=20261219h';
+import { goalWidgetHtml, bindGoalWidget } from '../components/collectionWidgets.js?v=20261219h';
+import { followingListHtml, bindFollowingList } from '../components/followButton.js?v=20261219h';
 import {
   getSettings, ensureReferralCode, buildReferralLink, listReferralsForUser
-} from '../services/dataService.js?v=20261219g';
+} from '../services/dataService.js?v=20261219h';
 import { listWishlist, listPriceAlerts, bestQuizToday }
-  from '../services/commerceService.js?v=20261219g';
+  from '../services/commerceService.js?v=20261219h';
 
 const fmtDate = (ts) => ts
   ? new Date(ts).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
@@ -133,9 +135,21 @@ export function renderDashboardPage({ root, navigate }) {
     </section>
 
     <section class="dash-section">
+      <h2><span class="ic">${icon('trophy', 20)}</span>Yearly reading goal</h2>
+      <p class="sub">How many books will you finish this year? Mark books finished here, on a book's page, or in a collection.</p>
+      ${goalWidgetHtml()}
+    </section>
+
+    <section class="dash-section">
       <h2><span class="ic">${icon('bell', 20)}</span>Notifications</h2>
       <p class="sub">Announcements and streak nudges as browser notifications on this device.</p>
       ${notificationCardHtml()}
+    </section>
+
+    <section class="dash-section">
+      <h2><span class="ic">${icon('users', 20)}</span>Authors you follow</h2>
+      <p class="sub">New-book alerts for followed authors — check archive.org for fresh uploads, or send a demo alert to test notifications on this device.</p>
+      ${followingListHtml()}
     </section>
 
     <section class="dash-section">
@@ -198,6 +212,8 @@ export function renderDashboardPage({ root, navigate }) {
 
   bindLogout(root, navigate);
   bindNotificationCard(root);
+  bindGoalWidget(root);
+  bindFollowingList(root, { rerender: () => renderDashboardPage({ root, navigate }) });
 
   // Referral link/code + invited list fill in async; the rest of the
   // dashboard stays usable if the fetch ever fails.

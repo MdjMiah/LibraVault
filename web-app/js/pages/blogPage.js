@@ -7,11 +7,12 @@
  * `gradient` may be a CSS gradient string or a [from, to] colour pair;
  * anything else falls back to a built-in cover gradient.
  */
-import { listPosts, getPostBySlug } from '../services/dataService.js?v=20261219g';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219g';
-import { updatePageSeo } from '../utils/seo.js?v=20261219g';
-import { showToast } from '../components/ui.js?v=20261219g';
-import { mountNewsletter } from '../components/commerceWidgets.js?v=20261219g';
+import { listPosts, getPostBySlug } from '../services/dataService.js?v=20261219h';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219h';
+import { updatePageSeo } from '../utils/seo.js?v=20261219h';
+import { showToast } from '../components/ui.js?v=20261219h';
+import { mountNewsletter } from '../components/commerceWidgets.js?v=20261219h';
+import { commentsSectionHtml, bindCommentsSection } from '../components/commentSection.js?v=20261219h';
 
 /* Guards against a slow fetch painting over a newer page. */
 let renderToken = 0;
@@ -369,6 +370,9 @@ export async function renderBlogPostPage({ root, params } = {}) {
       <a class="btn-glass" href="/books" data-nav>${icon('books', 17)} Browse books</a>
     </div>
   </article>
+  <div style="max-width:820px;margin:26px auto 6px;padding:0 4px">
+    ${commentsSectionHtml({ type: 'blog', targetId: post.slug || post.id })}
+  </div>
   ${related.length ? `
   <section class="post-related" aria-labelledby="post-related-h">
     <h2 id="post-related-h">Keep reading</h2>
@@ -376,6 +380,7 @@ export async function renderBlogPostPage({ root, params } = {}) {
   </section>` : ''}
   <div data-post-newsletter style="max-width:720px;margin:30px auto 6px"></div>`;
   mountNewsletter(root.querySelector('[data-post-newsletter]'), { source: 'blog-post' });
+  bindCommentsSection(root, { type: 'blog', targetId: post.slug || post.id, title: post.title || 'Blog post', href: postHref(post) });
 
   const shareUrl = `${window.location.origin}${postHref(post)}`;
   root.querySelector('#post-copy')?.addEventListener('click', async () => {

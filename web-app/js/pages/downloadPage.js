@@ -12,12 +12,12 @@
  * blocked too (fail closed) with Retry / Back — never a dead end.
  * PRO PERK: a Pro user skips the countdown (instant download).
  */
-import { escapeHtml, formatBytes, icon, isArchiveDownloadUrl } from '../utils/format.js?v=20261219g';
-import { updatePageSeo } from '../utils/seo.js?v=20261219g';
-import { getItemMetadata, isLicensedMetadata } from '../services/archiveApi.js?v=20261219g';
-import { getSettings, recordDownloadEvent } from '../services/dataService.js?v=20261219g';
-import { authStore } from '../store/authStore.js?v=20261219g';
-import { libraryStore } from '../store/libraryStore.js?v=20261219g';
+import { escapeHtml, formatBytes, icon, isArchiveDownloadUrl } from '../utils/format.js?v=20261219h';
+import { updatePageSeo } from '../utils/seo.js?v=20261219h';
+import { getItemMetadata, isLicensedMetadata } from '../services/archiveApi.js?v=20261219h';
+import { getSettings, recordDownloadEvent } from '../services/dataService.js?v=20261219h';
+import { authStore } from '../store/authStore.js?v=20261219h';
+import { libraryStore } from '../store/libraryStore.js?v=20261219h';
 
 const WAIT_SECONDS = 10;
 const RING_C = 2 * Math.PI * 54;

@@ -4,13 +4,13 @@
  * Fallback Mode: Direct PDF view & plain-text archival reader (.txt)
  * Tracks daily reading minutes live toward the user's Reading Goal!
  */
-import { getItemMetadata, getBookEmbedUrl, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219g';
-import { libraryStore } from '../store/libraryStore.js?v=20261219g';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219g';
-import { updatePageSeo } from '../utils/seo.js?v=20261219g';
-import { showToast } from '../components/ui.js?v=20261219g';
-import { saveOfflineBook, isSavedOffline } from '../services/offlineService.js?v=20261219g';
-import { formatBytes } from '../utils/format.js?v=20261219g';
+import { getItemMetadata, getBookEmbedUrl, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219h';
+import { libraryStore } from '../store/libraryStore.js?v=20261219h';
+import { escapeHtml, icon } from '../utils/format.js?v=20261219h';
+import { updatePageSeo } from '../utils/seo.js?v=20261219h';
+import { showToast } from '../components/ui.js?v=20261219h';
+import { saveOfflineBook, isSavedOffline } from '../services/offlineService.js?v=20261219h';
+import { formatBytes } from '../utils/format.js?v=20261219h';
 
 export async function renderBookReaderPage({ root, params, navigate }) {
   const id = params.id;

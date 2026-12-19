@@ -3,11 +3,12 @@
  * Gradient initials avatar, deterministic follower count, synced + Follow/Following toggle,
  * media-type filter chips, and live Archive.org works catalog.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219g';
-import { libraryStore } from '../store/libraryStore.js?v=20261219g';
-import { escapeHtml, getInitials, deterministicFollowerCount } from '../utils/format.js?v=20261219g';
-import { updatePageSeo } from '../utils/seo.js?v=20261219g';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks, showToast } from '../components/ui.js?v=20261219g';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219h';
+import { libraryStore } from '../store/libraryStore.js?v=20261219h';
+import { escapeHtml, getInitials, deterministicFollowerCount } from '../utils/format.js?v=20261219h';
+import { updatePageSeo } from '../utils/seo.js?v=20261219h';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219h';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219h';
 
 const CREATOR_TABS = [
   { id: 'all', label: 'All Works' },
@@ -41,9 +42,7 @@ export async function renderCreatorPage({ root, params }) {
         </div>
       </div>
 
-      <button type="button" class="follow-pill ${isFollowing ? 'following' : ''}" id="creator-follow-btn">
-        ${isFollowing ? 'Following' : '+ Follow Creator'}
-      </button>
+      ${followButtonHtml(creatorName, { label: 'Follow Creator' })}
     </section>
 
     <div class="pill-strip" id="creator-tabs" style="margin-bottom:16px">
@@ -106,12 +105,12 @@ export async function renderCreatorPage({ root, params }) {
     }
   };
 
-  root.querySelector('#creator-follow-btn')?.addEventListener('click', (e) => {
-    isFollowing = libraryStore.toggleFollow(creatorName);
-    e.currentTarget.classList.toggle('following', isFollowing);
-    e.currentTarget.textContent = isFollowing ? 'Following' : '+ Follow Creator';
-    root.querySelector('#creator-followers').textContent = deterministicFollowerCount(creatorName, isFollowing ? 1 : 0);
-    showToast(isFollowing ? `Following ${creatorName}` : `Unfollowed ${creatorName}`);
+  bindFollowButtons(root, {
+    onChange: (name, nowFollowing) => {
+      isFollowing = nowFollowing;
+      root.querySelector('#creator-followers').textContent =
+        deterministicFollowerCount(creatorName, isFollowing ? 1 : 0);
+    }
   });
 
   root.querySelectorAll('#creator-tabs button').forEach((btn) => {

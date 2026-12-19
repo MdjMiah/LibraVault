@@ -11,9 +11,21 @@
  *      "current version" header all read from this file.
  */
 
-export const APP_VERSION = '1.9.2';
+export const APP_VERSION = '1.9.3';
 
 export const UPDATES = [
+  {
+    version: '1.9.3',
+    date: '2026-12-19',
+    time: 'Evening IST',
+    title: 'Comments, collections, reading goal, backup, install',
+    summary: 'Comment system with moderation, author follow alerts, shareable collections, yearly reading goal, admin backup/export and PWA install prompt.',
+    items: [
+      { tag: 'New', text: 'Comments on books and blog with admin moderation.' },
+      { tag: 'New', text: 'Follow authors, build shareable collections, set a reading goal.' },
+      { tag: 'New', text: 'Admin backup/export and app install prompt.' }
+    ]
+  },
   {
     version: '1.9.2',
     date: '2026-12-19',
