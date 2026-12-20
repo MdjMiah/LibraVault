@@ -18,10 +18,10 @@
  * synchronously at render time; it is refreshed after every record
  * and leaderboard/streak fetch.
  */
-import { authStore } from '../store/authStore.js?v=20261219t';
+import { authStore } from '../store/authStore.js?v=20261220a';
 import {
   ACTIVITY_POINTS, isDemoMode, getCachedUsers, listActivity, recordActivity
-} from './dataService.js?v=20261219t';
+} from './dataService.js?v=20261220a';
 
 export { ACTIVITY_POINTS };
 

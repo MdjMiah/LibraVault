@@ -7,16 +7,42 @@
  * account (nothing leaves the browser). Facebook/GitHub are UI only
  * (coming-soon toast) — never fake auth.
  */
-import { authStore } from '../store/authStore.js?v=20261219t';
+import { authStore } from '../store/authStore.js?v=20261220a';
 import {
   isDemoMode, getSettings, findReferrerByCode, applyReferral, normalizeReferralCode
-} from '../services/dataService.js?v=20261219t';
-import { icon, escapeHtml } from '../utils/format.js?v=20261219t';
-import { updatePageSeo } from '../utils/seo.js?v=20261219t';
-import { showToast } from '../components/ui.js?v=20261219t';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261219t';
+} from '../services/dataService.js?v=20261220a';
+import { icon, escapeHtml } from '../utils/format.js?v=20261220a';
+import { updatePageSeo } from '../utils/seo.js?v=20261220a';
+import { showToast } from '../components/ui.js?v=20261220a';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261220a';
 
 const REMEMBER_KEY = 'libravault_remember_email_v1';
+
+/* Analytics: fire-and-forget, NO PII — never send email, name, or
+   user id, only the event name and sign-in method. The shared
+   analytics service is lazy-loaded so a missing/blocked module can
+   never break login/signup. */
+let analyticsPromise = null;
+function trackEvent(name, params = {}) {
+  try {
+    const globalTrack = globalThis.LibraVaultAnalytics?.trackEvent || globalThis.trackEvent;
+    if (typeof globalTrack === 'function') {
+      Promise.resolve(globalTrack(name, params)).catch(() => {});
+      return;
+    }
+    if (!analyticsPromise) {
+      analyticsPromise = import('../services/analyticsService.js?v=20261220a')
+        .catch(() => import('../services/analytics.js?v=20261220a'))
+        .catch(() => null);
+    }
+    analyticsPromise.then((mod) => {
+      try {
+        const fn = mod?.trackEvent || mod?.default?.trackEvent;
+        if (typeof fn === 'function') Promise.resolve(fn(name, params)).catch(() => {});
+      } catch { /* analytics must never break auth */ }
+    });
+  } catch { /* analytics must never break auth */ }
+}
 
 /* Small inline glyphs not in the shared icon set. */
 const glyph = (paths, size = 18) =>
@@ -287,6 +313,8 @@ function renderAuthPage({ root, navigate, query }, mode) {
           }
         } catch { /* signed in either way */ }
       }
+      // Success only; method only — no email/name/id (no PII).
+      trackEvent(isSignup ? 'signup' : 'login', { method: 'google' });
       showToast(demo
         ? `Demo Google sign-in — welcome, ${user.name}. Connect Firebase for real Google accounts.${referralNote}`
         : `Welcome, ${user.name} (Google)${referralNote}`);
@@ -368,6 +396,8 @@ function renderAuthPage({ root, navigate, query }, mode) {
           }
         } catch { /* account is created either way */ }
       }
+      // Success only; method only — no email/name/id (no PII).
+      trackEvent(isSignup ? 'signup' : 'login', { method: 'email' });
       showToast(`Welcome${isSignup ? '' : ' back'}, ${user.name}${referralNote}`);
       navigate(next, { replace: true });
     } catch (err) {

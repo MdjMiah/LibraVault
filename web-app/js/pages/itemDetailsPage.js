@@ -5,13 +5,14 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261219t';
-import { getSettings } from '../services/dataService.js?v=20261219t';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261219t';
-import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261219t';
-import { libraryStore } from '../store/libraryStore.js?v=20261219t';
-import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261219t';
-import { updatePageSeo, reviewJsonLd } from '../utils/seo.js?v=20261219t';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261220a';
+import { getSettings } from '../services/dataService.js?v=20261220a';
+import { trackEvent } from '../services/analytics.js?v=20261220a';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261220a';
+import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261220a';
+import { libraryStore } from '../store/libraryStore.js?v=20261220a';
+import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta } from '../utils/format.js?v=20261220a';
+import { updatePageSeo, reviewJsonLd } from '../utils/seo.js?v=20261220a';
 import {
   getItemRoute,
   renderMediaCard,
@@ -20,12 +21,12 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261219t';
-import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261219t';
-import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261219t';
-import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261219t';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219t';
-import { itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261219t';
+} from '../components/ui.js?v=20261220a';
+import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261220a';
+import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261220a';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261220a';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261220a';
+import { itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261220a';
 
 /** Safe Mode from settings, guarded — any failure means Full mode. */
 function safeModeOn() {
@@ -173,6 +174,10 @@ export async function renderItemDetailsPage({ root, params, navigate, pathname }
   }
 
   libraryStore.recordHistory(item);
+  // Analytics: item id + media type only, never title/creator/user data.
+  // Fires only once the item actually renders (not on not-found or
+  // Safe Mode-removed states above).
+  try { trackEvent('item_view', { item_id: item.identifier || id, item_type: item.mediatype || 'unknown' }); } catch { /* analytics never blocks the page */ }
   const meta = mediaTypeMeta(item.mediatype);
   // Google-detectable / review-snippet-eligible types only:
   // Movie (not bare VideoObject here — the watch page carries

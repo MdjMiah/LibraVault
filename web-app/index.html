@@ -420,7 +420,7 @@
           playersPromise = new Promise(function (res) {
             var link = document.createElement('link');
             link.rel = 'preload'; link.as = 'style';
-            link.href = '/css/players.css?v=20261219t';
+            link.href = '/css/players.css?v=20261220a';
             var settled = false;
             var finish = function () {
               if (settled) return; settled = true;
@@ -445,20 +445,20 @@
       }
     })();
   </script>
-  <link rel="preload" as="style" href="/css/tokens.css?v=20261219t" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('tokens')" onerror="__lvCssDone('tokens')" />
-  <link rel="preload" as="style" fetchpriority="high" href="/css/layout.css?v=20261219t" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('layout')" onerror="__lvCssDone('layout')" />
-  <link rel="preload" as="style" fetchpriority="high" href="/css/components.css?v=20261219t" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('components')" onerror="__lvCssDone('components')" />
+  <link rel="preload" as="style" href="/css/tokens.css?v=20261220a" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('tokens')" onerror="__lvCssDone('tokens')" />
+  <link rel="preload" as="style" fetchpriority="high" href="/css/layout.css?v=20261220a" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('layout')" onerror="__lvCssDone('layout')" />
+  <link rel="preload" as="style" fetchpriority="high" href="/css/components.css?v=20261220a" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('components')" onerror="__lvCssDone('components')" />
   <template id="lv-players-slot"></template>
   <script data-cfasync="false">if (window.__lvPlayersWanted) window.__lvEnsurePlayersCss();</script>
   <noscript>
-    <link rel="stylesheet" href="/css/tokens.css?v=20261219t" />
-    <link rel="stylesheet" href="/css/layout.css?v=20261219t" />
-    <link rel="stylesheet" href="/css/components.css?v=20261219t" />
-    <link rel="stylesheet" href="/css/players.css?v=20261219t" />
+    <link rel="stylesheet" href="/css/tokens.css?v=20261220a" />
+    <link rel="stylesheet" href="/css/layout.css?v=20261220a" />
+    <link rel="stylesheet" href="/css/components.css?v=20261220a" />
+    <link rel="stylesheet" href="/css/players.css?v=20261220a" />
   </noscript>
   <!-- Start the app module download in parallel with CSS instead of
        waiting for the body-end script to be parsed -->
-  <link rel="modulepreload" href="/js/app.js?v=20261219t" />
+  <link rel="modulepreload" href="/js/app.js?v=20261220a" />
   <!-- Flatten the module graph: app.js statically imports ~20 modules,
        which import ~9 more (dataService alone is ~80KB, discovered only
        at depth 2) — without these, the browser walks HTML -> app.js ->
@@ -469,28 +469,28 @@
        low keeps them behind shell CSS and the LCP cover. STAMP: keep
        ?v= in sync with the imports on every release bump, and refresh
        this list if app.js static imports change. -->
-  <link rel="modulepreload" href="/js/components/avatar.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/components/languageTriggers.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/config/version.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/components/dailyCard.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/components/mobileDrawer.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/components/ui.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/components/userMenu.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/config/firebase.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/config/siteMode.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/i18n.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/pages/explorePage.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/router.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/activityService.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/adultContent.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/archiveApi.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/dataService.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/itemFilters.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/notificationService.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/store/authStore.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/store/libraryStore.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/utils/format.js?v=20261219t" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/utils/seo.js?v=20261219t" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/avatar.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/languageTriggers.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/config/version.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/dailyCard.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/mobileDrawer.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/ui.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/userMenu.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/config/firebase.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/config/siteMode.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/i18n.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/pages/explorePage.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/router.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/activityService.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/adultContent.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/archiveApi.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/dataService.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/itemFilters.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/notificationService.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/store/authStore.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/store/libraryStore.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/utils/format.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/utils/seo.js?v=20261220a" fetchpriority="low" />
 
   <!-- Dynamic JSON-LD Container -->
   <script type="application/ld+json" id="ld-json-root">
@@ -692,6 +692,6 @@
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
   <!-- App Bootstrap (ES Modules — Zero Build Required) -->
-  <script data-cfasync="false" type="module" src="/js/app.js?v=20261219t"></script>
+  <script data-cfasync="false" type="module" src="/js/app.js?v=20261220a"></script>
 </body>
 </html>

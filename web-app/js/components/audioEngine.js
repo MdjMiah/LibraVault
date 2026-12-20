@@ -4,9 +4,11 @@
  * manages the Floating Mini Audio Player, Web Audio AnalyserNode (with graceful
  * synthetic fallback), Sleep Timer, Resume Position, and Media Session API.
  */
-import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261219t';
-import { libraryStore } from '../store/libraryStore.js?v=20261219t';
-import { showToast } from './ui.js?v=20261219t';
+import { escapeHtml, formatTimecode, icon } from '../utils/format.js?v=20261220a';
+import { libraryStore } from '../store/libraryStore.js?v=20261220a';
+import { showToast } from './ui.js?v=20261220a';
+import { trackEvent } from '../services/analytics.js?v=20261220a';
+
 
 class GlobalAudioEngine {
   constructor() {
@@ -65,6 +67,23 @@ class GlobalAudioEngine {
     });
 
     this.audio.addEventListener('play', () => {
+      // Analytics: count a real play start once per item+track. This
+      // single listener covers the audio page, mini player, chapter
+      // clicks, auto-advance and media-session play; pause/resume of
+      // the same track is deduped by key.
+      if (this.item) {
+        const playKey = `${this.item.identifier}:${this.trackIndex}`;
+        if (playKey !== this._lastAudioPlayKey) {
+          this._lastAudioPlayKey = playKey;
+          try {
+            trackEvent('audio_play', {
+              item_id: this.item.identifier,
+              item_type: this.item.mediatype || 'audio',
+              player: 'engine', track: this.trackIndex + 1
+            });
+          } catch { /* analytics never blocks playback */ }
+        }
+      }
       this.isActuallyPlaying = true;
       this.ensureAnalyser();
       this.updateMediaSession();

@@ -11,8 +11,8 @@
  *       /sitemap-items.xml?type=<key>&part=<n>
  *     `type` selects an entry from SITEMAP_TYPES in
  *     functions/_sitemapConfig.js; `part` selects one of its
- *     downloads-range partitions (each ≤ ~9,500 items, fetched in a
- *     single rows=10000&page=1 advancedsearch request — sorted
+ *     downloads-range partitions (each ≤9,500 items — hard cap,
+ *     fetched in a single rows=9500&page=1 advancedsearch request — sorted
  *     paging past 10,000 results is a DEEP_PAGING error on
  *     archive.org, which is why partitions replaced pages).
  *     Identifiers map to the typed canonical URL
@@ -22,11 +22,14 @@
  *     alias for `part=<n>` (old index links keep serving a real
  *     sitemap file, never a dead end).
  *
- *  2. Bare /sitemap-items.xml (no `type` param): BACKWARD-COMPATIBLE
- *     default — a curated list of up to 600 popular items
- *     (top-downloaded Project Gutenberg books, LibriVox audiobooks,
- *     public-domain feature films). robots.txt and anything already
- *     pointing at the bare URL keep getting the same sitemap.
+ *  2. Bare /sitemap-items.xml (no `type` param): a sitemap INDEX of
+ *     the per-filter partition files (same content as
+ *     /sitemap-index.xml). The legacy curated top-600 list was
+ *     retired 2026-12-20: its items also live in their filter
+ *     files, which broke the no-duplicate-item-link rule, and it
+ *     cost 3 archive.org fetches per crawl. buildSitemapXml()
+ *     remains exported for tests only — do not re-wire it here.
+ *     robots.txt no longer points crawlers at the bare URL.
  *
  * Filters (functions/_itemFilters.js): admin blocklist / featured
  * allowlist / minDownloads from Firestore settings/site.filters are
@@ -39,6 +42,20 @@
  *
  * Adult-tagged items are excluded by the clause inside each query
  * (ADULT_CLAUSE from _sitemapConfig.js, incl. title-only sex/nudist).
+ *
+ * DISJOINT FILTERS (user rule 2026-12-20): each filter/type owns its
+ * OWN sitemap file(s) (?type=<key>&part=<n>, never merged) and no
+ * item link may appear in two sitemaps. Types are priority-ordered
+ * in _sitemapConfig.js; lower-priority queries carry NOT clauses
+ * excluding every higher-priority same-mediatype set (bengali NOT
+ * gutenberg; popular NOT gutenberg AND NOT language:ben;
+ * audiobooks NOT librivoxaudio). This file enforces it twice more:
+ * buildPartitionQuery() re-adds any NOT clause a settings-merged
+ * config might have stripped, and docsToEntries() drops returned
+ * docs that belong to a higher-priority filter, carry a different
+ * mediatype, or fall outside the partition's downloads range.
+ * The bare URL (mode 2) serves only the index of filter files, so
+ * there is no cross-file item overlap anywhere.
  *
  * SAFE MODE (functions/_safeMode.js switch): every query additionally
  * requires a Creative Commons / public-domain licenseurl, returned
@@ -54,9 +71,12 @@
  */
 import { SAFE_LICENSE_CLAUSE, isLicensedLicense, isServerSafeModeOn } from './_safeMode.js';
 import {
-  SITEMAP_TYPES, ROWS_PER_PARTITION, ADULT_CLAUSE, partitionClause
+  SITEMAP_TYPES, ROWS_PER_PARTITION, MAX_PARTITION_COUNT,
+  ADULT_CLAUSE, partitionClause,
+  getSitemapType, disjointClauses, belongsToHigherPriorityType
 } from './_sitemapConfig.js';
 import { resolveSitemapConfig } from './_sitemapSettings.js';
+import { buildSitemapIndexXml } from './sitemap-index.xml.js';
 import {
   fetchItemFilters, filterBlockedDocs, downloadsClause, itemSizeClause
 } from './_itemFilters.js';
@@ -111,14 +131,18 @@ const ROUTE_RE = /^[A-Za-z0-9][A-Za-z0-9/_-]*$/;
 
 /* ── config normalisation ─────────────────────────────────────────── */
 
-/** Rows per partition sitemap: config value, clamped to sane bounds. */
+/**
+ * Rows per partition sitemap: config value, hard-clamped to
+ * MAX_PARTITION_COUNT (9,500) so no file can ever exceed the cap
+ * or approach archive.org's 10,000 deep-paging ceiling.
+ */
 export function rowsPerPage() {
   const n = Math.floor(Number(ROWS_PER_PARTITION));
-  if (!Number.isFinite(n) || n < 1) return 10000;
-  return Math.min(n, 10000); // archive.org advancedsearch rows ceiling
+  if (!Number.isFinite(n) || n < 1) return MAX_PARTITION_COUNT;
+  return Math.min(n, MAX_PARTITION_COUNT);
 }
 
-function normalisePartitions(entry) {
+function normalisePartitions(entry, isStatic = false) {
   if (!Array.isArray(entry.partitions)) return [];
   const out = [];
   for (const p of entry.partitions.slice(0, MAX_PARTS)) {
@@ -127,6 +151,13 @@ function normalisePartitions(entry) {
     const max = maxRaw == null ? null : Math.floor(Number(maxRaw));
     if (!Number.isFinite(min) || min < 0) continue;
     if (max !== null && (!Number.isFinite(max) || max < min)) continue;
+    // Disjointness guard: drop any range overlapping an earlier
+    // kept partition, so a corrupt/settings-merged config can
+    // never list the same item in two part files of one filter.
+    const overlaps = !isStatic && out.some((kept) =>
+      min <= (kept.maxDownloads ?? Infinity)
+      && kept.minDownloads <= (max ?? Infinity));
+    if (overlaps) continue;
     out.push({
       minDownloads: min,
       maxDownloads: max,
@@ -152,14 +183,29 @@ export function sitemapTypes(source = SITEMAP_TYPES) {
     const key = String(entry.key || '').trim().toLowerCase();
     const route = String(entry.route || '').trim().replace(/^\/+|\/+$/g, '');
     const query = String(entry.query || entry.q || '').trim();
-    const partitions = normalisePartitions(entry);
+    const partitions = normalisePartitions(entry, Array.isArray(entry.staticPaths));
     if (!key || !query || !partitions.length || !ROUTE_RE.test(route)) continue;
+    // Disjointness metadata must survive normalisation (and a
+    // settings merge that dropped it): fall back to the built-in
+    // definition for known keys so NOT-exclusions can never be lost.
+    const builtin = getSitemapType(key);
+    const excludes = Array.isArray(entry.excludes) && entry.excludes.length
+      ? entry.excludes
+      : (builtin?.excludes || []);
     out.push({
       key,
       label: String(entry.label || key),
       route,
       mediatype: String(entry.mediatype || '').trim().toLowerCase(),
       query,
+      priority: Number(entry.priority) || builtin?.priority || 0,
+      match: entry.match || builtin?.match || null,
+      partitionField: ['downloads', 'week', 'month'].includes(entry.partitionField)
+        ? entry.partitionField
+        : (builtin?.partitionField || 'downloads'),
+      excludes,
+      excludeCollections: entry.excludeCollections || builtin?.excludeCollections || [],
+      excludeLanguages: entry.excludeLanguages || builtin?.excludeLanguages || [],
       staticPaths: Array.isArray(entry.staticPaths) ? entry.staticPaths : null,
       partitions,
       files: partitions.length,
@@ -229,15 +275,23 @@ export function buildHubFallbackXml() {
 
 /* ── archive.org fetch ────────────────────────────────────────────── */
 
-function searchUrl(q, rows) {
+function searchUrl(q, rows, sortField = 'downloads') {
+  const safeSort = ['downloads', 'week', 'month'].includes(sortField)
+    ? sortField : 'downloads';
   const params = new URLSearchParams();
   params.set('q', q);
   params.append('fl[]', 'identifier');
   params.append('fl[]', 'licenseurl');
-  params.append('fl[]', 'collection'); // blockCollections matching
-  params.append('fl[]', 'mediatype'); // zero-file re-check
+  params.append('fl[]', 'collection'); // blockCollections + disjoint re-check
+  params.append('fl[]', 'language'); // disjoint re-check (popular NOT ben)
+  params.append('fl[]', 'downloads'); // partition-range re-check
+  params.append('fl[]', 'week'); // weekly partition-range re-check
+  params.append('fl[]', 'creator'); // filter disjoint re-check
+  params.append('fl[]', 'format'); // filter disjoint re-check
+  params.append('fl[]', 'year'); // filter disjoint re-check
+  params.append('fl[]', 'mediatype'); // zero-file + disjoint re-check
   params.append('fl[]', 'item_size'); // zero-file re-check
-  params.append('sort[]', 'downloads desc');
+  params.append('sort[]', `${safeSort} desc`); // weekly filters sort by week
   params.append('sort[]', 'identifier asc'); // stable order within ties
   params.set('rows', String(rows));
   params.set('page', '1'); // partitions never deep-page
@@ -245,7 +299,7 @@ function searchUrl(q, rows) {
   return `https://archive.org/advancedsearch.php?${params.toString()}`;
 }
 
-async function fetchDocs(q, rows, fetchImpl) {
+async function fetchDocs(q, rows, fetchImpl, sortField = 'downloads') {
   const controller = typeof AbortController !== 'undefined'
     ? new AbortController()
     : null;
@@ -254,7 +308,7 @@ async function fetchDocs(q, rows, fetchImpl) {
       ARCHIVE_FETCH_TIMEOUT_MS)
     : null;
   try {
-    const res = await fetchImpl(searchUrl(q, rows), {
+    const res = await fetchImpl(searchUrl(q, rows, sortField), {
       headers: { accept: 'application/json' },
       ...(controller ? { signal: controller.signal } : {}),
       // Edge-cache the archive.org response itself for 30m.
@@ -279,11 +333,24 @@ async function fetchDocs(q, rows, fetchImpl) {
  * re-checked with isLicensedLicense() (defence in depth) so a Solr
  * wildcard quirk can never list an unlicensed item.
  */
-function docsToEntries(docs, route, safeMode, filters = null) {
+function docsToEntries(docs, route, safeMode, filters = null, { type = null, partition = null } = {}) {
   const seen = new Set();
   const entries = [];
   for (const doc of filterBlockedDocs(docs, filters)) {
     if (safeMode && !isLicensedLicense(doc)) continue;
+    // Disjointness re-check: never list an item that belongs to a
+    // higher-priority filter's file, a different mediatype's route,
+    // or a different downloads-range partition of this filter.
+    // Missing doc fields fail open (the query clauses are primary).
+    if (type && belongsToHigherPriorityType(type, doc)) continue;
+    const docMediatype = String(doc?.mediatype || '').trim().toLowerCase();
+    if (type?.mediatype && docMediatype && docMediatype !== type.mediatype) continue;
+    const rangeField = ['downloads', 'week', 'month'].includes(type?.partitionField)
+      ? type.partitionField : 'downloads';
+    const rangeValue = Number(doc?.[rangeField]);
+    if (partition && Number.isFinite(rangeValue)
+      && (rangeValue < partition.minDownloads
+        || (partition.maxDownloads != null && rangeValue > partition.maxDownloads))) continue;
     const id = String(doc?.identifier || '').trim();
     if (!IDENTIFIER_RE.test(id)) continue;
     const loc = `${SITE}/${route}/${encodeURIComponent(id)}`;
@@ -299,8 +366,9 @@ function docsToEntries(docs, route, safeMode, filters = null) {
 /** Build the curated sitemap XML. fetchImpl is injectable for node tests. */
 export async function buildSitemapXml(fetchImpl = fetch, { safeMode = false, filters = null } = {}) {
   const settled = await Promise.allSettled(
-    buildSitemapQueries(safeMode, filters).map(async ({ route, q }) =>
-      docsToEntries(await fetchDocs(q, ROWS_PER_TYPE, fetchImpl), route, safeMode, filters)));
+    buildSitemapQueries(safeMode, filters).map(async ({ route, mediatype, q }) =>
+      docsToEntries(await fetchDocs(q, ROWS_PER_TYPE, fetchImpl), route, safeMode, filters,
+        { type: { mediatype } })));
   const seen = new Set();
   const entries = [];
   for (const result of settled) {
@@ -336,6 +404,27 @@ export async function buildSitemapXml(fetchImpl = fetch, { safeMode = false, fil
 /* ── partitioned catalogue sitemap (?type=&part=) ─────────────────── */
 
 /**
+ * Full archive.org query for one filter partition (exported for
+ * tests): the type's own query + partition downloads range + admin
+ * thresholds + Safe clause — with any disjoint NOT-exclusion the
+ * type declares re-added if the (possibly settings-merged) query
+ * lost it, so a lower-priority filter can never re-list a
+ * higher-priority filter's items.
+ */
+export function buildPartitionQuery(type, partition, { safeMode = false, filters = null } = {}) {
+  const missingNotClauses = disjointClauses(type)
+    .filter((clause) => !String(type?.query || '').includes(clause));
+  const extra = [
+    ...missingNotClauses,
+    partition ? partitionClause(partition, type?.partitionField) : '',
+    downloadsClause(filters),
+    itemSizeClause(type?.mediatype),
+    safeMode ? SAFE_LICENSE_CLAUSE : ''
+  ].filter(Boolean).join(' AND ');
+  return extra ? `${type.query} AND ${extra}` : type.query;
+}
+
+/**
  * Build one partition sitemap XML for a normalised config type +
  * part (1-based; `page` accepted as alias). fetchImpl is injectable
  * for node tests. Archive.org failure or an empty partition ⇒ hub
@@ -354,7 +443,15 @@ export async function buildPagedSitemapXml(
     if (safeMode && ['creators', 'tags', 'collections'].includes(type.key)) {
       return { ...buildHubFallbackXml(), safeMode, type: type.key, part: partNo, page: partNo };
     }
-    const entries = type.staticPaths.map((path) => `${SITE}${path}`);
+    // Dedupe defensively: a facet path must appear once in its file
+    // (config already guarantees global uniqueness across files).
+    // Chunk by part so the 9,500 hard cap holds even if a facet
+    // list outgrows one file (part 2 = next 9,500 paths, disjoint).
+    const uniquePaths = [...new Set(type.staticPaths)];
+    const start = (partNo - 1) * MAX_PARTITION_COUNT;
+    const entries = uniquePaths
+      .slice(start, start + MAX_PARTITION_COUNT)
+      .map((path) => `${SITE}${path}`);
     return {
       xml: buildXml(entries, '0.6'), count: entries.length,
       isFallback: false, safeMode, type: type.key, part: partNo, page: partNo
@@ -363,14 +460,13 @@ export async function buildPagedSitemapXml(
   try {
     const partition = type.partitions[partNo - 1];
     if (!partition) throw new Error(`no partition ${partNo} for ${type?.key}`);
-    const extra = [
-      partitionClause(partition),
-      downloadsClause(filters),
-      itemSizeClause(type.mediatype),
-      safeMode ? SAFE_LICENSE_CLAUSE : ''
-    ].filter(Boolean).join(' AND ');
-    const docs = await fetchDocs(`${type.query} AND ${extra}`, rowsPerPage(), fetchImpl);
-    const entries = docsToEntries(docs, type.route, safeMode, filters);
+    const docs = await fetchDocs(
+      buildPartitionQuery(type, partition, { safeMode, filters }),
+      rowsPerPage(), fetchImpl, type.partitionField);
+    // Hard cap belt-and-braces: rows=9500 already bounds the fetch,
+    // slice anyway so no code path can emit >9,500 URLs in one file.
+    const entries = docsToEntries(docs, type.route, safeMode, filters, { type, partition })
+      .slice(0, MAX_PARTITION_COUNT);
     if (entries.length === 0) {
       return { ...buildHubFallbackXml(), safeMode, type: type.key, part: partNo, page: partNo };
     }
@@ -395,40 +491,74 @@ export async function onRequest(context) {
   if (method !== 'GET' && method !== 'HEAD') {
     return new Response('Method Not Allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
   }
+  // Quota (2026-12-20): HEAD previously ran the full pipeline
+  // (3 Firestore reads + a rows=10000 archive.org fetch + XML build)
+  // and then discarded the body. Existence is all a HEAD can ask
+  // here; answer it with headers only. (No content-length: it is
+  // not known without building, and sitemap crawlers use GET.)
+  if (method === 'HEAD') {
+    return new Response(null, {
+      headers: {
+        'content-type': 'application/xml; charset=UTF-8',
+        'cache-control': 'public, max-age=300, s-maxage=300'
+      }
+    });
+  }
   let result;
   let safeMode = false;
+  let cacheControl = null;
   try {
-    const [safe, filters, merged] = await Promise.all([
-      isServerSafeModeOn({ env: context.env }),
-      fetchItemFilters(context.env),
-      resolveSitemapConfig(SITEMAP_TYPES, { env: context.env })
-    ]);
-    safeMode = safe;
     const url = new URL(context.request.url);
-    const decision = resolveSitemapRequest(url.searchParams, sitemapTypes(merged));
-    if (decision.mode === 'paged') {
-      result = await buildPagedSitemapXml(fetch, {
-        type: decision.type, part: decision.part, safeMode, filters
-      });
-    } else if (decision.mode === 'fallback') {
+    // Decide against the BUILT-IN config first (quota): an unknown
+    // type / out-of-range part can never become valid via the admin
+    // override (it only disables/caps), so hub-fallback those with
+    // ZERO Firestore/archive fetches instead of 3 settings reads.
+    const pre = resolveSitemapRequest(url.searchParams);
+    if (pre.mode === 'fallback') {
       result = buildHubFallbackXml();
+    } else if (pre.mode === 'curated') {
+      // Bare URL = index of the per-filter files (mode 2 above).
+      // Only the sitemap-settings read is needed — no Safe/filters
+      // reads, no archive.org fetch, no duplicate item links.
+      let merged = SITEMAP_TYPES;
+      try {
+        merged = await resolveSitemapConfig(SITEMAP_TYPES, { env: context.env });
+      } catch { merged = SITEMAP_TYPES; }
+      result = { xml: buildSitemapIndexXml({ types: merged }).xml, isFallback: false };
+      cacheControl = 'public, max-age=1800, s-maxage=1800, ' +
+        'stale-while-revalidate=86400, stale-if-error=86400';
     } else {
-      result = await buildSitemapXml(fetch, { safeMode, filters });
+      const [safe, filters, merged] = await Promise.all([
+        isServerSafeModeOn({ env: context.env }),
+        fetchItemFilters(context.env),
+        resolveSitemapConfig(SITEMAP_TYPES, { env: context.env })
+      ]);
+      safeMode = safe;
+      const decision = resolveSitemapRequest(url.searchParams, sitemapTypes(merged));
+      if (decision.mode === 'paged') {
+        result = await buildPagedSitemapXml(fetch, {
+          type: decision.type, part: decision.part, safeMode, filters
+        });
+      } else {
+        result = buildHubFallbackXml();
+      }
     }
   } catch {
     // Last-resort guard: a crawler must never see a 500 here.
     result = buildHubFallbackXml();
   }
-  return new Response(method === 'HEAD' ? null : result.xml, {
+  return new Response(result.xml, {
     headers: {
       'content-type': 'application/xml; charset=UTF-8',
       // Fallback answers cache briefly so recovery is picked up fast.
       // Safe Mode answers also cache briefly: the cache key is the URL,
       // so a mode flip must not keep serving the other mode's list.
-      // Normal answers: s-maxage 1800 bounds the Safe-flip window.
-      'cache-control': (result.isFallback || safeMode)
+      // Normal answers: s-maxage 1800 bounds the Safe-flip window;
+      // SWR 300 lets the edge serve stale briefly while revalidating
+      // instead of stampeding the Function at expiry.
+      'cache-control': cacheControl || ((result.isFallback || safeMode)
         ? 'public, max-age=300, s-maxage=300'
-        : `public, max-age=${CACHE_TTL}, s-maxage=${CACHE_TTL}`
+        : `public, max-age=${CACHE_TTL}, s-maxage=${CACHE_TTL}, stale-while-revalidate=300`)
     }
   });
 }

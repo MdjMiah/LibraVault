@@ -4,9 +4,9 @@
  * ctx: { state, me, panel, alive, renderPanel, goto, confirmBox,
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
-import { esc, icon } from './shared.js?v=20261219t';
-import { showToast } from '../../components/ui.js?v=20261219t';
-import { SEO_PAGES, sanitizeSeoOverrides, setSeoOverrides, effectiveSeoTitle, SEO_TITLE_MAX, SEO_DESCRIPTION_MAX } from '../../utils/seo.js?v=20261219t';
+import { esc, icon } from './shared.js?v=20261220a';
+import { showToast } from '../../components/ui.js?v=20261220a';
+import { SEO_PAGES, sanitizeSeoOverrides, setSeoOverrides, effectiveSeoTitle, SEO_TITLE_MAX, SEO_DESCRIPTION_MAX } from '../../utils/seo.js?v=20261220a';
 
 /* ---------- SEO tab ---------- */
 const seoCountClass = (kind, len) => kind === 'title'
@@ -129,7 +129,7 @@ export function view(ctx) {
     ${smRow('main', 'Main sitemap — /sitemap.xml', '/sitemap.xml',
       'Every main page (home, hubs, blog, shop, legal pages).')}
     ${smRow('items', 'Item sitemap — /sitemap-items.xml', '/sitemap-items.xml',
-      'Curated item pages; per-type partition files are listed in the index.')}
+      'Index of per-filter partition files (same as sitemap index); each filter owns its file(s), no duplicate item links.') }
     ${smRow('robots', 'Robots rules — /robots.txt', '/robots.txt',
       'Crawler rules; it points crawlers at the sitemap index first.')}
   </section></div>`;

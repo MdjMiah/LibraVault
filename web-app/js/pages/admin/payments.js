@@ -8,8 +8,8 @@
  * width without touching the shell stylesheet in adminPage.js. It is
  * removed with the panel markup when another tab opens.
  */
-import { esc, icon, money, num, idOf, fmtDate, activeRazorpayKey, PAY_METHODS } from './shared.js?v=20261219t';
-import { showToast } from '../../components/ui.js?v=20261219t';
+import { esc, icon, money, num, idOf, fmtDate, activeRazorpayKey, PAY_METHODS } from './shared.js?v=20261220a';
+import { showToast } from '../../components/ui.js?v=20261220a';
 
 const CSS = `<style>
 .lvp>.adm-banner:first-child{margin-top:0}

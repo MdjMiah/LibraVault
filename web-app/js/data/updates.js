@@ -13,10 +13,21 @@
  *      version lives in its own tiny module so the shell does not
  *      download this whole history file on first paint.
  */
-import { APP_VERSION } from '../config/version.js?v=20261219t';
+import { APP_VERSION } from '../config/version.js?v=20261220a';
 export { APP_VERSION };
 
 export const UPDATES = [
+  {
+    version: '1.11.0',
+    date: '2026-12-20',
+    time: 'Afternoon IST',
+    title: 'Analytics, filter sitemaps and legacy redirects',
+    items: [
+      { tag: 'New', text: 'Google Analytics live: visitors, page views, search, downloads and plays tracked.' },
+      { tag: 'Improved', text: 'Every filter now has its own sitemap file, about 8 lakh URLs, no duplicates.' },
+      { tag: 'Fixed', text: 'Old /topic/, /author/ and /collections/ links redirect to the right pages.' },
+    ],
+  },
   {
     version: '1.10.7',
     date: '2026-12-20',

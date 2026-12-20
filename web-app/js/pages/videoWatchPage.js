@@ -7,15 +7,15 @@
  * - Conditional Multi-Episode Playlist (NEVER shown for same-video quality variants!)
  * - 4-Tier Up Next Discovery + 5-Second Auto-Play Next Countdown
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261219t';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261220a';
 import {
   getVideoQualityLabel,
   getShortQualityTag,
   getCleanFormatLabel,
   isBrowserPlayableVideo
-} from '../utils/fileGrouper.js?v=20261219t';
-import { libraryStore } from '../store/libraryStore.js?v=20261219t';
-import { audioEngine } from '../components/audioEngine.js?v=20261219t';
+} from '../utils/fileGrouper.js?v=20261220a';
+import { libraryStore } from '../store/libraryStore.js?v=20261220a';
+import { audioEngine } from '../components/audioEngine.js?v=20261220a';
 import {
   escapeHtml,
   formatTimecode,
@@ -24,11 +24,12 @@ import {
   limitCreatorName,
   deterministicFollowerCount,
   icon
-} from '../utils/format.js?v=20261219t';
-import { updatePageSeo, reviewJsonLd, isoDurationFromSeconds, siteOrigin } from '../utils/seo.js?v=20261219t';
-import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261219t';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261219t';
-import { watchSkeletonHtml } from './itemSkeleton.js?v=20261219t';
+} from '../utils/format.js?v=20261220a';
+import { updatePageSeo, reviewJsonLd, isoDurationFromSeconds, siteOrigin } from '../utils/seo.js?v=20261220a';
+import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261220a';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261220a';
+import { watchSkeletonHtml } from './itemSkeleton.js?v=20261220a';
+import { trackEvent } from '../services/analytics.js?v=20261220a';
 
 const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const ASPECTS = [
@@ -36,6 +37,7 @@ const ASPECTS = [
   { id: 'fill', label: 'Fill', cls: 'aspect-fill' },
   { id: 'stretch', label: 'Stretch', cls: 'aspect-stretch' }
 ];
+
 
 export async function renderVideoWatchPage({ root, params, query, navigate }) {
   const id = params.id;
@@ -75,6 +77,9 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
 
   let upNextList = [];
   const hasPlayable = groupedVideos.some((g) => g.variants.some(isBrowserPlayableVideo));
+  // Analytics 'watch' dedup: last counted play key (identifier:episode)
+  // so pause/resume and quality switches never re-count a play.
+  let lastWatchKey = null;
 
   // Up Next loader shared by the full player AND the embed fallback, so
   // neither state can dead-end on a lone card / forever-skeleton.
@@ -106,6 +111,19 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
   // lone card with three buttons (user-reported "elements removed").
   const renderEmbedFallback = (reason = '') => {
     libraryStore.recordHistory(item, 'Video');
+    // Cross-origin embed: the play press inside the iframe cannot be
+    // observed, so count the embed render once (flagged via player/
+    // detected) — unless the native player already counted this item
+    // (stream-error path), to avoid double-counting one watch.
+    if (!lastWatchKey || !lastWatchKey.startsWith(`${item.identifier}:`)) {
+      lastWatchKey = `${item.identifier}:embed`;
+      try {
+        trackEvent('video_play', {
+          item_id: item.identifier, item_type: item.mediatype || 'movies',
+          player: 'archive-embed', detected: 'render'
+        });
+      } catch { /* analytics never blocks playback */ }
+    }
     updatePageSeo({
       title: `${item.title} — Watch`,
       description: item.description || `Watch ${item.title} on LibraVault.`,
@@ -783,6 +801,18 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
 
   // Video event bindings
   video.addEventListener('play', () => {
+    // Analytics: count a real play start once per episode (the 'play'
+    // event also fires on resume/quality-switch — deduped by key).
+    const watchKey = `${item.identifier}:${episodeIdx}`;
+    if (watchKey !== lastWatchKey) {
+      lastWatchKey = watchKey;
+      try {
+        trackEvent('video_play', {
+          item_id: item.identifier, item_type: item.mediatype || 'movies',
+          player: 'native', episode: episodeIdx + 1
+        });
+      } catch { /* analytics never blocks playback */ }
+    }
     playMainBtn.innerHTML = icon('pause', 28);
     if (playBtn) playBtn.innerHTML = icon('pause', 19);
     updateMediaSession();

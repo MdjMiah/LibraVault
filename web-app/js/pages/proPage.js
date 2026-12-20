@@ -4,15 +4,40 @@
  * upgrade checkout. Payment + account upgrade go through the shared
  * data/payment services; in demo mode no real money moves.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261219t';
-import { updatePageSeo } from '../utils/seo.js?v=20261219t';
-import { showToast } from '../components/ui.js?v=20261219t';
-import { authStore } from '../store/authStore.js?v=20261219t';
-import { getSettings, updateUser, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261219t';
-import * as dataService from '../services/dataService.js?v=20261219t';
-import { pay } from '../services/paymentService.js?v=20261219t';
-import { mountCouponField } from '../components/couponField.js?v=20261219t';
-import { mountGiftPro, mountRedeemGift } from '../components/commerceWidgets.js?v=20261219t';
+import { escapeHtml, icon } from '../utils/format.js?v=20261220a';
+import { updatePageSeo } from '../utils/seo.js?v=20261220a';
+import { showToast } from '../components/ui.js?v=20261220a';
+import { authStore } from '../store/authStore.js?v=20261220a';
+import { getSettings, updateUser, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261220a';
+import * as dataService from '../services/dataService.js?v=20261220a';
+import { pay } from '../services/paymentService.js?v=20261220a';
+import { mountCouponField } from '../components/couponField.js?v=20261220a';
+import { mountGiftPro, mountRedeemGift } from '../components/commerceWidgets.js?v=20261220a';
+
+/* Analytics: fire-and-forget, NO PII — plan/price only, never email,
+   name, or user id. The shared analytics service is lazy-loaded so a
+   missing/blocked module can never break checkout. */
+let analyticsPromise = null;
+function trackEvent(name, params = {}) {
+  try {
+    const globalTrack = globalThis.LibraVaultAnalytics?.trackEvent || globalThis.trackEvent;
+    if (typeof globalTrack === 'function') {
+      Promise.resolve(globalTrack(name, params)).catch(() => {});
+      return;
+    }
+    if (!analyticsPromise) {
+      analyticsPromise = import('../services/analyticsService.js?v=20261220a')
+        .catch(() => import('../services/analytics.js?v=20261220a'))
+        .catch(() => null);
+    }
+    analyticsPromise.then((mod) => {
+      try {
+        const fn = mod?.trackEvent || mod?.default?.trackEvent;
+        if (typeof fn === 'function') Promise.resolve(fn(name, params)).catch(() => {});
+      } catch { /* analytics must never break checkout */ }
+    });
+  } catch { /* analytics must never break checkout */ }
+}
 
 const inr = (n) => {
   const v = Number(n) || 0;
@@ -375,7 +400,10 @@ export function renderProPage({ root }) {
 
   function renderAction(state, extra = {}) {
     if (state === 'login') {
-      actionEl.innerHTML = `<a class="btn-gold pro-cta" href="/login?next=/pro" data-nav>${icon('login', 16)} Log in to go Pro</a>`;
+      actionEl.innerHTML = `<a class="btn-gold pro-cta" href="/login?next=/pro" data-nav data-pro-login>${icon('login', 16)} Log in to go Pro</a>`;
+      actionEl.querySelector('[data-pro-login]')?.addEventListener('click', () => {
+        trackEvent('pro_click', { source: 'login_cta', period });
+      });
     } else if (state === 'active') {
       const until = Number(extra.proUntil || user?.proUntil) || 0;
       const untilText = until > Date.now()
@@ -432,6 +460,15 @@ export function renderProPage({ root }) {
       planId: period === 'yearly' ? 'plan_yearly' : 'plan_monthly',
       planName: period === 'yearly' ? 'Yearly' : 'Monthly'
     };
+    // Click intent (before checkout opens); plan/price only, no PII.
+    trackEvent('pro_click', {
+      source: 'buy_button',
+      plan_id: chosen.planId || '',
+      plan_name: chosen.planName || chosen.label || '',
+      period: plan ? '' : period,
+      amount: Number(chosen.amount) || 0,
+      duration_days: Number(chosen.durationDays) || 0
+    });
     busy = true;
     errorEl.classList.remove('show');
     const activeBtn = btn || actionEl.querySelector('[data-pro-buy]');
@@ -506,7 +543,7 @@ export function renderProPage({ root }) {
         : plan.durationDays === 30 ? 'Billed monthly. Cancel any time.' : '';
       const trial = plan.trialDays > 0 ? ` Includes a ${plan.trialDays}-day free trial.` : '';
       const action = !user
-        ? `<a class="btn-gold pro-cta" href="/login?next=/pro" data-nav>${icon('login', 16)} Log in to go Pro</a>`
+        ? `<a class="btn-gold pro-cta" href="/login?next=/pro" data-nav data-pro-login data-plan-id="${escapeHtml(plan.id)}" data-plan-name="${escapeHtml(plan.name)}">${icon('login', 16)} Log in to go Pro</a>`
         : pro
           ? `<div class="pro-status"><span class="ic">${icon('bookmarkFill', 18)}</span><span><b>You're Pro.</b> This plan is available when you renew.</span></div>`
           : `<button type="button" class="btn-gold pro-cta" data-plan-buy="${i}" data-plan-price="${plan.price}">${icon('lock', 16)} Go Pro — ${inr(discountedTotal(plan.price))}</button>`;
@@ -538,6 +575,15 @@ export function renderProPage({ root }) {
     }
     couponField?.refresh();
     updatePlanButtons();
+    zone.querySelectorAll('[data-pro-login]').forEach((link) => {
+      link.addEventListener('click', () => {
+        trackEvent('pro_click', {
+          source: 'login_cta',
+          plan_id: link.dataset.planId || '',
+          plan_name: link.dataset.planName || ''
+        });
+      });
+    });
     zone.querySelectorAll('[data-plan-buy]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const plan = plans[Number(btn.dataset.planBuy)];

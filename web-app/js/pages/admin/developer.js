@@ -27,9 +27,9 @@
  * unknown keys; other tabs' saves merge over the settings cache).
  * Legacy saved {pages} values are still read as partitions.
  */
-import { esc, icon } from './shared.js?v=20261219t';
-import { showToast } from '../../components/ui.js?v=20261219t';
-import { getSettings } from '../../services/dataService.js?v=20261219t';
+import { esc, icon } from './shared.js?v=20261220a';
+import { showToast } from '../../components/ui.js?v=20261220a';
+import { getSettings } from '../../services/dataService.js?v=20261220a';
 
 const SITE = 'https://ebookmela.co.in';
 const INDEX_URL = `${SITE}/sitemap-index.xml`;
@@ -59,6 +59,16 @@ const TYPES = [
     note: 'Met Museum image pages (/image/…). Safe Mode-এ license না থাকায় hub fallback।' },
   { key: 'software', label: 'Software', icon: 'software', partitions: 2, urls: 15685,
     note: 'Software pages (/software/…) — 1,000+ download classic program/game।' },
+  { key: 'weekly-books', label: 'Weekly popular books', icon: 'books', partitions: 7, urls: 43540,
+    note: 'এই সপ্তাহে 100+ download, all-time sitemap-এ নেই এমন book (/book/…)।' },
+  { key: 'weekly-audio', label: 'Weekly popular audio', icon: 'audio', partitions: 4, urls: 21791,
+    note: 'এই সপ্তাহে 100+ download, LibriVox/audiobooks-এর বাইরের audio (/audio/…)।' },
+  { key: 'weekly-video', label: 'Weekly popular films', icon: 'video', partitions: 5, urls: 31303,
+    note: 'এই সপ্তাহে 100+ download, feature_films-এর বাইরের film (/watch/…)।' },
+  { key: 'weekly-images', label: 'Weekly popular images', icon: 'images', partitions: 2, urls: 9028,
+    note: 'এই সপ্তাহে 100+ download, Met-এর বাইরের image (/image/…)।' },
+  { key: 'weekly-software', label: 'Weekly popular software', icon: 'software', partitions: 2, urls: 10381,
+    note: 'এই সপ্তাহে 100+ download, all-time software sitemap-এর বাইরের software (/software/…)।' },
   { key: 'creators', label: 'Creators', icon: 'users', partitions: 1, urls: 5000,
     note: 'Creator page (/creator/…) — top 5,000 creator।' },
   { key: 'tags', label: 'Tags', icon: 'bookmark', partitions: 1, urls: 58,
@@ -396,23 +406,65 @@ const ext = (href, label) =>
 const HELP = [
   { cat: '🌐 Sitemap ও SEO', guides: [
     { icon: 'files', title: 'Sitemap system + Search Console-এ submit',
-      kw: 'sitemap google search console bing index submit xml',
-      body: `<p><b>কী করে:</b> server নিজে থেকেই বড় sitemap বানায় — একটা index file, তার ভেতরে type অনুযায়ী <b>partition</b> file (<code>/sitemap-items.xml?type=&lt;key&gt;&amp;part=&lt;n&gt;</code>, প্রতি file-এ সর্বোচ্চ ১০,০০০ URL, downloads-range partition-এ ভাগ — archive.org-এর deep-paging সীমা এড়াতে)। Type ১৪টা: books, bengali, popular, audio, audiobooks, video, images, software, creators, tags, collections, languages, years, publishers — মোট ≈৮২ file, ≈৪,৮৮,০০০ URL। উপরের control-এর সংখ্যাগুলো <b>আনুমানিক (estimate)</b> — আসল সংখ্যা Live count check-এ দেখা যায়। নতুন item এলে নিজে থেকেই sitemap-এ আসে, হাতে কিছু করতে হয় না।</p>
+      kw: 'sitemap google search console bing index submit xml disjoint priority dedupe duplicate filter partition count bengali popular librivox',
+      body: `<p><b>কী করে:</b> server নিজে থেকেই বড় sitemap বানায় — একটা index file (<code>sitemap-index.xml</code>), তার ভেতরে <b>প্রতিটা filter-এর নিজের আলাদা sitemap file</b>। Filter মানে type: books, bengali, popular, audio, audiobooks, video, images, software, creators, tags, collections, languages, years, publishers — মোট ১৪টা filter, প্রতিটার নিজের <b>partition</b> file সেট (<code>/sitemap-items.xml?type=&lt;key&gt;&amp;part=&lt;n&gt;</code>)। কোনো filter-এর link অন্য filter-এর file-এ মেশে না। বড় filter downloads-range অনুযায়ী কয়েকটা partition-এ ভাগ হয় (প্রতি file-এ সর্বোচ্চ ৯,৫০০ URL (hard cap), জনপ্রিয় item আগের partition-এ — archive.org-এর deep-paging সীমা এড়াতে)। এর বাইরে hub/static page-এর জন্য আলাদা <code>sitemap.xml</code>। Default কাঠামোতে index-এ ≈৮৩টা file (৮২ partition + ১ static)। নতুন item এলে নিজে থেকেই ঠিক filter-এর file-এ আসে, হাতে কিছু করতে হয় না।</p>
+      <p><b>Disjoint priority — এক item, সারা sitemap-এ ঠিক একবার:</b> কিছু filter একে অপরের উপর পড়ে (যেমন বাংলা বই bengali, books আর popular — তিনটাতেই পড়তে পারে, আর তিনটারই link একই <code>/book/&lt;id&gt;</code>)। তাই priority ঠিক করা আছে — item যাবে সবচেয়ে উপরের যে filter-এ সে পড়ে, শুধু সেখানেই:</p>
+      <ul>
+        <li><b>বই (সবই <code>/book/&lt;id&gt;</code>):</b> ১) <b>bengali</b> — বাংলা ভাষার সব বই এখানেই; ২) <b>books</b> — Project Gutenberg বই, বাংলাগুলো বাদে বাকি; ৩) <b>popular</b> — open-source বই (১,০০০+ downloads), উপরের দুটোতে যাওয়াগুলো বাদে শুধু বাকিটুকু (remainder)।</li>
+        <li><b>Audio (সবই <code>/audio/&lt;id&gt;</code>):</b> ১) <b>audio</b> — LibriVox; ২) <b>audiobooks</b> — বাকি audiobook/poetry, LibriVox বাদ দিয়ে।</li>
+        <li><b>video / images / software:</b> আলাদা mediatype, আলাদা route (<code>/watch/</code>, <code>/image/</code>, <code>/software/</code>) — নিজের file-এই থাকে, অন্য কারো সঙ্গে মেশে না।</li>
+        <li><b>creators / tags / collections / languages / years / publishers:</b> এগুলো item নয়, facet page — প্রতিটার নিজের একটা করে file। <code>/language/ben</code>-এর বদলে শুধু canonical <code>/bengali</code>-ই languages file-এ যায়, duplicate হয় না।</li>
+      </ul>
+      <p><b>Dedupe নিয়ম:</b> একই canonical link কোনো দুটো sitemap file-এ থাকবে না — এটা শুধু এক file-এর ভেতরের হিসাব নয়, সারা sitemap জুড়ে। প্রতিটা partition আলাদা request-এ তৈরি হয় বলে cross-file dedupe memory দিয়ে হয় না; নিয়মটা <b>query-তেই</b> বসানো — নিচের priority-র filter উপরের filter-এর item <code>NOT</code> দিয়ে বাদ দিয়ে খোঁজে। এক file-এর ভেতরেও একই link দুবার এলে একটাই থাকে। ফলে Google প্রতিটা page-এর link ঠিক একবারই পায়, কোন filter থেকে পেল সেটা priority দিয়েই বোঝা যায়।</p>
+      <p><b>Filter — কোন item sitemap-এ যাবে না:</b></p>
+      <ul>
+        <li><b>Automatic (সবসময়):</b> শুধু curated collection + ঠিক mediatype; <code>web</code>/<code>data</code> ধরনের junk বাদ। <b>Adult-tagged item কখনো নয়</b> — adult mode যাই হোক। ফাঁকা (zero-file) movie/audio stub বাদ। popular আর software-এ <b>১,০০০ downloads-এর নিচের item বাদ</b> (junk tail কাটতে)।</li>
+        <li><b>Safe Mode ON থাকলে:</b> শুধু CC/Public Domain license-ওয়ালা item; license না থাকলে বাদ। Met images-এ প্রায় কোনো license-ই নেই, তাই Safe Mode-এ images partition-এ item-এর বদলে hub link আসা <b>স্বাভাবিক</b>।</li>
+        <li><b>Manual (এই tab-এর filter list):</b> block identifier/collection বাদ যায়; featured pin (allowlist) block থেকে বাঁচে — কিন্তু featured হলেও adult/Safe Mode/disjoint priority পেরোনো যায় না, আর কোনো filter-এর query-তেই না পড়লে জোর করে sitemap-এ ঢোকে না। Firebase connect না থাকলে manual list শুধু এই browser-এ থাকে, live server মানে না।</li>
+      </ul>
+      <p><b>Count কিভাবে পড়বে:</b> উপরের control-এর সংখ্যাগুলো <b>আনুমানিক (estimate)</b> — আগের মাপা সংখ্যা, যেখানে overlap-ও ধরা ছিল (সব যোগ করলে ≈৪,৮৮,০০০ হতো)। Disjoint নিয়মের পর নিচের priority-র filter-গুলোর (bengali/popular) আসল সংখ্যা তার চেয়ে <b>কম হবে — এটা ভুল নয়, duplicate বাদ যাওয়ারই ফল</b>। আসল মোট = সব file-এর live count-এর যোগফল, আর সেটাই unique URL-এর সংখ্যা; যাচাই করতে <b>Live count check</b> চালাও। কোনো downloads-band ৯,৫০০ ছাড়িয়ে গেলে file-এ সবচেয়ে জনপ্রিয় ৯,৫০০টাই থাকে, error হয় না।</p>
+      ${warn('<b>Filter বন্ধ করলে সাবধান:</b> উপরের priority-র filter (যেমন bengali) বন্ধ করলে তার item নিচের filter-এ (popular) নেমে আসে <b>না</b> — exclusion স্থির, তাই সেই URL গুলো sitemap থেকে পুরোপুরি বাদ যাবে। Partition সংখ্যা কমালে সবচেয়ে বেশি downloads-এর partition গুলো থাকে, কম downloads-এর গুলো বাদ যায়। Default (সব চালু) রাখাই ভালো।')}
       <p><b>তোমার কাজ শুধু একবার:</b></p>
       <ol class="dev-steps">
         <li>${ext('https://search.google.com/search-console', 'Google Search Console')} খুলে <b>ebookmela.co.in</b> property নাও।</li>
         <li><b>Indexing → Sitemaps</b>-এ যাও।</li>
         <li>“Add a new sitemap” ঘরে শুধু নিচের নামটা বসিয়ে <b>Submit</b> করো।</li>
-        <li>ব্যস — Google index পড়ে সব partition file নিজে খুঁজে নেয়। একই কাজ <b>Bing Webmaster Tools</b>-এও একবার করো।</li>
+        <li>ব্যস — Google index পড়ে প্রতিটা filter-এর সব partition file নিজে খুঁজে নেয়। একই কাজ <b>Bing Webmaster Tools</b>-এও একবার করো।</li>
       </ol>
       ${copyRow('sitemap-index.xml', 'Sitemap index name')}
       ${copyRow(INDEX_URL, 'Sitemap index link')}
-      ${warn('<b>আলাদা আলাদা partition file কখনো submit কোরো না</b> — শুধু index-টাই যথেষ্ট। উপরের Sitemap size control দিয়ে type বন্ধ/ছোট করা যায়, কিন্তু default (সব চালু) রাখাই ভালো।')}` },
+      ${warn('<b>আলাদা আলাদা filter/partition file কখনো submit কোরো না</b> — শুধু index-টাই যথেষ্ট, বাকি সব file index থেকেই পাওয়া যায়।')}` },
     { icon: 'search', title: 'SEO tab + Analytics',
       kw: 'seo analytics title meta description traffic visitor report',
       body: `<p><b>কী করে:</b> Admin-এর <b>SEO</b> tab থেকে page-এর title/description-এর মতো search-এ দেখানোর তথ্য ঠিক করা যায়; <b>Analytics</b> tab-এ visitor, page view ইত্যাদি সংখ্যা দেখা যায়।</p>
       <p><b>কোথায় control:</b> Admin sidebar → <b>SEO</b> / <b>Analytics</b>। Title-এ মূল keyword আগে রাখো, description ছোট ও পরিষ্কার রাখো।</p>
       ${warn('SEO বদলালে Google-এ ফল দেখতে <b>কয়েক দিন থেকে কয়েক সপ্তাহ</b> লাগতে পারে — বারবার বদলিও না। আসল search অবস্থা দেখতে Search Console-ই ভরসা।')}` },
+    { icon: 'explore', title: 'Analytics (GA4) — visitor হিসাব, measurementId, report',
+      kw: 'analytics ga4 google analytics measurementid g- visitor traffic report realtime firebase page_view event privacy dnt consent cookie',
+      body: `<p><b>কী করে:</b> <b>Google Analytics 4 (GA4)</b> দিয়ে visitor হিসাব রাখে — কতজন এলো, কোন page দেখল, কোথা থেকে এলো (Google search / Facebook / সরাসরি), কোন দেশ/শহর, phone না computer। এটা <b>Firebase Analytics</b> পথে চালু আছে: আলাদা gtag.js snippet <code>index.html</code>-এ <b>নেই, বসাবেও না</b> — দুটো বসালে প্রতিটা visit দুবার গোনা হবে।</p>
+      <p><b>কোথায় বসানো (measurementId):</b> <code>web-app/js/config/firebase.js</code>-এর <code>FIREBASE_CONFIG.measurementId</code>-তে। বর্তমান ID:</p>
+      ${copyRow('G-7NFF04CMKD', 'GA4 measurementId')}
+      ${copyRow('web-app/js/config/firebase.js', 'Firebase config file path')}
+      <p><b>কীভাবে চালু হয়:</b> <code>web-app/js/services/dataService.js</code>-এর <code>initAnalyticsGuarded()</code> — Firebase connect (Auth + Firestore probe) সফল হওয়ার <b>পরেই</b> analytics script load হয়, browser support আছে কিনা check করে। Fail হলে চুপচাপ বন্ধ থাকে, page কখনো ভাঙে না। অবস্থা তিন রকম হতে পারে: <b>on</b> (চলছে), <b>off</b> (measurementId খালি), <b>unsupported</b> (browser/blocker আটকেছে)। পুরোপুরি বন্ধ করতে measurementId খালি করে deploy করলেই হবে।</p>
+      <p><b>কোন event যায়:</b> code-এ এখনো <b>custom event একটাও নেই</b> (কোনো <code>logEvent</code> call নেই) — শুধু automatic গুলো যায়: <code>first_visit</code>, <code>session_start</code>, <code>user_engagement</code>, <code>page_view</code> (প্রথম page load-এ)। GA4-এর <b>Enhanced measurement</b> চালু থাকলে আরও আসতে পারে: <code>scroll</code>, বাইরের link-এ <code>click</code>, <code>file_download</code>, site <code>search</code> — এগুলো GA admin-এর setting, code-এর নয়। সতর্কতা: site-টা SPA, তাই ভেতরে page বদলালে নতুন <code>page_view</code> যাবে কিনা নির্ভর করে Enhanced measurement-এর “page changes based on browser history events” setting-এর উপর — GA-তে একবার check করে নাও।</p>
+      <p><b>Admin-এর Analytics tab ≠ GA4:</b> ওই tab-এর সংখ্যা শুধু <b>নিজের browser-এ</b> জমা download হিসাব (localStorage) — সব visitor-এর হিসাব নয়। আসল visitor হিসাব শুধু GA4 report-এই।</p>
+      <p><b>Report কোথায় দেখবে:</b></p>
+      <ol class="dev-steps">
+        <li>${ext('https://analytics.google.com', 'Google Analytics')} খোলো — <b>Firebase project-এর একই Google account</b> দিয়ে login করো, না হলে property দেখবে না।</li>
+        <li><b>Reports → Realtime</b>: এখন কে আছে (কয়েক মিনিটের মধ্যে আসে) — চালু আছে কিনা যাচাইয়ের সেরা জায়গা।</li>
+        <li><b>Reports → Acquisition</b>: visitor কোথা থেকে এলো। <b>Engagement → Pages and screens</b>: কোন page কতবার দেখা হলো।</li>
+        <li>অথবা ${ext('https://console.firebase.google.com', 'Firebase Console')} → project <code>ebookmela-91093</code> → <b>Analytics</b> অংশ থেকেও একই data দেখা যায়।</li>
+      </ol>
+      <p><b>Privacy / DNT — সৎ অবস্থা:</b> code-এ এখনো <b>Do Not Track (DNT) check নেই, consent banner-ও নেই</b>; GA4 visitor-এর browser-এ <code>_ga</code> cookie বসায় (IP address GA4-তে জমা হয় না, এটা default)। Visitor চাইলে browser setting / Google-এর opt-out add-on দিয়ে বন্ধ করতে পারে।</p>
+      ${warn('<b>গুরুত্বপূর্ণ অসঙ্গতি:</b> Privacy page-এ এখনো লেখা আছে “We do not run our own tracking or analytics” — অথচ GA4 চালু আছে। <b>Privacy page আপডেট না করে এটা এভাবে রেখো না</b> — GA4-এর কথা, cookie-র কথা সেখানে লিখতে হবে, আর AdSense চালুর সময় আইন অনুযায়ী consent choice লাগতে পারে (Safe Mode guide দেখো)।')}
+      <p><b>Quota / performance নোট:</b> GA4 standard free — সাধারণ traffic-এ quota ছোঁয়ার কথা নয়। কিন্তু <b>data retention default মাত্র ২ মাস</b> (user/event-level) — GA → Admin → Data settings → Data retention-এ গিয়ে <b>১৪ মাস</b> করে রাখো, না হলে পুরোনো তুলনা হারাবে। Performance: analytics script Firebase connect-এর পরে async load হয়, page আটকায় না; তবু এটা বাড়তি JS/request — guarded load-টাই রেখো, <code>index.html</code>-এ সরাসরি snippet বসিয়ে ভারী কোরো না। Report-এ ছোট সংখ্যা মাঝে মাঝে লুকানো (thresholding) থাকতে পারে — data নেই মানে নয়।</p>`,
+      fix: `<ul>
+        <li><b>কোনো data আসছে না:</b> পরপর check করো — (১) Firebase আসলেই connect হচ্ছে তো? Probe fail হলে analytics চালুই হয় না। (২) measurementId ঠিক বসানো আছে তো (উপরের ID-র সঙ্গে মেলাও)? (৩) নিজে site খুলে <b>Realtime</b> report দেখো — ad-blocker চালু থাকলে নিজের visit গোনা হবে না, অন্য browser/phone দিয়ে চেষ্টা করো। (৪) সঠিক Google account/property-তে আছো তো?</li>
+        <li><b>আজকের data report-এ নেই:</b> স্বাভাবিক — standard report আসতে <b>২৪–৪৮ ঘণ্টা</b> লাগতে পারে; তাড়া থাকলে Realtime দেখো।</li>
+        <li><b>Page view অর্ধেক মনে হচ্ছে:</b> SPA-র ভেতরের page বদল গোনা হচ্ছে কিনা Enhanced measurement-এর history setting check করো (উপরে বলা আছে)।</li>
+        <li><b>সংখ্যা হঠাৎ দ্বিগুণ:</b> কেউ <code>index.html</code>-এ আলাদা gtag snippet বসিয়েছে কিনা দেখো — থাকলে সরাও, একটাই পথ থাকবে (Firebase)।</li>
+        <li><b>নিজের visit বাদ দিতে চাইলে:</b> GA → Admin → Data streams → Configure tag settings → internal traffic define করে নিজের IP বাদ দাও, অথবা test করার সময় blocker/incognito ব্যবহার করো।</li>
+      </ul>` },
     { icon: 'explore', title: 'Canonical URL system (typed link)',
       kw: 'canonical url book watch audio image software item link duplicate',
       body: `<p><b>কী করে:</b> প্রতিটা item-এর একটাই আসল (canonical) link থাকে, type অনুযায়ী — বই <code>/book/&lt;id&gt;</code>, film/video <code>/watch/&lt;id&gt;</code>, audio <code>/audio/&lt;id&gt;</code>, ছবি <code>/image/&lt;id&gt;</code>, software <code>/software/&lt;id&gt;</code>। সব ধরনের item-এর details page হলো <code>/item/&lt;id&gt;</code> (data/collection/web-এর canonical-ও সেটাই)।</p>
@@ -736,10 +788,13 @@ const HELP = [
    renders a "হচ্ছে না হলে কী check করবে" block (inline fix wins). */
 const FIX = {
   'Sitemap system + Search Console-এ submit': `<ul>
-    <li>Search Console “Couldn’t fetch” বললে আগে browser-এ <b>sitemap-index.xml নিজে খুলে</b> দেখো XML আসছে কিনা; এলে কয়েক ঘণ্টা অপেক্ষা করে আবার submit করো।</li>
-    <li>Index খালি/কম file দেখালে এই tab-এর <b>Live count check</b> চালাও — কোন type বাদ আছে সেখানেই বোঝা যাবে।</li>
-    <li>Partition file 404 হলে type-টা control-এ <b>Excluded</b> কিনা আর <code>part=</code> নম্বর ঠিক আছে কিনা check করো।</li>
-    <li>Submit-এর পরও index না হলে মনে রেখো sitemap মানেই index হওয়া নয় — <b>কয়েক দিন-সপ্তাহ</b> লাগতে পারে।</li></ul>`,
+    <li>Search Console “Couldn’t fetch” বললে আগে browser-এ <b>sitemap-index.xml নিজে খুলে</b> দেখো আসল XML (<code>&lt;sitemapindex&gt;</code>) আসছে কিনা। XML-এর বদলে <b>HTML page এলে submit কোরো না</b> — server sitemap route deploy/routing ঠিক না হওয়া পর্যন্ত অপেক্ষা করো, ঠিক হলে আবার check করে submit করো। XML ঠিক এলে কয়েক ঘণ্টা অপেক্ষা করে আবার submit করো।</li>
+    <li><b>একই item দুই file-এ (duplicate) দেখালে:</b> কোন দুটো file আর identifier-টা নোট করো। Priority অনুযায়ী item-টা শুধু উপরের filter-এ থাকার কথা (বাংলা বই → bengali, LibriVox → audio); নিচের file-এও থাকলে বুঝবে exclusion-সহ নতুন version deploy হয়নি, অথবা পুরোনো cache চলছে — deploy শেষ হওয়ার পর ~৩০ মিনিট অপেক্ষা করে আবার দেখো।</li>
+    <li><b>Item sitemap-এ খুঁজে না পেলে</b> আগে ঠিক filter-এ খোঁজো — বাংলা বই popular-এ পাবে না, bengali-তে পাবে; LibriVox audiobooks-এ নয়, audio-তে। তারপর পরপর check করো: adult-tagged কিনা, blocklist-এ আছে কিনা, zero-file stub কিনা, popular/software হলে downloads ১,০০০-এর নিচে কিনা, Safe Mode ON থাকলে license আছে কিনা, আর ওই filter control-এ <b>Excluded</b> বা partition কমানো আছে কিনা।</li>
+    <li><b>Count আগের চেয়ে কম দেখালে</b> প্রথমে disjoint নিয়মটাই মনে করো — duplicate বাদ গেলে নিচের priority-র filter-এর সংখ্যা কমবেই, মোট unique URL ঠিক থাকে। Control-এর সংখ্যা estimate; আসলটা <b>Live count check</b>-এ মেলাও। Safe Mode ON থাকলেও count অনেক কম হবে (শুধু licensed)।</li>
+    <li>কোনো partition file-এ <b>শুধু hub link</b> (কয়েকটা মাত্র) এলে সেটা fallback — archive.org সাময়িক fail, ওই downloads-band ফাঁকা, অথবা Safe Mode-এ images/creators/tags/collections। File-টা তবু valid XML, Google-এর কাছে ভাঙা নয়; কিছুক্ষণ পর আবার দেখো। একই partition বারবার hub-only হলে ওই filter-এর band আবার মাপা দরকার।</li>
+    <li>Index-এ file কম দেখালে এই tab-এর <b>Live count check</b> চালাও আর control-এ কোনো filter Excluded/partition-কমানো আছে কিনা দেখো। <code>part=</code> নম্বর range-এর বাইরে দিলে 404 নয়, hub fallback আসে — নম্বরটা index-এর সঙ্গে মেলাও।</li>
+    <li>Submit-এর পরও index না হলে মনে রেখো sitemap মানেই index হওয়া নয় — <b>কয়েক দিন-সপ্তাহ</b> লাগতে পারে, Google নিজে ঠিক করে কোন page কখন নেবে।</li></ul>`,
   'SEO tab + Analytics': `<ul>
     <li>Title/description বদল <b>search-এ দেখা না গেলে</b> কয়েক দিন অপেক্ষা করো; Google নিজে ঠিক করে কখন আবার পড়বে।</li>
     <li>Analytics-এ সংখ্যা <b>শূন্য</b> দেখালে Firebase/demo অবস্থা check করো — demo-তে আসল visitor data থাকে না।</li>

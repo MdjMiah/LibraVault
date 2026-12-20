@@ -5,11 +5,12 @@
  * removable active-filter chips, and a right-side filter drawer
  * (license / sort / language / year) so everything is at hand.
  */
-import { searchArchive } from '../services/archiveApi.js?v=20261219t';
-import { libraryStore } from '../store/libraryStore.js?v=20261219t';
-import { escapeHtml, icon } from '../utils/format.js?v=20261219t';
-import { updatePageSeo } from '../utils/seo.js?v=20261219t';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261219t';
+import { searchArchive } from '../services/archiveApi.js?v=20261220a';
+import { trackEvent } from '../services/analytics.js?v=20261220a';
+import { libraryStore } from '../store/libraryStore.js?v=20261220a';
+import { escapeHtml, icon } from '../utils/format.js?v=20261220a';
+import { updatePageSeo } from '../utils/seo.js?v=20261220a';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261220a';
 
 const MEDIA_TABS = [
   { id: 'all', label: 'All', icon: 'explore' },
@@ -41,6 +42,10 @@ export async function renderSearchPage({ root, query, navigate }) {
   let yearTo = query.get('to') || '';
   let page = 1;
   let debounceTimer = null;
+  // Analytics: the initial run (arriving from the topbar submit or a
+  // shared /search link) is not a new search; user-driven runs after
+  // it (typing, recent pill, type/license/filter change) are.
+  let firstSearchRun = true;
 
   updatePageSeo({
     title: q ? `Search "${q}" | LibraVault` : 'Search Open Archives | LibraVault',
@@ -248,6 +253,12 @@ export async function renderSearchPage({ root, query, navigate }) {
   };
 
   const runSearch = async (reset = true) => {
+    const isInitialRun = firstSearchRun;
+    firstSearchRun = false;
+    // Analytics: query length + media category only, never query text.
+    if (reset && !isInitialRun && q.trim()) {
+      try { trackEvent('search', { query_length: q.trim().length, category: type, source: 'search_page' }); } catch { /* analytics never blocks search */ }
+    }
     syncUrl();
     renderActiveFilters();
     if (reset) {

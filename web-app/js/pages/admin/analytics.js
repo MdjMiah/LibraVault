@@ -9,9 +9,10 @@
  * Breakpoints are viewport-based; the panel is ~260px narrower than the
  * viewport above 860px (sidebar) and full-width below it.
  */
-import { esc, icon, money, num } from './shared.js?v=20261219t';
-import { showToast } from '../../components/ui.js?v=20261219t';
-import { listDownloadEvents, clearDownloadEvents } from '../../services/dataService.js?v=20261219t';
+import { esc, icon, money, num } from './shared.js?v=20261220a';
+import { showToast } from '../../components/ui.js?v=20261220a';
+import { listDownloadEvents, clearDownloadEvents, getConnectionState } from '../../services/dataService.js?v=20261220a';
+import { FIREBASE_CONFIG } from '../../config/firebase.js?v=20261220a';
 
 const STYLE = `<style>
 .adm-an>*:first-child{margin-top:0}
@@ -77,6 +78,41 @@ const STYLE = `<style>
 }
 @media (max-width:480px){.adm-an .adm-actions .adm-btn{width:100%}}
 .adm-an .adm-btn:focus-visible,.adm-an a:focus-visible{outline:2px solid var(--brand-gold);outline-offset:2px}
+/* GA4 + setup + local-events cards: three even columns on desktop,
+   stacked (never 2+1) once the panel gets narrow. */
+.adm-an .adm-ga-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:1099px){.adm-an .adm-ga-grid{grid-template-columns:minmax(0,1fr)}}
+.adm-an .adm-ga-card{display:flex;flex-direction:column;padding:16px;border-radius:16px;
+  border:1px solid var(--card-border);background:var(--bg-surface-low);min-width:0}
+.adm-an .adm-ga-card h3{margin:0 0 6px;font-size:.98rem;color:var(--text-primary);
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.adm-an .adm-ga-card h3 .ic{color:var(--brand-gold);display:inline-flex}
+.adm-an .adm-ga-card p{margin:0 0 12px;color:var(--text-muted);font-size:.86rem;line-height:1.6;overflow-wrap:anywhere}
+.adm-an .adm-ga-card .adm-pill{margin-top:0}
+.adm-an .adm-ga-id{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.adm-an .adm-ga-id code{font-family:var(--font-mono);font-size:.86rem;font-weight:700;
+  color:var(--brand-gold);padding:6px 10px;border-radius:9px;overflow-wrap:anywhere;
+  border:1px solid var(--brand-gold-border);background:var(--brand-gold-soft)}
+.adm-an .adm-ga-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:auto}
+.adm-an .adm-ga-actions .adm-btn{flex:1 1 auto}
+@media (max-width:480px){.adm-an .adm-ga-actions .adm-btn{width:100%}}
+.adm-an .adm-setup{list-style:none;margin:0;padding:0}
+.adm-an .adm-setup li{padding:9px 0;border-bottom:1px solid var(--divider-subtle)}
+.adm-an .adm-setup li:first-child{padding-top:2px}
+.adm-an .adm-setup li:last-child{padding-bottom:2px;border-bottom:0}
+.adm-an .adm-setup .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.adm-an .adm-setup .row b{color:var(--text-primary);font-size:.87rem;line-height:1.4;min-width:0}
+.adm-an .adm-setup .detail{display:block;margin-top:2px;color:var(--text-muted);font-size:.79rem;line-height:1.5;overflow-wrap:anywhere}
+.adm-an .adm-setup .adm-pill{flex:0 0 auto;white-space:nowrap}
+.adm-an .adm-local-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.adm-an .adm-local-cell{padding:11px 12px;border-radius:12px;min-width:0;
+  border:1px solid var(--divider-subtle);background:var(--pill-bg)}
+.adm-an .adm-local-cell .n{font-size:1.3rem;font-weight:800;color:var(--brand-gold);
+  line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.adm-an .adm-local-cell .l{margin-top:2px;color:var(--text-muted);font-size:.76rem;line-height:1.4}
+.adm-an .adm-local-latest{margin-top:auto;color:var(--text-muted);font-size:.82rem;line-height:1.6;overflow-wrap:anywhere}
+.adm-an .adm-local-latest b{color:var(--text-primary);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adm-an .adm-local-latest code,.adm-an .adm-ga-card p code{font-family:var(--font-mono);font-size:.74rem;color:var(--brand-gold);overflow-wrap:anywhere}
 </style>`;
 
 /* ---------- Analytics (demo series + real local download events) ---------- */
@@ -155,6 +191,100 @@ function barChart(title, sub, days, field, fmt) {
   </div>`;
 }
 
+/* ---------- GA4 link, setup status, local event summary ---------- */
+// Site-wide truth lives in Google Analytics: Firebase Analytics is
+// initialised by dataService (guarded) when a measurementId is set and
+// Firebase connects. This tab cannot read GA4 back, so it links out and
+// reports the setup state honestly. The only events recorded locally
+// are download starts (localStorage, newest 500) — they are NOT sent
+// to GA4; no custom logEvent calls exist in the site code yet.
+function gaSection(state, events, real14, realToday, whenFmt) {
+  const measurementId = String(FIREBASE_CONFIG.measurementId || '').trim();
+  const projectId = String(FIREBASE_CONFIG.projectId || '').trim();
+  let conn = {};
+  try { conn = getConnectionState() || {}; } catch { conn = {}; }
+  const sdk = conn.analytics || (measurementId ? 'pending' : 'off');
+  const fbStatus = conn.status || (state.demo ? 'demo' : 'connecting');
+
+  const overall = !measurementId
+    ? ['off', 'GA4 not configured']
+    : sdk === 'on' ? ['on', 'GA4 active']
+    : sdk === 'unsupported' ? ['warn', 'GA4 blocked here']
+    : ['warn', 'GA4 configured — waiting'];
+  const fbRow = fbStatus === 'connected'
+    ? ['on', 'Connected', projectId ? `Project ${projectId}` : 'Auth + Firestore reachable']
+    : fbStatus === 'connecting'
+      ? ['warn', 'Checking…', 'Firebase connection probe still running']
+      : ['warn', state.demo ? 'Demo / fallback' : 'Not connected',
+         'Analytics starts only after Firebase connects'];
+  const sdkRow = !measurementId
+    ? ['off', 'Off', 'No measurementId — nothing to initialise']
+    : sdk === 'on'
+      ? ['on', 'Active', 'Firebase Analytics initialised in this browser']
+      : sdk === 'unsupported'
+        ? ['off', 'Unsupported / blocked', 'This browser (or a blocker) refused Analytics']
+        : ['warn', 'Pending', fbStatus === 'connected'
+            ? 'Initialising now — reload if it stays pending'
+            : 'Waiting for the Firebase connection above'];
+  const setupRow = (label, detail, pill) => `
+      <li><div class="row"><b>${label}</b>
+        <span class="adm-pill ${pill[0]}">${esc(pill[1])}</span></div>
+        <span class="detail">${esc(detail)}</span></li>`;
+
+  const uniqueItems = new Set(events.map((e) => e.identifier || e.title || 'Download')).size;
+  const latest = events[0] || null;
+  const cell = (n, label) => `
+        <div class="adm-local-cell"><div class="n">${esc(n)}</div><div class="l">${label}</div></div>`;
+
+  return `<section class="adm-card"><h2><span class="ic">${icon('wave', 19)}</span>Google Analytics (GA4) &amp; local events
+    <span class="adm-pill ${overall[0]}">${overall[1]}</span></h2>
+    <p class="sub">Real site-wide visitors, page views and traffic sources live in GA4 —
+    this tab links there and shows what is actually set up. The counters below are the
+    events recorded in <b>this browser only</b>.</p>
+    <div class="adm-ga-grid">
+      <div class="adm-ga-card">
+        <h3><span class="ic">${icon('explore', 17)}</span>Open Google Analytics</h3>
+        <p>${measurementId
+          ? 'Site-wide reports for this property (Realtime, Reports → Engagement, Acquisition). Sign in with the Google account that owns the property.'
+          : 'No GA4 property is connected yet. Create one in Google Analytics, then put its Measurement ID in the Firebase config (js/config/firebase.js) and redeploy.'}</p>
+        <div class="adm-ga-id"><span class="adm-pill ${measurementId ? 'on' : 'off'}">Measurement ID</span>
+          <code>${esc(measurementId || 'not set')}</code>
+          ${measurementId ? `<button type="button" class="adm-mini" id="adm-ga-copy"
+            data-copy="${esc(measurementId)}">${icon('copy', 13)} Copy</button>` : ''}</div>
+        <div class="adm-ga-actions">
+          <a class="adm-btn gold" href="https://analytics.google.com/" target="_blank"
+            rel="noopener noreferrer">${icon('external', 15)} analytics.google.com</a>
+        </div>
+      </div>
+      <div class="adm-ga-card">
+        <h3><span class="ic">${icon('check', 17)}</span>Setup status</h3>
+        <ul class="adm-setup">
+          ${setupRow('Measurement ID', measurementId || 'Missing in js/config/firebase.js',
+            measurementId ? ['on', 'Set'] : ['off', 'Missing'])}
+          ${setupRow('Firebase connection', fbRow[2], fbRow)}
+          ${setupRow('Analytics in this browser', sdkRow[2], sdkRow)}
+          ${setupRow('Custom events (downloads etc.)',
+            'Not sent to GA4 yet — GA4 gets automatic events only; downloads stay local below',
+            ['warn', 'Local only'])}
+        </ul>
+      </div>
+      <div class="adm-ga-card">
+        <h3><span class="ic">${icon('download', 17)}</span>Local event summary</h3>
+        <p>Download starts recorded in this browser’s localStorage
+          (<code>libravault_analytics_v1</code>, newest 500 kept).</p>
+        <div class="adm-local-grid">
+          ${cell(events.length.toLocaleString('en-IN'), 'Total recorded')}
+          ${cell(realToday, 'Today')}
+          ${cell(real14, 'Last 14 days')}
+          ${cell(uniqueItems, 'Unique items')}
+        </div>
+        <div class="adm-local-latest">${latest
+          ? `Latest: <b title="${esc(latest.fileName || latest.title || 'Download')}">${esc(latest.fileName || latest.title || 'Download')}</b>${esc(whenFmt(latest.at))}`
+          : 'No local events yet — start any download and it will be counted here.'}</div>
+      </div>
+    </div></section>`;
+}
+
 export function view(ctx) {
   const { state, demoBanner, errorBanner } = ctx;
   const { days, events } = analyticsSeries(state);
@@ -187,11 +317,12 @@ export function view(ctx) {
       <div class="l"><span class="ic">${icon(ic, 15)}</span>${label}</div>
       <div class="s">${sub}</div></div>`;
   return `${STYLE}<div class="adm-an">${demoBanner()}${errorBanner()}
-  <div class="adm-banner"><b>How to read this:</b> views and the base of each chart are
-  <b>demo data</b> (no analytics backend connected yet). <b>Real</b> numbers merged in:
-  downloads started on <b>this browser</b> (${events.length} recorded, ${real14} in 14 days),
-  actual user signups, and actual donation/payment amounts. Connect Firebase + an
-  analytics service later to replace the demo base with site-wide truth.</div>
+  ${gaSection(state, events, real14, realToday, whenFmt)}
+  <div class="adm-banner"><b>How to read the charts below:</b> views and the base of each
+  chart are <b>demo data</b> — this tab cannot read GA4 back, so use the GA4 link above
+  for real site-wide numbers. <b>Real</b> numbers merged into the charts: downloads
+  started on <b>this browser</b> (${events.length} recorded, ${real14} in 14 days),
+  actual user signups, and actual donation/payment amounts.</div>
   <div class="adm-stats">
     ${stat('download', sum('downloads').toLocaleString('en-IN'), 'Downloads • 14d', `incl. ${real14} real here`)}
     ${stat('explore', sum('views').toLocaleString('en-IN'), 'Page views • 14d', 'demo data')}
@@ -204,7 +335,7 @@ export function view(ctx) {
     bars include real downloads from this browser.</p>
     <div class="adm-charts">
       ${barChart('Downloads', 'Demo base + real local events', days, 'downloads', (n) => n.toLocaleString('en-IN'))}
-      ${barChart('Page views', 'Demo until analytics is connected', days, 'views', (n) => n.toLocaleString('en-IN'))}
+      ${barChart('Page views', 'Demo here — real views are in GA4 above', days, 'views', (n) => n.toLocaleString('en-IN'))}
       ${barChart('New users', 'Demo base + real signups', days, 'users', (n) => n.toLocaleString('en-IN'))}
       ${barChart('Earnings', 'Demo base + real donations/payments', days, 'earnings', money)}
     </div></section>
@@ -245,6 +376,15 @@ export function view(ctx) {
 
 export function bind(ctx) {
   const { panel, alive, renderPanel, confirmBox } = ctx;
+  panel.querySelector('#adm-ga-copy')?.addEventListener('click', async (e) => {
+    const id = e.currentTarget.dataset.copy || '';
+    try {
+      await navigator.clipboard.writeText(id);
+      showToast(`Measurement ID copied: ${id}`);
+    } catch {
+      showToast(`Measurement ID: ${id}`);
+    }
+  });
   panel.querySelector('#adm-analytics-clear')?.addEventListener('click', async () => {
     const ok = await confirmBox('Clear local download events?',
       'This forgets the real download events recorded on this browser. Demo chart data is not affected.',

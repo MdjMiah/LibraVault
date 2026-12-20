@@ -8,9 +8,9 @@
  * Contact / Privacy / Terms / DMCA. Confirm that mailbox exists (or change
  * it here, in this one place) before relying on it for AdSense / DMCA mail.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261219t';
-import { updatePageSeo } from '../utils/seo.js?v=20261219t';
-import { showToast } from '../components/ui.js?v=20261219t';
+import { escapeHtml, icon } from '../utils/format.js?v=20261220a';
+import { updatePageSeo } from '../utils/seo.js?v=20261220a';
+import { showToast } from '../components/ui.js?v=20261220a';
 
 const CONTACT_EMAIL = 'contact@ebookmela.co.in';
 const LAST_UPDATED = '19 December 2026';
@@ -276,17 +276,17 @@ export function renderContactPage({ root }) {
 export function renderPrivacyPage({ root }) {
   updatePageSeo({
     title: 'Privacy Policy | LibraVault',
-    description: 'LibraVault privacy policy: local-first storage, no data sale, what archive.org receives, cookies, ads, and your choices.'
+    description: 'LibraVault privacy policy: local-first storage, no data sale, Google Analytics (GA4) disclosed, what archive.org and Firebase receive, cookies, ads, Do Not Track, and your choices.'
   });
   mount(root, {
     eyebrow: 'Privacy Policy',
     title: 'Your library stays yours',
-    lead: 'LibraVault is built local-first: your bookmarks, history and reading life are stored in your own browser, not on our servers. This policy explains plainly what is stored, what leaves your device, and the choices you have.',
+    lead: 'LibraVault is built local-first: as a guest, your bookmarks, history and reading life are stored in your own browser. An account is optional. This policy explains plainly what is stored, what leaves your device, and the choices you have.',
     updated: true,
-    jump: [['privacy-summary', 'Summary'], ['privacy-local', 'Stored on your device'], ['privacy-shared', 'What leaves your device'], ['privacy-cookies', 'Cookies & ads'], ['privacy-choices', 'Your choices'], ['privacy-contact', 'Contact']],
+    jump: [['privacy-summary', 'Summary'], ['privacy-local', 'Stored on your device'], ['privacy-shared', 'What leaves your device'], ['privacy-cookies', 'Cookies, analytics & ads'], ['privacy-choices', 'Your choices'], ['privacy-contact', 'Contact']],
     body: `
     ${section('privacy-summary', 'lock', 'The short version', `
-      <div class="sp-callout"><strong>We do not sell personal data. We do not run our own tracking or analytics.</strong> LibraVault has no account server: the optional local profile, your library, history, goals and settings live in your browser's storage on your device. The books, audio and films themselves are served by the Internet Archive (archive.org), which necessarily receives your requests for them.</div>
+      <div class="sp-callout"><strong>We do not sell personal data, and we run no advertising trackers.</strong> We do use Google Analytics (GA4) to count visits and usage, as disclosed under “Cookies, analytics and advertising” below — with Do Not Track / Global Privacy Control honoured and bots excluded. As a guest, your library, history, goals and settings live in your browser's storage on your device. If you choose to create an account, the account details described below are stored with our authentication/database provider (Google Firebase). The books, audio and films themselves are served by the Internet Archive (archive.org), which necessarily receives your requests for them.</div>
       <p>This policy covers the LibraVault website at ebookmela.co.in. It does not cover archive.org or any other site you visit through a link — each of those has its own privacy policy.</p>`)}
     ${section('privacy-local', 'bookmark', 'Information stored on your device', `
       <p>To make the library work, LibraVault saves the following in your browser's local storage (<em>localStorage</em> and the app cache). This data stays on your device unless you export it yourself:</p>
@@ -294,31 +294,42 @@ export function renderPrivacyPage({ root }) {
         <li><strong>Your library:</strong> bookmarks, Watch Later, Following, browsing/reading history and playback positions.</li>
         <li><strong>Preferences:</strong> theme (dark/light/system), reader and player settings, Safe Mode / content-filter choices, and similar options.</li>
         <li><strong>Reading goals:</strong> daily goal, streak and minutes you log in Studio Tools.</li>
-        <li><strong>Optional local profile:</strong> if you create one, the name and email you enter are stored only in your browser to personalise your dashboard. There is no LibraVault account server, and we never receive your password.</li>
+        <li><strong>Download history:</strong> when a download starts, its title/file name and the time are noted in your browser (the most recent 500) so your download history and the admin analytics view on this browser can show them. This list never leaves your device; clear it from <a href="/tools" data-nav>Studio Tools &amp; Backup</a> or by clearing site data.</li>
+        <li><strong>Reading streak (guests):</strong> the days you visit, read, play or download are noted in your browser to show your streak and a guest leaderboard entry. Signed-in readers' streak activity is stored with their account instead (see below).</li>
+        <li><strong>Optional account:</strong> browsing needs no account. If you sign up, see “Accounts (Google Firebase)” below for what is stored on the server side.</li>
       </ul>
       <p>You can export a backup of your library, or delete everything, at any time from <a href="/tools" data-nav>Studio Tools &amp; Backup</a>. Clearing your browser's site data also removes it — permanently, so export first if it matters to you.</p>`)}
     ${section('privacy-shared', 'external', 'Information that leaves your device', `
       <h3>The Internet Archive (archive.org)</h3>
       <p>Searches, covers, book pages, audio/video streams and downloads are requested by your browser directly from archive.org. Like any website, the Internet Archive receives your IP address, browser type and the items you request, under its own privacy policy. LibraVault does not send archive.org your library, profile or history.</p>
+      <h3>Accounts (Google Firebase)</h3>
+      <p>Accounts are optional. If you sign up with email/password or Google, authentication and account data are handled by <strong>Google Firebase</strong> (Firebase Authentication and Cloud Firestore): your name, email address, account role, and the activity tied to your account — such as reading-streak days, reviews, comments, referrals, Pro/subscription status and purchases. Your password is handled by Firebase Authentication; LibraVault never sees or stores it. If you never sign up, none of this account data exists. Google processes this data under its own privacy terms as our provider.</p>
+      <h3>Fonts and translation</h3>
+      <p>Page fonts are loaded from Google Fonts, so Google receives your IP address and browser type with the font request, as with any web font. If you use the description-translate feature, the description text is sent to a translation service (Google Translate, with MyMemory as fallback) to be translated; your library and profile are not sent with it.</p>
       <h3>Hosting and delivery</h3>
       <p>Our hosting/CDN provider serves the LibraVault pages themselves and may keep standard, short-lived server logs (such as IP address, page requested and browser type) for security and reliability, as virtually all web hosts do.</p>
       <h3>Email you send us</h3>
       <p>If you contact us (for example via the <a href="/contact" data-nav>Contact page</a>, which opens your own email app), we receive your email address and whatever you write. We use it only to reply and to handle your request, and we do not add you to marketing lists.</p>
       <h3>Payments (Pro, products, donations)</h3>
       <p>If you buy <a href="/pro" data-nav>LibraVault Pro</a>, a product, or <a href="/donate" data-nav>donate</a>, payment is handled by the third-party payment provider shown at checkout. Card details go to that provider, not to LibraVault; we receive only the confirmation needed to fulfil your purchase or thank you for your support.</p>`)}
-    ${section('privacy-cookies', 'settings', 'Cookies, storage and advertising', `
-      <p>LibraVault itself uses browser storage (described above) to remember your library and preferences — not advertising cookies, and not cross-site tracking. The installable app (PWA) also caches app files so it opens quickly and works more reliably.</p>
-      <p>Some pages, such as the download waiting page, contain reserved spaces where advertising may appear in the future. <strong>If advertising (for example Google AdSense) is enabled, the ad provider may use cookies or similar technologies to serve and measure ads</strong>, including, where permitted, ads personalised from your visits to this and other sites. If that happens we will update this policy before or when ads go live, and show a consent choice where the law requires one. You can always control cookies in your browser settings, and Google explains its own ad settings and opt-outs in its privacy materials.</p>`)}
+    ${section('privacy-cookies', 'settings', 'Cookies, analytics and advertising', `
+      <p>LibraVault itself uses browser storage (described above) to remember your library and preferences — not advertising cookies, and not cross-site tracking. The installable app (PWA) also caches app files so it opens quickly and works more reliably. Signing in uses Firebase Authentication storage in your browser to keep you signed in.</p>
+      <h3>Analytics</h3>
+      <p><strong>We use Google Analytics 4 (GA4)</strong>, provided by Google, to understand how many people visit and which parts of the library are used. GA4 sets analytics cookies (such as <em>_ga</em>) in your browser and receives: the page path you view (without query strings), basic usage events (for example an item viewed, a book opened, audio/video played, a download clicked, a search performed — the length of the search, never the search terms — language chosen, and sign-in method), your browser/device type, and approximate location derived from your IP address (GA4 does not store IP addresses). We never send GA4 your name, email address, account ID, library or history, and advertising storage, ad personalisation and Google Signals are switched off. Separately, the admin analytics charts inside LibraVault are demonstration data merged with the download history stored in that same browser; they are not measurements of other visitors.</p>
+      <p><strong>Do Not Track, Global Privacy Control and bots:</strong> if your browser sends a Do Not Track or Global Privacy Control signal, analytics does not load for you at all. Known crawlers, bots and headless/audit browsers are likewise excluded from analytics. You can also opt out at any time by blocking cookies in your browser, using Google's Analytics opt-out browser add-on, or turning on Do Not Track / Global Privacy Control. There are no advertising pixels and no session recording.</p>
+      <p>Some pages, such as the download waiting page, contain reserved spaces where advertising may appear in the future. <strong>If advertising (for example Google AdSense) is enabled, the ad provider may use cookies or similar technologies to serve and measure ads</strong>, including, where permitted, ads personalised from your visits to this and other sites. If that happens we will update this policy before or when ads go live, and show a consent choice before ad cookies are set where the law requires one, and honour Do Not Track / Global Privacy Control signals as a “no”. You can always control cookies in your browser settings, and Google explains its own ad settings and opt-outs in its privacy materials.</p>`)}
     ${section('privacy-choices', 'check', 'Your choices and rights', `
       <ul>
-        <li><strong>See, export or delete your data:</strong> use <a href="/tools" data-nav>Studio Tools &amp; Backup</a>, or clear this site's data in your browser settings. Because the data lives on your device, deleting it there deletes it — there is no copy on our servers to request.</li>
+        <li><strong>See, export or delete your data:</strong> use <a href="/tools" data-nav>Studio Tools &amp; Backup</a>, or clear this site's data in your browser settings. For guest data, deleting it there deletes it — there is no copy on our servers to request. Account data is covered by the account bullet below.</li>
         <li><strong>Email correspondence:</strong> write to us to ask what we hold from your emails, or to have it deleted, and we will do so unless we must keep it for a legal reason (for example, a copyright notice).</li>
         <li><strong>Cookies:</strong> block or delete cookies and site storage in your browser; note that clearing storage also clears your saved library.</li>
-        <li><strong>Children:</strong> LibraVault is a general-audience library. We do not knowingly collect personal information from children; since profiles are local-only, parents can remove any local data by clearing site storage. Safe Mode (see the <a href="/faq" data-nav>FAQ</a>) can reduce adult material in browsing shelves, but it is a filter, not a guarantee — supervision is still recommended.</li>
+        <li><strong>Do Not Track / Global Privacy Control:</strong> turn either signal on in your browser and we will treat it as an opt-out of analytics and advertising tracking (see “Analytics” above).</li>
+        <li><strong>Account data:</strong> if you created an account, email us to ask what account data we hold or to have your account and its data deleted; we will do so unless we must keep part of it for a legal reason.</li>
+        <li><strong>Children:</strong> LibraVault is a general-audience library. We do not knowingly collect personal information from children; parents can remove guest data by clearing site storage, and can contact us to delete an account. Safe Mode (see the <a href="/faq" data-nav>FAQ</a>) can reduce adult material in browsing shelves, but it is a filter, not a guarantee — supervision is still recommended.</li>
       </ul>
       <p>Depending on where you live, you may have additional rights under laws such as the GDPR or India's DPDP Act. Contact us and we will honour applicable rights over the limited data we actually hold.</p>`)}
     ${section('privacy-changes', 'clock', 'Changes to this policy', `
-      <p>If we change how LibraVault handles data — for example by enabling advertising or adding accounts on a server — we will update this page and its “last updated” date, and note significant changes on the <a href="/updates" data-nav>Updates</a> page. Continued use of LibraVault after a change means you accept the updated policy.</p>`)}
+      <p>If we change how LibraVault handles data — for example by enabling advertising or changing our analytics — we will update this page and its “last updated” date, and note significant changes on the <a href="/updates" data-nav>Updates</a> page. Continued use of LibraVault after a change means you accept the updated policy.</p>`)}
     ${section('privacy-contact', 'share', 'Privacy questions', `
       <p>Email <a href="${mailto('LibraVault — privacy question')}">${CONTACT_EMAIL}</a> with the subject “Privacy”, or use the <a href="/contact" data-nav>Contact page</a>. For copyright matters, please use the <a href="/dmca" data-nav>Copyright / DMCA</a> process instead.</p>
       <div class="sp-actions">
@@ -486,7 +497,7 @@ export function renderFaqPage({ root }) {
       faq('What is LibraVault, and is it free?',
         `<p>LibraVault is a free library and cinema for open material hosted by the Internet Archive — books, audiobooks, classic films, images and software. Browsing, reading, listening, watching and downloading are free, with no account required. Optional <a href="/pro" data-nav>Pro</a> extras and <a href="/donate" data-nav>donations</a> help cover running costs; the library itself stays free.</p>`, true),
       faq('Do I need an account?',
-        `<p>No. Everything works without signing up. The optional profile is <strong>local to your browser</strong> — it personalises your dashboard and library on that device only. Because there is no account server, clearing your browser's site data removes the profile and saved library, so export a backup from <a href="/tools" data-nav>Studio Tools</a> if they matter to you.</p>`),
+        `<p>No. Everything works without signing up, and as a guest your library is stored <strong>locally in your browser</strong> — clearing site data removes it, so export a backup from <a href="/tools" data-nav>Studio Tools</a> if it matters to you. An account is optional; if you create one, account details are stored with Google Firebase (see the <a href="/privacy" data-nav>Privacy Policy</a>).</p>`),
       faq('Where does the content come from?',
         `<p>From the <strong>Internet Archive (archive.org)</strong>, a non-profit digital library. Your browser streams and downloads directly from archive.org; LibraVault provides the shelves, search, reader and players. Every item links back to its archive.org details page. See <a href="/about" data-nav>About LibraVault</a>.</p>`),
       faq('Can I install LibraVault as an app?',
@@ -528,7 +539,7 @@ export function renderFaqPage({ root }) {
     ])}
     ${faqGroup('settings', 'Privacy & your data', [
       faq('What data does LibraVault keep about me?',
-        `<p>Your library, history, goals, settings and optional local profile are stored <strong>in your own browser</strong>, not on our servers, and we do not sell personal data. Requests for books and films go directly to archive.org. The full, plain-language details are in the <a href="/privacy" data-nav>Privacy Policy</a>.</p>`),
+        `<p>As a guest, your library, history, goals and settings are stored <strong>in your own browser</strong>. An account is optional; if you create one, your account details and account activity are stored with Google Firebase. We sell no personal data; Google Analytics (GA4) visit counting is disclosed in the Privacy Policy, with Do Not Track honoured. Requests for books and films go directly to archive.org. The full, plain-language details are in the <a href="/privacy" data-nav>Privacy Policy</a>.</p>`),
       faq('How do I back up or delete my library?',
         `<p>Open <a href="/tools" data-nav>Studio Tools &amp; Backup</a> to export your library as a JSON file, import it on another device, or clear your history. Deleting the site's data in your browser settings removes everything local — export first if you want to keep it.</p>`)
     ])}

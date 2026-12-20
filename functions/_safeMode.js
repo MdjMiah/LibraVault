@@ -94,19 +94,40 @@ export async function fetchFirebaseSafeMode(env, fetchImpl = fetch) {
   const apiKey = env?.FIREBASE_API_KEY;
   if (!projectId || !apiKey) return null;
   if (firebaseCache.expires > Date.now()) return firebaseCache.value;
+  // Quota/perf (2026-12-20): this read sits on the sitemap + /dl/
+  // path. It previously had NO timeout (a hung Firestore held the
+  // crawler request), NO edge cache, and failures were not cached
+  // (every request retried a down Firestore). Mirror the other
+  // settings readers: 2s abort, cf edge-cache 60s, success cached
+  // 60s/isolate, failure negative-cached 15s.
+  const controller = typeof AbortController !== 'undefined'
+    ? new AbortController() : null;
+  const timer = controller
+    ? setTimeout(() => { try { controller.abort(); } catch { /* settled */ } }, 2000)
+    : null;
   try {
     const url = 'https://firestore.googleapis.com/v1/projects/'
       + `${encodeURIComponent(projectId)}/databases/(default)/documents/settings/site`
       + `?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetchImpl(url, { headers: { accept: 'application/json' } });
-    if (!res || !res.ok) return null;
+    const res = await fetchImpl(url, {
+      headers: { accept: 'application/json' },
+      ...(controller ? { signal: controller.signal } : {}),
+      cf: { cacheTtl: 60, cacheEverything: true }
+    });
+    if (!res || !res.ok) {
+      firebaseCache = { value: null, expires: Date.now() + 15_000 };
+      return null;
+    }
     const json = await res.json();
     const value = json?.fields?.safeMode?.booleanValue;
     const result = typeof value === 'boolean' ? value : null;
     firebaseCache = { value: result, expires: Date.now() + 60_000 };
     return result;
   } catch {
+    firebaseCache = { value: null, expires: Date.now() + 15_000 };
     return null;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 

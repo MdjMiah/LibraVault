@@ -236,14 +236,29 @@ export function downloadsClause(filters) {
  * primary sitemap defence, this is the belt-and-braces re-check).
  */
 export function filterBlockedDocs(docs, filters) {
+  // Perf (quota audit 2026-12-20): sanitize + build the lookup sets
+  // ONCE. The previous version called isBlocked() per doc, which
+  // re-sanitized all three lists (<=500 entries each) and rebuilt
+  // Sets for every one of up to 10,000 partition docs — measured
+  // 3.3s CPU for 10k docs with full lists, ~20ms even with empty
+  // lists. This version is O(docs + lists).
   const clean = sanitizeItemFilters(filters);
   const featured = lowerSet(clean.featuredIdentifiers);
+  const blockedIds = lowerSet(clean.blockIdentifiers);
+  const blockedCollections = lowerSet(clean.blockCollections);
   const out = [];
   for (const doc of Array.isArray(docs) ? docs : []) {
     const id = String(doc?.identifier || '').trim();
     if (!id) continue;
-    if (!featured.has(id.toLowerCase())) {
-      if (isBlocked(clean, id, doc.collection ?? doc.collections ?? [])) continue;
+    const key = id.toLowerCase();
+    if (!featured.has(key)) {
+      if (blockedIds.has(key)) continue;
+      if (blockedCollections.size) {
+        const cols = doc.collection ?? doc.collections ?? [];
+        const list = Array.isArray(cols) ? cols : [cols];
+        if (list.some((c) => blockedCollections.has(
+          String(c || '').trim().toLowerCase()))) continue;
+      }
       if (isLikelyZeroFile(doc)) continue;
     }
     out.push(doc);

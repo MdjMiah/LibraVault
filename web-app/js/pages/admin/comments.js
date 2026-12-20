@@ -8,7 +8,7 @@
  * gets a padded hit area, and long names/URLs wrap inside the card at
  * every width in both themes.
  */
-import { adminCommentsTabHtml, bindAdminCommentsTab } from '../../components/commentSection.js?v=20261219t';
+import { adminCommentsTabHtml, bindAdminCommentsTab } from '../../components/commentSection.js?v=20261220a';
 
 const STYLE = `<style>
 .lv-c .adm-card{min-width:0}

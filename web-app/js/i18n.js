@@ -276,7 +276,7 @@ export function loadLangStrings(code) {
   if (STRINGS[code]) return Promise.resolve(true);
   if (!isLang(code)) return Promise.resolve(false);
   if (!dictLoads.has(code)) {
-    dictLoads.set(code, import(`./i18n-strings/${code}.js?v=20261219t`)
+    dictLoads.set(code, import(`./i18n-strings/${code}.js?v=20261220a`)
       .then((mod) => {
         if (!mod?.default || typeof mod.default !== 'object') return false;
         STRINGS[code] = mod.default;
@@ -438,6 +438,31 @@ function notifyLangChange(meta) {
 
 let pendingLang = null;
 
+/* Analytics: fire-and-forget, no PII (language codes only). The
+   shared analytics service is lazy-loaded so a missing/blocked
+   module can never break a language switch. */
+let analyticsPromise = null;
+function trackEvent(name, params = {}) {
+  try {
+    const globalTrack = globalThis.LibraVaultAnalytics?.trackEvent || globalThis.trackEvent;
+    if (typeof globalTrack === 'function') {
+      Promise.resolve(globalTrack(name, params)).catch(() => {});
+      return;
+    }
+    if (!analyticsPromise) {
+      analyticsPromise = import('./services/analyticsService.js?v=20261220a')
+        .catch(() => import('./services/analytics.js?v=20261220a'))
+        .catch(() => null);
+    }
+    analyticsPromise.then((mod) => {
+      try {
+        const fn = mod?.trackEvent || mod?.default?.trackEvent;
+        if (typeof fn === 'function') Promise.resolve(fn(name, params)).catch(() => {});
+      } catch { /* analytics must never break the switch */ }
+    });
+  } catch { /* analytics must never break the switch */ }
+}
+
 /**
  * Switch language: persist, update <html lang/dir>, notify subscribers
  * (app.js re-renders the shell; the daily card re-renders itself).
@@ -456,10 +481,16 @@ export function setLang(code) {
     return currentLang;
   }
   const apply = () => {
+    const fromLanguage = currentLang;
     currentLang = code;
     try { localStorage.setItem(LANG_STORAGE_KEY, code); } catch { /* keep in-memory */ }
     applyDocumentLang();
     notifyLangChange();
+    // Only a real, landed switch counts (not same-language picks,
+    // failed dictionary loads, or the initial boot language).
+    if (fromLanguage !== code) {
+      trackEvent('language_switch', { from_language: fromLanguage, to_language: code });
+    }
   };
   if (STRINGS[code]) {
     pendingLang = null;
