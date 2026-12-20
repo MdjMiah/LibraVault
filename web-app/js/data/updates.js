@@ -13,10 +13,20 @@
  *      version lives in its own tiny module so the shell does not
  *      download this whole history file on first paint.
  */
-import { APP_VERSION } from '../config/version.js?v=20261220a';
+import { APP_VERSION } from '../config/version.js?v=20261220b';
 export { APP_VERSION };
 
 export const UPDATES = [
+  {
+    version: '1.11.1',
+    date: '2026-12-20',
+    time: 'Evening IST',
+    title: 'Mobile design cleanup',
+    items: [
+      { tag: 'Fixed', text: 'Old links like /recent and /popular now open the right page instead of 404.' },
+      { tag: 'Improved', text: 'Compact buttons and file cards, clean chips and tags, uploader email hidden.' },
+    ],
+  },
   {
     version: '1.11.0',
     date: '2026-12-20',

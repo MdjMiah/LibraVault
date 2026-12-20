@@ -287,8 +287,8 @@
     .detail-skeleton-info .sk-creator{height:44px}
     .detail-skeleton-info .sk-follow{height:38px}
     .detail-skeleton-info .sk-chips{height:32px}
-    .detail-skeleton-info .sk-primary{height:48px;border-radius:999px}
-    .detail-skeleton-info .sk-tiles{height:68px;border-radius:16px}
+    .detail-skeleton-info .sk-primary{height:44px;border-radius:999px}
+    .detail-skeleton-info .sk-tiles{height:44px;border-radius:16px}
     .detail-skeleton-info .sk-collection{height:44px;border-radius:999px}
     .detail-skeleton-info .sk-affiliate{height:18px;margin-top:-6px;width:min(560px,100%);border-radius:6px}
     .media-card-body:has(>.skeleton){min-height:118px}
@@ -298,7 +298,7 @@
     @media (max-width:939px){.detail-skeleton-info .sk-affiliate{height:36px}}
     @media (min-width:661px) and (max-width:767px){.detail-skeleton-info .sk-affiliate{height:18px}}
     @media (max-width:380px){.detail-skeleton-info .sk-affiliate{height:53px}}
-    @media (min-width:768px) and (max-width:899px){.detail-skeleton-info .sk-collection{height:98px;border-radius:22px}}
+    @media (min-width:768px) and (max-width:899px){.detail-skeleton-info .sk-tiles{height:96px}.detail-skeleton-info .sk-collection{height:96px;border-radius:22px}}
     @media (min-width:768px) and (max-width:1024px){.watch-skel-title{height:26px}}
     .detail-similar{margin:-8px 0 8px;min-width:0}
     .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:28px 0 16px}
@@ -346,9 +346,8 @@
       .detail-cover-box{width:min(220px,62vw);max-width:220px;margin:0 auto}
       .detail-info{width:100%}
       .detail-skeleton-info .sk-title{height:58px}
-      .detail-skeleton-info .sk-primary{height:106px;border-radius:22px}
-      .detail-skeleton-info .sk-tiles{height:62px}
-      .detail-skeleton-info .sk-collection{height:98px;border-radius:22px}
+      .detail-skeleton-info .sk-tiles{height:96px}
+      .detail-skeleton-info .sk-collection{height:96px;border-radius:22px}
       .media-card-body:has(>.skeleton){min-height:108px}
       .upnext-skel{height:86px}
       .watch-skel-title{height:51px}
@@ -368,14 +367,12 @@
       .reader-frame-wrap{padding:0}
       .lightbox-stage{height:54dvh;min-height:300px;border-radius:var(--radius-lg)}
     }
-    @media (min-width:576px) and (max-width:767px){.detail-skeleton-info .sk-collection{height:44px;border-radius:999px}}
+    @media (min-width:560px) and (max-width:767px){.detail-skeleton-info .sk-tiles{height:44px}.detail-skeleton-info .sk-collection{height:44px;border-radius:999px}}
     @media (max-width:430px){
       .detail-cover-box{width:min(190px,64vw)}
-      .detail-skeleton-info .sk-tiles{height:120px}
       .section-head{gap:10px}
       .section-eyebrow{letter-spacing:.1em}
     }
-    @media (max-width:384px){.detail-skeleton-info .sk-collection{height:152px}}
     @media (max-width:360px){
       .section-title{font-size:1.16rem}
       .section-eyebrow{font-size:.64rem;letter-spacing:.08em}
@@ -420,7 +417,7 @@
           playersPromise = new Promise(function (res) {
             var link = document.createElement('link');
             link.rel = 'preload'; link.as = 'style';
-            link.href = '/css/players.css?v=20261220a';
+            link.href = '/css/players.css?v=20261220b';
             var settled = false;
             var finish = function () {
               if (settled) return; settled = true;
@@ -445,20 +442,20 @@
       }
     })();
   </script>
-  <link rel="preload" as="style" href="/css/tokens.css?v=20261220a" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('tokens')" onerror="__lvCssDone('tokens')" />
-  <link rel="preload" as="style" fetchpriority="high" href="/css/layout.css?v=20261220a" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('layout')" onerror="__lvCssDone('layout')" />
-  <link rel="preload" as="style" fetchpriority="high" href="/css/components.css?v=20261220a" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('components')" onerror="__lvCssDone('components')" />
+  <link rel="preload" as="style" href="/css/tokens.css?v=20261220b" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('tokens')" onerror="__lvCssDone('tokens')" />
+  <link rel="preload" as="style" fetchpriority="high" href="/css/layout.css?v=20261220b" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('layout')" onerror="__lvCssDone('layout')" />
+  <link rel="preload" as="style" fetchpriority="high" href="/css/components.css?v=20261220b" onload="this.onload=null;this.rel='stylesheet';__lvCssDone('components')" onerror="__lvCssDone('components')" />
   <template id="lv-players-slot"></template>
   <script data-cfasync="false">if (window.__lvPlayersWanted) window.__lvEnsurePlayersCss();</script>
   <noscript>
-    <link rel="stylesheet" href="/css/tokens.css?v=20261220a" />
-    <link rel="stylesheet" href="/css/layout.css?v=20261220a" />
-    <link rel="stylesheet" href="/css/components.css?v=20261220a" />
-    <link rel="stylesheet" href="/css/players.css?v=20261220a" />
+    <link rel="stylesheet" href="/css/tokens.css?v=20261220b" />
+    <link rel="stylesheet" href="/css/layout.css?v=20261220b" />
+    <link rel="stylesheet" href="/css/components.css?v=20261220b" />
+    <link rel="stylesheet" href="/css/players.css?v=20261220b" />
   </noscript>
   <!-- Start the app module download in parallel with CSS instead of
        waiting for the body-end script to be parsed -->
-  <link rel="modulepreload" href="/js/app.js?v=20261220a" />
+  <link rel="modulepreload" href="/js/app.js?v=20261220b" />
   <!-- Flatten the module graph: app.js statically imports ~20 modules,
        which import ~9 more (dataService alone is ~80KB, discovered only
        at depth 2) — without these, the browser walks HTML -> app.js ->
@@ -469,28 +466,28 @@
        low keeps them behind shell CSS and the LCP cover. STAMP: keep
        ?v= in sync with the imports on every release bump, and refresh
        this list if app.js static imports change. -->
-  <link rel="modulepreload" href="/js/components/avatar.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/components/languageTriggers.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/config/version.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/components/dailyCard.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/components/mobileDrawer.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/components/ui.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/components/userMenu.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/config/firebase.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/config/siteMode.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/i18n.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/pages/explorePage.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/router.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/activityService.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/adultContent.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/archiveApi.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/dataService.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/itemFilters.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/services/notificationService.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/store/authStore.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/store/libraryStore.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/utils/format.js?v=20261220a" fetchpriority="low" />
-  <link rel="modulepreload" href="/js/utils/seo.js?v=20261220a" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/avatar.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/languageTriggers.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/config/version.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/dailyCard.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/mobileDrawer.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/ui.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/components/userMenu.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/config/firebase.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/config/siteMode.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/i18n.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/pages/explorePage.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/router.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/activityService.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/adultContent.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/archiveApi.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/dataService.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/itemFilters.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/services/notificationService.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/store/authStore.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/store/libraryStore.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/utils/format.js?v=20261220b" fetchpriority="low" />
+  <link rel="modulepreload" href="/js/utils/seo.js?v=20261220b" fetchpriority="low" />
 
   <!-- Dynamic JSON-LD Container -->
   <script type="application/ld+json" id="ld-json-root">
@@ -579,10 +576,10 @@
               + '<div class="skeleton sk-creator" style="width:220px;max-width:100%;border-radius:999px"></div>'
               + '<div class="skeleton sk-follow" style="width:110px;max-width:100%;border-radius:999px"></div>'
               + '<div class="skeleton sk-chips" style="width:min(420px,100%);border-radius:999px"></div>'
-              + '<div class="skeleton sk-primary" style="width:min(380px,100%)"></div>'
+              + '<div class="skeleton sk-primary" style="width:min(520px,100%)"></div>'
               + (cls === 'is-software' ? '' : '<div class="skeleton sk-affiliate"></div>')
               + '<div class="skeleton sk-tiles" style="width:min(520px,100%)"></div>'
-              + '<div class="skeleton sk-collection" style="width:min(440px,100%)"></div>'
+              + '<div class="skeleton sk-collection" style="width:min(520px,100%)"></div>'
               + '</div></div>'
               + '<section class="detail-similar" aria-hidden="true">'
               + '<div class="section-head"><div>'
@@ -692,6 +689,6 @@
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
   <!-- App Bootstrap (ES Modules — Zero Build Required) -->
-  <script data-cfasync="false" type="module" src="/js/app.js?v=20261220a"></script>
+  <script data-cfasync="false" type="module" src="/js/app.js?v=20261220b"></script>
 </body>
 </html>

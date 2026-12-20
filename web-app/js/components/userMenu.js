@@ -9,14 +9,14 @@
  * authStore.currentUser()). Links carry data-nav for the router's global
  * interception; Log Out uses authStore and the navigate callback passed in.
  */
-import { authStore } from '../store/authStore.js?v=20261220a';
-import { libraryStore } from '../store/libraryStore.js?v=20261220a';
-import { icon, escapeHtml } from '../utils/format.js?v=20261220a';
-import { APP_VERSION } from '../config/version.js?v=20261220a';
-import { getCachedStreak } from '../services/activityService.js?v=20261220a';
-import { t } from '../i18n.js?v=20261220a';
-import { languageMenuButtonHtml } from './languageTriggers.js?v=20261220a';
-import { avatarHtml, avatarUrl } from './avatar.js?v=20261220a';
+import { authStore } from '../store/authStore.js?v=20261220b';
+import { libraryStore } from '../store/libraryStore.js?v=20261220b';
+import { icon, escapeHtml } from '../utils/format.js?v=20261220b';
+import { APP_VERSION } from '../config/version.js?v=20261220b';
+import { getCachedStreak } from '../services/activityService.js?v=20261220b';
+import { t } from '../i18n.js?v=20261220b';
+import { languageMenuButtonHtml } from './languageTriggers.js?v=20261220b';
+import { avatarHtml, avatarUrl } from './avatar.js?v=20261220b';
 
 // Logout glyph in the same stroke style as utils/format.js icon()
 // (no logout glyph exists there, and that file is outside this ownership).

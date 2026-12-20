@@ -9,16 +9,16 @@
  * - Scrubber, -10s, Prev, Play/Pause, Next, +10s, Speed Selector, Sleep Timer Modal
  * - High-Craft Cleaned Chapters & Tracks Drawer
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261220a';
-import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261220a';
-import { audioEngine } from '../components/audioEngine.js?v=20261220a';
-import { libraryStore } from '../store/libraryStore.js?v=20261220a';
-import { escapeHtml, formatTimecode, getInitials, icon } from '../utils/format.js?v=20261220a';
-import { updatePageSeo, reviewJsonLd, isoDurationFromSeconds, siteOrigin } from '../utils/seo.js?v=20261220a';
-import { openModal, shareItem, showToast } from '../components/ui.js?v=20261220a';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261220a';
-import { audioSkeletonHtml } from './itemSkeleton.js?v=20261220a';
-import { trackEvent } from '../services/analytics.js?v=20261220a';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261220b';
+import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261220b';
+import { audioEngine } from '../components/audioEngine.js?v=20261220b';
+import { libraryStore } from '../store/libraryStore.js?v=20261220b';
+import { escapeHtml, formatTimecode, getInitials, icon } from '../utils/format.js?v=20261220b';
+import { updatePageSeo, reviewJsonLd, isoDurationFromSeconds, siteOrigin } from '../utils/seo.js?v=20261220b';
+import { openModal, shareItem, showToast } from '../components/ui.js?v=20261220b';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261220b';
+import { audioSkeletonHtml } from './itemSkeleton.js?v=20261220b';
+import { trackEvent } from '../services/analytics.js?v=20261220b';
 
 
 const AUDIO_SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];

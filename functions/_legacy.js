@@ -14,6 +14,9 @@
  * Legacy author pages (2026-12-20): /author/<name> (and /authors/)
  *   -> 301 /creator/<name>, same syntactic rules; junk/placeholder/
  *   numeric names -> 302 /search, bare /author -> 301 /search.
+ * Plausible old/bookmarked routes (2026-12-20): /recent, /latest,
+ *   /popular, /trending, /signin … -> 301 live equivalent (alias
+ *   tables below; most also static rules in web-app/_redirects).
  * Current routes and static assets pass through untouched (return null).
  */
 const KNOWN = new Set(['', 'about', 'admin', 'audio', 'bengali', 'blog', 'book',
@@ -40,13 +43,181 @@ const TOPIC_JUNK = new Set(['index', 'page', 'feed', 'rss', 'amp', 'topic',
 const AUTHOR_PREFIX = /^\/authors?(?:\/+([^/?#]+))?(?:\/.*)?$/i;
 // Legacy collection pages: /collections/<slug> -> /archive-collection/<slug>
 // (slug is archive collection id, keep as-is lowercase, no spaces).
-const COLLECTION_PREFIX = /^\/collections?(?:\/+([^/?#]+))?(?:\/.*)?$/i;
+// Plural ONLY: singular /collection/:id is the live user-shelf route
+// and must reach the SPA (it was 301'ing away — broken share links).
+const COLLECTION_PREFIX = /^\/collections(?:\/+([^/?#]+))?(?:\/.*)?$/i;
 // Routing junk + creator placeholders (mirrors [[path]].js
 // CREATOR_PLACEHOLDERS) — never mint an empty /creator/unknown page.
 const AUTHOR_JUNK = new Set(['index', 'page', 'feed', 'rss', 'amp', 'author',
   'authors', 'creator', 'creators', 'search', 'home', 'all', 'unknown',
   'unknown author', 'internet archive', 'anonymous', 'various',
   'various authors', 'n a', 'na', 'none']);
+
+// Plausible old/bookmarked routes (2026-12-20): /recent 404'd because
+// it was in neither _routes.json nor the SPA router — a static dead
+// end. These aliases 301 to the live equivalent (sorted search for
+// recent/popular/rated, the matching hub/static page otherwise), so
+// no plausible old URL dead-ends. Purely syntactic, no fetch. Tree
+// aliases tolerate extra segments (/recent/page/2); bare aliases are
+// exact-only because /<name>/<id> is a real route or legacy ID
+// prefix (/book/<id>, /ebooks/<id>…). Slug aliases carry their slug
+// to the facet page (/category/history -> /tag/history). Query params
+// carry over; an explicit ?sort=/?q= always wins over the alias
+// default. Mirrored client-side in web-app/js/app.js (ALIAS_ROUTES)
+// for in-app navigation and as static rules in web-app/_redirects
+// (zero Function quota — _routes.json caps at 100 rules combined, so
+// only the slug-alias wildcards are routed to the Function).
+// tests/legacy-alias-test.mjs locks all copies together.
+export const LEGACY_TREE_ALIASES = {
+  'about-us': '/about',
+  'account': '/dashboard',
+  'advanced-search': '/search',
+  'advancedsearch': '/search',
+  'android': '/features',
+  'android-app': '/features',
+  'app': '/features',
+  'artworks': '/images',
+  'atom': '/blog',
+  'audio-books': '/audio',
+  'bangla': '/bengali',
+  'bangla-books': '/bengali',
+  'bengali-books': '/bengali',
+  'best-rated': '/search?sort=avg_rating+desc',
+  'best-sellers': '/search?sort=downloads+desc',
+  'bestsellers': '/search?sort=downloads+desc',
+  'bookmarks': '/library',
+  'browse': '/',
+  'changelog': '/updates',
+  'cinema': '/video',
+  'contact-us': '/contact',
+  'copyright': '/dmca',
+  'create-account': '/signup',
+  'discover': '/',
+  'dmca-policy': '/dmca',
+  'download-app': '/features',
+  'explore': '/',
+  'favorites': '/library',
+  'favourites': '/library',
+  'featured': '/',
+  'feed': '/blog',
+  'free-books': '/books',
+  'free-ebooks': '/books',
+  'fresh': '/search?sort=publicdate+desc',
+  'gallery': '/images',
+  'games': '/software',
+  'help': '/faq',
+  'help-center': '/faq',
+  'highest-rated': '/search?sort=avg_rating+desc',
+  'home': '/',
+  'hot': '/search?sort=downloads+desc',
+  'index': '/',
+  'install': '/features',
+  'join': '/signup',
+  'just-added': '/search?sort=publicdate+desc',
+  'latest': '/search?sort=publicdate+desc',
+  'log-in': '/login',
+  'main': '/',
+  'membership': '/pro',
+  'most-downloaded': '/search?sort=downloads+desc',
+  'most-popular': '/search?sort=downloads+desc',
+  'music': '/audio',
+  'my-account': '/dashboard',
+  'my-books': '/library',
+  'my-library': '/library',
+  'new': '/search?sort=publicdate+desc',
+  'new-arrivals': '/search?sort=publicdate+desc',
+  'newly-added': '/search?sort=publicdate+desc',
+  'news': '/updates',
+  'photos': '/images',
+  'pictures': '/images',
+  'plans': '/pro',
+  'podcasts': '/audio',
+  'popular': '/search?sort=downloads+desc',
+  'premium': '/pro',
+  'pricing': '/pro',
+  'privacy-policy': '/privacy',
+  'profile': '/dashboard',
+  'quizzes': '/quiz',
+  'random': '/search',
+  'rankings': '/leaderboard',
+  'reading-list': '/library',
+  'recent': '/search?sort=publicdate+desc',
+  'recent-adds': '/search?sort=publicdate+desc',
+  'register': '/signup',
+  'releases': '/updates',
+  'retro': '/software',
+  'rss': '/blog',
+  'saved': '/library',
+  'search-results': '/search',
+  'shop': '/products',
+  'sign-in': '/login',
+  'sign-up': '/signup',
+  'signin': '/login',
+  'sitemap': '/sitemap-index.xml',
+  'songs': '/audio',
+  'store': '/products',
+  'support': '/faq',
+  'support-us': '/donate',
+  'terms-and-conditions': '/terms',
+  'terms-of-service': '/terms',
+  'top': '/search?sort=downloads+desc',
+  'top-rated': '/search?sort=avg_rating+desc',
+  'tos': '/terms',
+  'trending': '/search?sort=downloads+desc',
+  'whats-new': '/updates'
+};
+export const LEGACY_SLUG_ALIASES = {
+  'categories': 'topic',
+  'category': 'topic',
+  'creators': 'author',
+  'genre': 'topic',
+  'genres': 'topic',
+  'languages': 'language',
+  'publishers': 'publisher',
+  'subject': 'topic',
+  'subjects': 'topic',
+  'tags': 'topic',
+  'years': 'year'
+};
+export const LEGACY_BARE_ALIASES = {
+  'archive': '/search',
+  'archive-collection': '/collections',
+  'audiobook': '/audio',
+  'audiobooks': '/audio',
+  'book': '/books',
+  'collection': '/collections',
+  'creator': '/search',
+  'detail': '/search',
+  'details': '/search',
+  'ebook': '/books',
+  'ebooks': '/books',
+  'film': '/video',
+  'films': '/video',
+  'image': '/images',
+  'item': '/search',
+  'items': '/search',
+  'language': '/search',
+  'listen': '/audio',
+  'movie': '/video',
+  'movies': '/video',
+  'p': '/blog',
+  'play': '/video',
+  'post': '/blog',
+  'product': '/products',
+  'publisher': '/search',
+  'read': '/books',
+  'tag': '/search',
+  'uploader': '/search',
+  'videos': '/video',
+  'view': '/search',
+  'watch': '/video',
+  'year': '/search'
+};
+export const LEGACY_ALIASES = {
+  ...LEGACY_TREE_ALIASES,
+  ...Object.fromEntries(Object.keys(LEGACY_SLUG_ALIASES).map((k) => [k, '/search'])),
+  ...LEGACY_BARE_ALIASES
+};
 
 /**
  * Normalise a legacy topic slug to the current /tag/:name value:
@@ -109,6 +280,30 @@ export function legacyCandidate(url) {
   if (coll && coll[1]) return { collection: coll[1] };
   const dl = /^\/download\/([^/]+)\/(.+)$/.exec(path);
   if (dl) return { dl: `/dl/${dl[1]}/${dl[2]}` };
+  // Plausible old/bookmarked aliases (/recent, /popular, /signin…).
+  // Most are also static rules in web-app/_redirects (zero Function
+  // quota); this is the second layer for paths the Function does see
+  // (/*.html, /*.php, slug-alias wildcards in _routes.json) and keeps
+  // query params the static rules cannot merge. Real files
+  // (/sitemap.xml, /robots.txt…) are never alias-hijacked.
+  const segments = path.split('/').filter(Boolean);
+  const aliasName = (segments[0] || '').toLowerCase()
+    .replace(/\.(html?|php|xml|rss|amp)$/i, '').replace(/_/g, '-');
+  // (Bare-alias names in KNOWN — book, watch, creator… — are param-route
+  // bases with no bare page, so they still alias; dotted real files don't.)
+  if (aliasName && !(KNOWN.has(first) && first.includes('.'))) {
+    const slugKind = LEGACY_SLUG_ALIASES[aliasName];
+    if (slugKind) {
+      if (segments.length < 2) return { alias: LEGACY_ALIASES[aliasName] };
+      if (slugKind === 'topic') return { topic: segments[1] };
+      if (slugKind === 'author') return { author: segments[1] };
+      return { facet: slugKind, value: segments[1] };
+    }
+    if (LEGACY_TREE_ALIASES[aliasName]) return { alias: LEGACY_TREE_ALIASES[aliasName] };
+    if (segments.length === 1 && LEGACY_BARE_ALIASES[aliasName]) {
+      return { alias: LEGACY_BARE_ALIASES[aliasName] };
+    }
+  }
   if (ASSET.test(path) && !/\.(html?|php)$/i.test(path)) return null;
   const qid = url.searchParams.get('id') || url.searchParams.get('identifier') || url.searchParams.get('item');
   if (qid && !KNOWN.has(first)) return { id: qid };
@@ -136,6 +331,31 @@ export async function legacyRedirect(url, fetchFn = fetch) {
       return Response.redirect(`${url.origin}/archive-collection/${encodeURIComponent(slug)}${qs}`, 301);
     }
     keep.set('q', slug.replace(/[-_]+/g, ' ').slice(0, 120));
+    return Response.redirect(`${url.origin}/search?${keep}`, 302);
+  }
+  if (cand.alias !== undefined) {
+    const [targetPath, targetQs = ''] = cand.alias.split('?');
+    const merged = new URLSearchParams(targetQs);
+    // Visitor's own params win over the alias default (?sort=/?q=…).
+    for (const [k, v] of keep) merged.set(k, v);
+    const suffix = merged.toString() ? `?${merged}` : '';
+    return Response.redirect(`${url.origin}${targetPath}${suffix}`, 301);
+  }
+  if (cand.facet !== undefined) {
+    // /publishers/<name> /languages/<code> /years/<yyyy> -> facet page;
+    // a value that cannot be that facet lands on search, never 4xx.
+    let value = '';
+    try { value = decodeURIComponent(cand.value); } catch { value = cand.value; }
+    value = value.replace(/\.(html?|php|json|xml|rss|amp)$/i, '').trim();
+    const valid = cand.facet === 'language' ? /^[a-z0-9_-]{2,10}$/i.test(value)
+      : cand.facet === 'year' ? /^\d{3,4}s?$/i.test(value)
+      : slugWords(value).length >= 2;
+    if (valid) {
+      const facetValue = cand.facet === 'publisher' ? slugWords(value) : value.toLowerCase();
+      return Response.redirect(
+        `${url.origin}/${cand.facet}/${encodeURIComponent(facetValue)}${qs}`, 301);
+    }
+    keep.set('q', value.replace(/[-_+/\\]+/g, ' ').slice(0, 120));
     return Response.redirect(`${url.origin}/search?${keep}`, 302);
   }
   if (cand.topic !== undefined || cand.author !== undefined) {

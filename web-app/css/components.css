@@ -754,37 +754,84 @@
   font-size: 1.55rem;
 }
 
+/* Item action stack (primary / quick tiles / collection buttons):
+   one shared 520px grid width and 44px button height so Read, Buy,
+   Download, Save, Share, Files and the collection actions line up
+   as one compact block instead of three ragged, oversized rows.
+   Colours, gradients, borders and radii are the existing design. */
 .detail-primary-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 8px;
+  width: min(520px, 100%);
+}
+
+/* A lone primary action (no Buy / edition buttons) stays a normal
+   button width instead of stretching across the whole grid. */
+.detail-primary-row:has(> :only-child) {
+  width: min(280px, 100%);
+}
+
+.detail-primary-row > :only-child {
+  grid-column: 1 / -1;
+}
+
+/* Four primary actions (Read + Audio + Watch + Buy) form a tidy
+   2 x 2 grid; four narrow columns would crush the Buy label. */
+.detail-primary-row:has(> :nth-child(4)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.detail-primary-row .btn-gold,
+.detail-primary-row .btn-glass {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 0.88rem;
+  gap: 7px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.detail-primary-row svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
 }
 
 /* 4 Uniform Glass-Bevel Quick-Action Tiles (1:1 Match with Android) */
 .quick-tiles-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-  max-width: 520px;
+  /* Download gets a wider first column: it also carries the
+     copy-link icon, Save/Share/Files labels are short. */
+  grid-template-columns: 1.25fr 1fr 1fr 1fr;
+  gap: 8px;
+  width: min(520px, 100%);
 }
 
 .quick-tile {
-  min-height: 68px;
-  padding: 10px 8px;
+  min-height: 44px;
+  padding: 0 10px;
   border-radius: var(--radius-md);
   background: linear-gradient(180deg, var(--card-top), var(--card-bottom));
   border: 1px solid var(--card-border);
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--text-primary);
   transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
+}
+
+.quick-tile span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .quick-tile:hover,
@@ -795,8 +842,9 @@
 }
 
 .quick-tile svg {
-  width: 20px;
-  height: 20px;
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
 }
 
 /* Compact 3-Dot Overflow Menu */
@@ -1069,9 +1117,10 @@
   .detail-top-bar { width: 100%; }
   .creator-chip { align-self: center; }
   .detail-info .pill-strip { justify-content: center; }
-  .detail-primary-row .btn-gold, .detail-primary-row .btn-glass { flex: 1 1 100%; }
-  .quick-tiles-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .quick-tile { min-height: 62px; font-size: 0.72rem; padding: 8px 4px; }
+  /* Primary actions share one row (Read | Buy) instead of stacking
+     full-width; slightly tighter type keeps "Buy on Amazon" inside
+     its half at 320-390px. */
+  .detail-primary-row .btn-gold, .detail-primary-row .btn-glass { padding: 0 10px; font-size: 0.85rem; }
   .section-head { margin: 24px 0 14px; align-items: center; }
   .hub-banner { flex-direction: column; align-items: stretch; }
   .hub-sort-select { width: 100%; min-height: 48px; }
@@ -1081,13 +1130,33 @@
   .hero-spotlight { grid-template-columns: 1fr; }
   .hero-visual { display: none; }
   .detail-cover-box { width: min(190px, 64vw); }
-  .quick-tiles-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .quick-tile { min-height: 56px; flex-direction: row; font-size: 0.8rem; }
 }
 @media (min-width: 560px) and (max-width: 767px) {
   .media-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .media-grid.video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .subject-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Item actions where the info column is narrow — stacked mobile
+   (<=559px) and the tablet icon-rail range (768-899px, where the
+   cover column leaves only ~384-515px): quick tiles go 2 x 2 so
+   Download + its copy icon, Save, Share and Files each keep a
+   readable label instead of four crushed columns. Wider stacked
+   mobile (560-767px) and desktop keep the single 4-tile row. */
+@media (max-width: 559px), (min-width: 768px) and (max-width: 899px) {
+  .quick-tiles-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 559px) {
+  /* Three primary actions: the main action spans the top row and
+     the two secondary actions share the row below (four actions
+     already form a plain 2 x 2 grid via the base rule). */
+  .detail-primary-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detail-primary-row:has(> :nth-child(3)) > :first-child { grid-column: 1 / -1; }
+  .detail-primary-row:has(> :nth-child(4)) > :first-child { grid-column: auto; }
+}
+@media (max-width: 380px) {
+  .detail-primary-row .btn-gold, .detail-primary-row .btn-glass { padding: 0 8px; font-size: 0.82rem; gap: 6px; }
+  .quick-tile { padding: 0 8px; font-size: 0.79rem; gap: 6px; }
+  .quick-tile svg { width: 15px; height: 15px; }
 }
 @media (min-width: 768px) and (max-width: 1100px) {
   .media-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
@@ -1286,10 +1355,25 @@ html[data-theme="dark"] .copy-dl-btn.copied{color:#3fd9ae}
 .copy-dl-wrap:has(> .tech-row){display:flex}
 .copy-dl-wrap:has(> .tech-row) > .tech-row{flex:1 1 auto;min-width:0}
 .copy-dl-wrap:has(> .tech-row) > .copy-dl-btn{width:30px;height:30px}
-/* Hero quick tile: wrapper is the tile cell, icon in tile corner */
-.copy-dl-wrap:has(> .quick-tile){display:block;position:relative}
-.copy-dl-wrap:has(> .quick-tile) > .quick-tile{width:100%;height:100%;box-sizing:border-box}
-.copy-dl-wrap:has(> .quick-tile) > .copy-dl-btn{position:absolute;top:6px;right:6px;width:28px;height:28px}
+/* Hero quick tile: wrapper is the tile cell. The copy icon sits
+   centred on the tile's right edge inside space the tile reserves
+   with padding-right, so it can never overlap the download icon
+   or the "Download" label (the label centres in the remaining
+   area and ellipsises before it could reach the copy button). */
+.copy-dl-wrap:has(> .quick-tile){display:block;position:relative;min-width:0}
+.copy-dl-wrap:has(> .quick-tile) > .quick-tile{width:100%;height:100%;box-sizing:border-box;padding-left:8px;padding-right:38px}
+.copy-dl-wrap:has(> .quick-tile) > .copy-dl-btn{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:28px;height:28px}
+.copy-dl-wrap:has(> .quick-tile) > .copy-dl-btn:hover,.copy-dl-wrap:has(> .quick-tile) > .copy-dl-btn:focus-visible{transform:translateY(-50%) scale(1.06)}
+@media (max-width:380px){
+  .copy-dl-wrap:has(> .quick-tile) > .quick-tile{padding-right:36px}
+  .copy-dl-wrap:has(> .quick-tile) > .copy-dl-btn{right:5px;width:26px;height:26px}
+}
+/* Software primary Download: the copy icon sits beside the gold
+   pill inside its grid cell (pill shrinks, icon keeps its size),
+   never on top of the pill's label. */
+.detail-primary-row .copy-dl-wrap{display:flex;min-width:0}
+.detail-primary-row .copy-dl-wrap > a{flex:1 1 auto;min-width:0}
+.detail-primary-row .copy-dl-btn{align-self:center;width:36px;height:36px}
 /* Image lightbox download spans the action grid */
 .copy-dl-wrap:has(> #lb-download-btn){grid-column:1/-1;display:flex}
 .copy-dl-wrap:has(> #lb-download-btn) > #lb-download-btn{flex:1 1 auto}
@@ -1412,8 +1496,8 @@ html[data-theme="dark"] .copy-dl-btn.copied{color:#3fd9ae}
 .detail-skeleton-info .sk-creator { height: 44px; }
 .detail-skeleton-info .sk-follow { height: 38px; }
 .detail-skeleton-info .sk-chips { height: 32px; }
-.detail-skeleton-info .sk-primary { height: 48px; }
-.detail-skeleton-info .sk-tiles { height: 68px; }
+.detail-skeleton-info .sk-primary { height: 44px; }
+.detail-skeleton-info .sk-tiles { height: 44px; }
 .detail-skeleton-info .sk-collection { height: 44px; }
 .detail-skeleton-info .sk-primary { border-radius: 999px; }
 .detail-skeleton-info .sk-tiles { border-radius: 16px; }
@@ -1443,33 +1527,31 @@ html[data-theme="dark"] .copy-dl-btn.copied{color:#3fd9ae}
   .detail-skeleton-info .sk-affiliate { height: 53px; }
   .detail-affiliate-note { min-height: 53px; }
 }
-/* Collection-actions rows (measured): the 3 buttons wrap to 2 rows
-   (98px) at tablet/narrow widths and 3 rows (152px) only at
-   <=384px; the old 96px mobile / 152px <=430px bars over-reserved
-   54px at 385-430px (incl. 412px PageSpeed) and under-reserved
-   54px at 768-899px. */
+/* Action-grid rows: every action button is 44px with an 8px grid
+   gap, so a two-row group reserves 96px. Primary actions share
+   one row at every width in the typical Read + Buy case (a third
+   edition button adds a row only at <=559px / 768-899px, which
+   the skeleton cannot know before metadata — same compromise as
+   the title bar). Quick tiles and collection actions are one row
+   except where the info column is narrow (<=559px stacked mobile
+   and 768-899px tablet icon-rail), where both go two rows. */
 @media (min-width: 768px) and (max-width: 899px) {
-  .detail-skeleton-info .sk-collection { height: 98px; border-radius: 22px; }
+  .detail-skeleton-info .sk-tiles { height: 96px; }
+  .detail-skeleton-info .sk-collection { height: 96px; border-radius: 22px; }
 }
 @media (max-width: 767px) {
   .detail-skeleton-info .sk-title { height: 58px; }
-  .detail-skeleton-info .sk-primary { height: 106px; border-radius: 22px; }
-  .detail-skeleton-info .sk-tiles { height: 62px; }
-  .detail-skeleton-info .sk-collection { height: 98px; border-radius: 22px; }
+  .detail-skeleton-info .sk-tiles { height: 96px; }
+  .detail-skeleton-info .sk-collection { height: 96px; border-radius: 22px; }
   /* Final mobile hero centres title / creator / follow / chips. */
   .detail-skeleton-info .sk-title,
   .detail-skeleton-info .sk-creator,
   .detail-skeleton-info .sk-follow,
   .detail-skeleton-info .sk-chips { align-self: center; }
 }
-@media (min-width: 576px) and (max-width: 767px) {
+@media (min-width: 560px) and (max-width: 767px) {
+  .detail-skeleton-info .sk-tiles { height: 44px; }
   .detail-skeleton-info .sk-collection { height: 44px; border-radius: 999px; }
-}
-@media (max-width: 430px) {
-  .detail-skeleton-info .sk-tiles { height: 120px; }
-}
-@media (max-width: 384px) {
-  .detail-skeleton-info .sk-collection { height: 152px; }
 }
 /* Final-hero reserves matching the skeleton bars above:
    - Title: 1-line titles reserve the 64px/58px skeleton height
@@ -1480,15 +1562,11 @@ html[data-theme="dark"] .copy-dl-btn.copied{color:#3fd9ae}
      it was the only flex-shrink:1 chip, so at <=1100px it squished
      to 2-3 lines and made the whole chips row 44-63px instead of
      the reserved 32px (also a visible squished-badge bug).
-   - Collection actions carry inline margin-top:14px on top of the
-     info column's 14px gap — a permanent +14px the skeleton never
-     reserved; the gap alone is the intended spacing.
    - Downloads chip fills in async (visibility-reserved): lock its
      width so the real count cannot shove neighbouring chips. */
 .detail-title { min-height: 64px; }
 @media (max-width: 767px) { .detail-title { min-height: 58px; } }
 .detail-info .license-badge { flex: 0 0 auto; white-space: nowrap; }
-.detail-info [data-lvcol-actions] { margin-top: 0 !important; }
 #detail-downloads-chip { min-width: 126px; justify-content: center; }
 /* Skeleton card body = final card body (measured 118.3px desktop /
    108.6px mobile vs 112px/108px of bars): reserve the difference so
@@ -1964,4 +2042,54 @@ html:not([lang="en"]) #detail-about-text { margin-bottom: 42px !important; }
   .lv-load-dots i:first-child {
     background: var(--brand-gold); opacity: 1; transform: scale(1.3);
   }
+}
+
+/* ==========================================================================
+   Detail/watch chip rows wrap — never clipped (2026-12-20, task D)
+   The hero meta row (Lang / downloads / year / publisher / grouped
+   files / rating) and the About rows (tags / collections / uploaded
+   by) are .pill-strip: overflow-x:auto + nowrap chips, and on mobile
+   .detail-info .pill-strip also centred the row — with overflow, a
+   centred flex row clips BOTH ends and the left chips are
+   unreachable by scrolling. These rows now wrap onto as many lines
+   as they need at every width (scroll strips elsewhere — tabs,
+   shelves, hub topics — keep their swipe behaviour). A single long
+   chip (publisher, collection slug, uploader) wraps its own text
+   inside the pill instead of forcing the row wider than the screen.
+   ========================================================================== */
+.detail-chip-row {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.detail-chip-row .chip-pill,
+.detail-chip-row .license-badge {
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  text-align: center;
+}
+.detail-chip-row .chip-pill svg { flex: 0 0 auto; }
+/* Row labels ("Collections" / "Uploaded by") stay on their own
+   baseline and never shrink into the chips. */
+.detail-chip-row .chip-row-label {
+  flex: 0 0 auto;
+  align-self: center;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+@media (max-width: 767px) {
+  /* Wrapped rows centre cleanly under the centred mobile title;
+     About-card rows keep reading from the left like the text. */
+  .detail-info .detail-chip-row { justify-content: center; }
+  .detail-about-card .detail-chip-row { justify-content: flex-start; }
 }

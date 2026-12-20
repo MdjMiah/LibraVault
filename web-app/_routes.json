@@ -76,7 +76,18 @@
     "/play/*",
     "/*.html",
     "/*.php",
-    "/books/*"
+    "/books/*",
+    "/categories*",
+    "/category*",
+    "/creators*",
+    "/genre*",
+    "/genres*",
+    "/languages*",
+    "/publishers*",
+    "/subject*",
+    "/subjects*",
+    "/tags*",
+    "/years*"
   ],
   "exclude": [
     "/js/*",

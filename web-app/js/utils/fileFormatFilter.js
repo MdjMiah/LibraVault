@@ -15,9 +15,9 @@
  *
  * Everything else (metadata XML/JSON, scandata, jp2 zips, torrent,
  * thumbnails, OCR sidecars, cover images on a book, …) is "other":
- * hidden by default behind a small collapsed "সব file দেখো / Show
- * all files" toggle for power users. Nothing is removed — every
- * file stays downloadable through the toggle.
+ * never rendered or counted in the Files section (items can carry
+ * 16,500+ such files). The details page links to the complete raw
+ * file list on Archive.org instead, so nothing is unreachable.
  *
  * When an item has NO usable format at all, the page must not fall
  * back to dumping the junk list: it shows a clear notice plus

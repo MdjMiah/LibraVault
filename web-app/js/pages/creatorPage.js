@@ -8,17 +8,17 @@
  * &from=&to=&tag=) so filtered views are shareable, while the canonical
  * always points at the plain /creator/<name> page.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261220a';
-import { libraryStore } from '../store/libraryStore.js?v=20261220a';
-import { escapeHtml, getInitials, deterministicFollowerCount, icon } from '../utils/format.js?v=20261220a';
-import { updatePageSeo } from '../utils/seo.js?v=20261220a';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261220a';
-import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261220a';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261220b';
+import { libraryStore } from '../store/libraryStore.js?v=20261220b';
+import { escapeHtml, getInitials, deterministicFollowerCount, icon, cleanSubjectTags } from '../utils/format.js?v=20261220b';
+import { updatePageSeo } from '../utils/seo.js?v=20261220b';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261220b';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261220b';
 import {
   aggregateFacetValues, facetCheckboxListHtml, bindFacetExpand, readFacetSelection,
   facetClause, parseMultiParam, withCustomValue, renderCollectionStats
-} from '../components/facetFilter.js?v=20261220a';
-import { languageName } from './languagePage.js?v=20261220a';
+} from '../components/facetFilter.js?v=20261220b';
+import { languageName } from './languagePage.js?v=20261220b';
 
 const CREATOR_TABS = [
   { id: 'all', label: 'All Works', icon: 'explore' },
@@ -245,7 +245,7 @@ export async function renderCreatorPage({ root, params, query }) {
   // loaded works carrying the value). Selected values stay ticked even
   // when they are not in the loaded set. Also feeds the tag datalist.
   const refreshFacetLists = () => {
-    const tagItems = aggregateFacetValues(loadedDocs, (d) => d.subjects || []);
+    const tagItems = aggregateFacetValues(loadedDocs, (d) => cleanSubjectTags(d.subjects));
     const tagBox = drawer.querySelector('#cflt-tag-facets');
     if (tagBox) tagBox.innerHTML = facetCheckboxListHtml({ name: 'tag', items: tagItems, selected: tags });
     const list = drawer.querySelector('#cflt-tag-list');

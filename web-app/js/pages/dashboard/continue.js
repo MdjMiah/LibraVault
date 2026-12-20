@@ -1,6 +1,6 @@
 /** Dashboard section: Continue where you left off (+ resume, watch/listen later). */
-import { icon, formatTimecode } from '../../utils/format.js?v=20261220a';
-import { itemCard, sectionBlock, fmtDate } from './shared.js?v=20261220a';
+import { icon, formatTimecode } from '../../utils/format.js?v=20261220b';
+import { itemCard, sectionBlock, fmtDate } from './shared.js?v=20261220b';
 
 /* Scoped responsive fixes (specialist audit 2026-12-19): a long unbroken
    title/identifier in a card spilled past the card edge (and into the next

@@ -6,22 +6,37 @@
  *  - iOS Safari: no install API exists, so the banner opens a small
  *    modal with Share → "Add to Home Screen" instructions.
  *
- * Politeness rules:
+ * Politeness rules (2026-12-20: it was covering content):
  *  - Never shown when already installed (standalone display mode,
  *    navigator.standalone, or after `appinstalled`).
  *  - Dismissal (banner × or declining the native prompt) is remembered
  *    in localStorage and the banner stays away for 30 days.
- *  - Shown after a short delay, never during first paint; it sits
- *    above the mobile tab bar / mini-player and below modals/toasts.
+ *  - Delayed 20s, then only on a hub/search page (or after 75s
+ *    anywhere except admin/dashboard/auth/reader/player), never
+ *    while typing, while a modal/drawer is open, or in a hidden tab;
+ *    blocked attempts retry every 5s instead of barging in.
+ *  - Compact one-row bar (~64px, was a ~150px card) above the mobile
+ *    tab bar / mini-player and below modals/toasts. While visible it
+ *    reserves matching scroll space at the page end (body padding),
+ *    fades out near the footer, and auto-hides after 15s (session
+ *    snooze) so it never sits on content indefinitely.
  *
  * Mounted once from js/app.js: initInstallPrompt().
  */
-import { icon } from '../utils/format.js?v=20261220a';
-import { showToast } from './ui.js?v=20261220a';
+import { icon } from '../utils/format.js?v=20261220b';
+import { showToast } from './ui.js?v=20261220b';
 
 export const INSTALL_DISMISS_KEY = 'libravault_install_dismissed_v1';
 export const INSTALL_SNOOZE_DAYS = 30;
-const SHOW_DELAY_MS = 2500;
+export const INSTALL_SHOW_DELAY_MS = 20000;
+export const INSTALL_AUTO_HIDE_MS = 15000;
+const INSTALL_SESSION_KEY = 'libravault_install_snoozed_session_v1';
+const RETRY_MS = 5000;
+const ANYWHERE_AFTER_MS = 75000;
+// Hubs/search first; reader/player/auth/admin never get interrupted.
+const HUB_PATHS = new Set(['/', '/books', '/audio', '/video', '/images',
+  '/software', '/bengali', '/search', '/collections']);
+const NEVER_PATHS = /^\/(admin|dashboard|login|signup|read|watch|download)(\/|$)/;
 
 /* ───────────────────────── pure detection helpers ───────────────────────── */
 
@@ -55,30 +70,33 @@ function rememberDismissal(storage) {
 
 /* ───────────────────────── banner + iOS modal ───────────────────────── */
 
-const CSS = `
-.lv-install{position:fixed;right:18px;bottom:18px;z-index:60;width:min(380px,calc(100vw - 24px));
-  box-sizing:border-box;display:flex;gap:13px;align-items:flex-start;padding:16px 16px 14px;
-  border-radius:20px;border:1px solid var(--card-border);
+const CSS = `/* Compact one-row bar: mark + title/sub + Install + close (~64px). */
+.lv-install{position:fixed;right:16px;bottom:16px;z-index:60;width:min(360px,calc(100vw - 24px));
+  box-sizing:border-box;display:flex;gap:10px;align-items:center;padding:10px 8px 10px 12px;
+  border-radius:18px;border:1px solid var(--card-border);
   background:linear-gradient(160deg,var(--card-top),var(--card-bottom));
   box-shadow:var(--card-shadow);color:var(--text-primary);
-  animation:lv-install-in .35s ease both}
+  animation:lv-install-in .35s ease both;transition:opacity .25s ease,transform .25s ease}
 @keyframes lv-install-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.lv-install-mark{flex:0 0 auto;width:46px;height:46px;border-radius:14px;display:flex;align-items:center;
-  justify-content:center;font-weight:800;font-size:1.25rem;color:var(--text-inverse);
+.lv-install-mark{flex:0 0 auto;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;
+  justify-content:center;font-weight:800;font-size:1.05rem;color:var(--text-inverse);
   background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold))}
 .lv-install-main{flex:1 1 auto;min-width:0}
-.lv-install-main h2{margin:0;font-size:1rem;line-height:1.3}
-.lv-install-main p{margin:4px 0 12px;color:var(--text-muted);font-size:.86rem;line-height:1.55}
-.lv-install-actions{display:flex;flex-wrap:wrap;gap:8px}
-.lv-install-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
-  padding:8px 16px;border-radius:999px;cursor:pointer;font-size:.87rem;font-weight:700;
-  border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text-primary)}
-.lv-install-btn.gold{border:0;color:var(--text-inverse);
+.lv-install-main h2{margin:0;font-size:.92rem;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv-install-main p{margin:1px 0 0;color:var(--text-muted);font-size:.78rem;line-height:1.35;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv-install-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:40px;padding:7px 14px;border-radius:999px;cursor:pointer;font-size:.85rem;font-weight:700;
+  border:0;color:var(--text-inverse);
   background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold))}
 .lv-install-btn:disabled{opacity:.55;cursor:wait}
-.lv-install-close{flex:0 0 auto;width:44px;height:44px;margin:-8px -8px 0 0;border:0;border-radius:50%;
+.lv-install-btn.ghost{border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text-primary)}
+.lv-install-close{flex:0 0 auto;width:40px;height:40px;border:0;border-radius:50%;
   cursor:pointer;background:transparent;color:var(--text-muted);display:flex;align-items:center;justify-content:center}
 .lv-install-close:hover{color:var(--text-primary);background:var(--pill-bg)}
+/* Reserve scroll space while visible so page-end content/footer can
+   always scroll clear of the bar instead of hiding underneath it. */
+body.lv-install-open{padding-bottom:var(--lv-install-space,84px)}
 .lv-install-modal{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;
   padding:18px;background:var(--scrim-dark,rgba(0,0,0,.6))}
 .lv-install-box{width:min(430px,100%);box-sizing:border-box;padding:24px;border-radius:22px;
@@ -103,7 +121,6 @@ const CSS = `
 }
 @media (prefers-reduced-motion:reduce){.lv-install{animation:none}}
 .lv-install.lv-install--footer-near{opacity:0!important;transform:translateY(16px)!important;pointer-events:none}
-.lv-install{transition:opacity .25s ease,transform .25s ease}
 `;
 
 let initialised = false;
@@ -121,7 +138,13 @@ export function initInstallPrompt() {
   let banner = null;
   let modal = null;
   let showTimer = null;
+  let autoHideTimer = null;
   let lastFocus = null;
+  const initAt = Date.now();
+  const session = (() => { try { return window.sessionStorage; } catch { return null; } })();
+  const sessionSnoozed = () => {
+    try { return session?.getItem(INSTALL_SESSION_KEY) === '1'; } catch { return false; }
+  };
 
   const style = document.createElement('style');
   style.textContent = CSS;
@@ -130,7 +153,11 @@ export function initInstallPrompt() {
   function hideBanner() {
     banner?.remove();
     banner = null;
+    footerObserver?.disconnect();
+    document.body.classList.remove('lv-install-open');
+    document.body.style.removeProperty('--lv-install-space');
     if (showTimer) { clearTimeout(showTimer); showTimer = null; }
+    if (autoHideTimer) { clearTimeout(autoHideTimer); autoHideTimer = null; }
   }
 
   function dismiss() {
@@ -166,8 +193,8 @@ export function initInstallPrompt() {
             Home Screen like a normal app.</span></li>
         </ol>
         <div class="row">
-          <button type="button" class="lv-install-btn" data-lv-install="later">Maybe later</button>
-          <button type="button" class="lv-install-btn gold" data-lv-install="done">Got it</button>
+          <button type="button" class="lv-install-btn ghost" data-lv-install="later">Maybe later</button>
+          <button type="button" class="lv-install-btn" data-lv-install="done">Got it</button>
         </div>
       </div>`;
     modal.addEventListener('click', (e) => {
@@ -204,7 +231,7 @@ export function initInstallPrompt() {
   }
 
   function showBanner() {
-    if (banner || isStandalone(window) || isDismissed(storage)) return;
+    if (banner || isStandalone(window) || isDismissed(storage) || sessionSnoozed()) return;
     if (!deferredPrompt && !ios) return;
     banner = document.createElement('section');
     banner.className = 'lv-install';
@@ -213,14 +240,10 @@ export function initInstallPrompt() {
       <span class="lv-install-mark" aria-hidden="true">L</span>
       <div class="lv-install-main">
         <h2>Install LibraVault</h2>
-        <p>Keep your library one tap away — full-screen, faster to open,
-        and ready on your home screen.</p>
-        <div class="lv-install-actions">
-          <button type="button" class="lv-install-btn gold" data-lv-install="install">
-            ${icon('download', 15)} ${ios && !deferredPrompt ? 'How to install' : 'Install app'}</button>
-          <button type="button" class="lv-install-btn" data-lv-install="not-now">Not now</button>
-        </div>
+        <p>One tap away, full-screen</p>
       </div>
+      <button type="button" class="lv-install-btn" data-lv-install="install">
+        ${icon('download', 15)} Install</button>
       <button type="button" class="lv-install-close" data-lv-install="close"
         aria-label="Dismiss install suggestion">${icon('close', 18)}</button>`;
     banner.addEventListener('click', (e) => {
@@ -235,7 +258,18 @@ export function initInstallPrompt() {
       }
     });
     document.body.appendChild(banner);
+    // Reserve scroll space equal to the bar + its bottom offset, so
+    // nothing at the page end stays trapped underneath it.
+    const reserve = banner.offsetHeight + 28;
+    document.body.style.setProperty('--lv-install-space', `${reserve}px`);
+    document.body.classList.add('lv-install-open');
     watchFooter();
+    // Never sit on content indefinitely: fade away after 15s and
+    // stay away for the rest of this session (× still means 30 days).
+    autoHideTimer = setTimeout(() => {
+      try { session?.setItem(INSTALL_SESSION_KEY, '1'); } catch {}
+      hideBanner();
+    }, INSTALL_AUTO_HIDE_MS);
   }
 
   // QA D3: never cover the footer — fade the banner out while the
@@ -252,9 +286,33 @@ export function initInstallPrompt() {
     footerObserver.observe(footer);
   }
 
+  // Moment is wrong if: tab hidden, user typing, a modal/drawer is
+  // open, or the route is one we never interrupt. Hubs/search are
+  // fine after the delay; other pages only after a longer stay.
+  function canShowNow() {
+    if (document.visibilityState === 'hidden') return false;
+    const active = document.activeElement;
+    if (active && (active.isContentEditable
+      || /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName || ''))) return false;
+    const overlay = document.querySelector(
+      '.lv-drawer-root.is-open, .filter-drawer.open, [aria-modal="true"]');
+    if (overlay && (typeof overlay.checkVisibility !== 'function'
+      || overlay.checkVisibility())) return false;
+    const path = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (NEVER_PATHS.test(path)) return false;
+    return HUB_PATHS.has(path) || Date.now() - initAt >= ANYWHERE_AFTER_MS;
+  }
+
   function scheduleShow() {
-    if (showTimer || banner || isDismissed(storage)) return;
-    showTimer = setTimeout(() => { showTimer = null; showBanner(); }, SHOW_DELAY_MS);
+    if (showTimer || banner || isDismissed(storage) || sessionSnoozed()) return;
+    const wait = Math.max(0, INSTALL_SHOW_DELAY_MS - (Date.now() - initAt));
+    const attempt = () => {
+      showTimer = null;
+      if (banner || isDismissed(storage) || sessionSnoozed()) return;
+      if (!canShowNow()) { showTimer = setTimeout(attempt, RETRY_MS); return; }
+      showBanner();
+    };
+    showTimer = setTimeout(attempt, wait);
   }
 
   window.addEventListener('beforeinstallprompt', (e) => {

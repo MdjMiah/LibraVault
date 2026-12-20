@@ -9,9 +9,9 @@
  * price/MRP stay side-by-side on phones, inputs are 16px so iOS does
  * not auto-zoom on focus, and every tap target is at least 44px.
  */
-import { esc, icon, money, num, idOf } from './shared.js?v=20261220a';
-import { showToast } from '../../components/ui.js?v=20261220a';
-import { listProducts, saveProduct, deleteProduct } from '../../services/dataService.js?v=20261220a';
+import { esc, icon, money, num, idOf } from './shared.js?v=20261220b';
+import { showToast } from '../../components/ui.js?v=20261220b';
+import { listProducts, saveProduct, deleteProduct } from '../../services/dataService.js?v=20261220b';
 
 const STYLE = `<style>
 .lv-p .adm-card{scroll-margin-top:96px}

@@ -11,17 +11,17 @@
  * (local/demo, this browser only). Styles are scoped `.lvcol-*` /
  * `.lvgoal-*` and injected once, so no shared CSS file is touched.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261220a';
-import { openModal, closeModal, showToast, getItemRoute } from './ui.js?v=20261220a';
-import { libraryStore } from '../store/libraryStore.js?v=20261220a';
+import { escapeHtml, icon } from '../utils/format.js?v=20261220b';
+import { openModal, closeModal, showToast, getItemRoute } from './ui.js?v=20261220b';
+import { libraryStore } from '../store/libraryStore.js?v=20261220b';
 import {
   listCollections, createCollection, addItemToCollection,
   removeItemFromCollection, collectionsForItem
-} from '../services/collectionService.js?v=20261220a';
+} from '../services/collectionService.js?v=20261220b';
 import {
   goalProgress, setYearlyGoal, isFinished, toggleFinished,
   markFinished, unmarkFinished, GOAL_PRESETS
-} from '../services/goalService.js?v=20261220a';
+} from '../services/goalService.js?v=20261220b';
 
 export const COLLECTION_WIDGET_CSS = `
 .lvcol-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;
@@ -29,6 +29,31 @@ export const COLLECTION_WIDGET_CSS = `
   font-weight:700;font-size:.9rem;cursor:pointer;text-decoration:none}
 .lvcol-btn:hover{border-color:var(--brand-gold-border);color:var(--brand-gold)}
 .lvcol-btn.is-on{border-color:var(--brand-gold-border);background:var(--brand-gold-soft);color:var(--brand-gold)}
+/* Item-page collection actions share the hero action grid (same
+   520px width / 44px height / 8px gap as the primary row and
+   quick tiles in components.css) so Add to collection, Mark
+   finished and My collections line up as equal compact columns.
+   Narrow info column (<=559px stacked mobile, 768-899px tablet
+   icon-rail): Add to collection spans the top row, the other two
+   share the row below. Pill style itself is unchanged. */
+.lvcol-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(520px,100%)}
+.lvcol-actions:has(> :nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.lvcol-actions .lvcol-btn{min-height:44px;padding:0 12px;gap:7px;justify-content:center;
+  font-size:.84rem;min-width:0;white-space:nowrap}
+.lvcol-actions .lvcol-btn svg{width:16px;height:16px;flex:0 0 auto}
+.lvcol-btn-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:559px),(min-width:768px) and (max-width:899px){
+  .lvcol-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lvcol-actions:has(> :nth-child(3)) > :first-child{grid-column:1/-1}
+  .lvcol-actions .lvcol-btn{padding:0 10px;font-size:.82rem}
+}
+@media (max-width:380px){
+  .lvcol-actions .lvcol-btn{padding:0 7px;gap:5px;font-size:.79rem}
+  .lvcol-actions .lvcol-btn svg{width:15px;height:15px}
+  /* Two-button case (no Mark finished): "Add to collection" does
+     not fit a half column at 320px, so the pair stacks. */
+  .lvcol-actions:has(> :nth-child(2):last-child){grid-template-columns:1fr}
+}
 .lvcol-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;
   border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text-primary);cursor:pointer;font-size:.95rem}
 .lvcol-row:hover{border-color:var(--brand-gold-border)}
@@ -165,15 +190,15 @@ export function itemCollectionActionsHtml(item) {
   const finishable = ['texts', 'audio', 'etree'].includes(
     String(item.mediatype || 'texts').toLowerCase());
   return `
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px" data-lvcol-actions>
+    <div class="lvcol-actions" data-lvcol-actions>
       <button type="button" class="lvcol-btn ${inCount ? 'is-on' : ''}" data-lvcol-add>
-        ${icon('bookmark', 17)} ${inCount ? `In ${inCount} collection${inCount === 1 ? '' : 's'}` : 'Add to collection'}
+        ${icon('bookmark', 16)} <span class="lvcol-btn-label">${inCount ? `In ${inCount} collection${inCount === 1 ? '' : 's'}` : 'Add to collection'}</span>
       </button>
       ${finishable ? `
       <button type="button" class="lvcol-btn ${finished ? 'is-on' : ''}" data-lvcol-finish aria-pressed="${finished}">
-        ${icon('check', 17)} ${finished ? 'Finished ✓' : 'Mark finished'}
+        ${icon('check', 16)} <span class="lvcol-btn-label">${finished ? 'Finished ✓' : 'Mark finished'}</span>
       </button>` : ''}
-      <a class="lvcol-btn" href="/collections" data-nav>${icon('files', 17)} My collections</a>
+      <a class="lvcol-btn" href="/collections" data-nav>${icon('files', 16)} <span class="lvcol-btn-label">My collections</span></a>
     </div>`;
 }
 

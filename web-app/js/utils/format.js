@@ -36,6 +36,73 @@ export function normalizeArray(value) {
   return [String(value).trim()].filter(Boolean);
 }
 
+/**
+ * Clean Archive subject metadata into displayable tag chips.
+ * Uploaders often stuff one subject field with a whole keyword list
+ * ("#Skand Puran;Gita_Press_Puran", "hinduism, purana #gita"), which
+ * used to render as one messy, over-wide chip. Split such lists on
+ * ; | • , / and hashtag boundaries, strip leading '#'s and wrapping
+ * punctuation, turn underscores into spaces, collapse whitespace,
+ * and dedupe case/punctuation-insensitively ("Skand Puran" and
+ * "skand_puran" are one tag). Sentence-length, URL and email junk
+ * is dropped. Display text only — callers build /tag/ or subject:
+ * links from the cleaned tag, which Solr tokenises the same way.
+ */
+export function cleanSubjectTags(subjects) {
+  const seen = new Set();
+  const tags = [];
+  for (const raw of normalizeArray(subjects)) {
+    const pieces = raw
+      .replace(/\s+#(?=\S)/g, ';')
+      .split(/[;|•\n\r,]+|\s+\/\s+/)
+      .map((piece) => piece
+        .replace(/_+/g, ' ')
+        .replace(/^[\s#"'“”‘’([{<]+/, '')
+        .replace(/[\s#"'“”‘’)\]}>.:;!-]+$/, '')
+        .replace(/\s+/g, ' ')
+        .trim())
+      .filter(Boolean);
+    for (const tag of pieces) {
+      if (tag.length < 3 || tag.length > 80) continue;
+      if (/[@]/.test(tag) || /https?:|www\./i.test(tag)) continue;
+      if (!/[\p{L}\p{N}]/u.test(tag)) continue;
+      const key = tag.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      tags.push(tag);
+    }
+  }
+  return tags;
+}
+
+/**
+ * Display name for an Archive uploader value — never a raw email.
+ * Metadata uploader is often an email address; showing it verbatim
+ * in the "Uploaded by" chip exposes the address and overflows the
+ * row on mobile. Email -> cleaned local-part name only
+ * ("john.doe_707@…" -> "John Doe 707"); "Name <mail@…>" -> "Name";
+ * a plain username/handle passes through unchanged. Link hrefs and
+ * uploader: queries must keep using the ORIGINAL value — this is
+ * display text only.
+ */
+export function uploaderDisplayName(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return '';
+  const named = /^(.+?)\s*<[^<>@\s]+@[^<>\s]+>$/.exec(value);
+  if (named && named[1].trim().length >= 2) return named[1].trim().slice(0, 48);
+  const email = /^([^@\s]+)@[^\s@]+\.[^\s@]+$/.exec(value);
+  if (!email) return value.slice(0, 48);
+  const local = email[1]
+    .replace(/[._+-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (local.length < 2 || !/\p{L}/u.test(local)) return 'Archive contributor';
+  const titled = local === local.toLowerCase() || local === local.toUpperCase()
+    ? local.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, sp, ch) => sp + ch.toUpperCase())
+    : local;
+  return titled.slice(0, 48);
+}
+
 export function parseDurationSeconds(duration) {
   if (duration === null || duration === undefined) return null;
   const raw = String(duration).trim();

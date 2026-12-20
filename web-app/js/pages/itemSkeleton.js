@@ -69,10 +69,10 @@ export function itemDetailsSkeletonHtml(mediatype = 'texts') {
         <div class="skeleton sk-creator" style="width:220px;max-width:100%;border-radius:999px"></div>
         <div class="skeleton sk-follow" style="width:110px;max-width:100%;border-radius:999px"></div>
         <div class="skeleton sk-chips" style="width:min(420px,100%);border-radius:999px"></div>
-        <div class="skeleton sk-primary" style="width:min(380px,100%)"></div>
+        <div class="skeleton sk-primary" style="width:min(520px,100%)"></div>
         ${mediatype === 'software' ? '' : '<div class="skeleton sk-affiliate" aria-hidden="true"></div>'}
         <div class="skeleton sk-tiles" style="width:min(520px,100%)"></div>
-        <div class="skeleton sk-collection" style="width:min(440px,100%)"></div>
+        <div class="skeleton sk-collection" style="width:min(520px,100%)"></div>
       </div>
     </div>
     <section class="detail-similar" aria-hidden="true">

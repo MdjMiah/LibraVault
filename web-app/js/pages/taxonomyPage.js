@@ -34,10 +34,10 @@
  * Names arrive router-decoded (decodeURIComponent, as /creator/:name)
  * and every link here is built with encodeURIComponent.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261220a';
-import { escapeHtml, getInitials, stripHtml, icon, formatCount } from '../utils/format.js?v=20261220a';
-import { updatePageSeo } from '../utils/seo.js?v=20261220a';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261220a';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261220b';
+import { escapeHtml, getInitials, stripHtml, icon, formatCount, uploaderDisplayName, cleanSubjectTags } from '../utils/format.js?v=20261220b';
+import { updatePageSeo } from '../utils/seo.js?v=20261220b';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261220b';
 
 const TYPE_OPTS = [
   { id: 'texts', label: 'Books', icon: 'books' },
@@ -129,6 +129,10 @@ const KIND = {
 export async function renderTaxonomyPage({ root, params, query, kind }) {
   const cfg = KIND[kind] || KIND.tag;
   const name = String(params.name || params.id || '').trim();
+  // Display text only: an email uploader shows as a name, never the
+  // raw address. Canonical path + uploader: query keep `name` as-is
+  // so the page still finds that uploader's works.
+  const displayName = kind === 'uploader' ? uploaderDisplayName(name) : name;
   const canonicalPath = `/${cfg.route}/${encodeURIComponent(name)}`;
   const q = query || new URLSearchParams();
 
@@ -180,8 +184,7 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
       String(d.language || '').split(/[,;\s]+/).map((v) => v.trim().toLowerCase())
         .filter((v) => v.length >= 2)
         .forEach((v) => languages.set(v, (languages.get(v) || 0) + 1));
-      (d.subjects || []).forEach((s) => {
-        const v = String(s).trim();
+      cleanSubjectTags(d.subjects).forEach((v) => {
         const low = v.toLowerCase();
         if (v.length < 3 || JUNK_SUBJECTS.has(low) || low.startsWith('fav-') || low === ownTag) return;
         subjects.set(v, (subjects.get(v) || 0) + 1);
@@ -208,7 +211,7 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
       isPartOf: { '@type': 'WebSite', name: 'LibraVault' }
     }
   });
-  applySeo(name);
+  applySeo(displayName);
 
   root.innerHTML = `
     <style>
@@ -255,16 +258,16 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
       <div style="display:flex;align-items:center;gap:18px;min-width:0">
         ${kind === 'uploader' ? `
         <div class="taxonomy-avatar">
-          <div class="avatar-circle" aria-hidden="true">${escapeHtml(getInitials(uploaderUsername || name))}</div>
+          <div class="avatar-circle" aria-hidden="true">${escapeHtml(getInitials(uploaderUsername || displayName))}</div>
           ${uploaderAvatarUrl ? `<img id="taxonomy-avatar-img" src="${escapeHtml(uploaderAvatarUrl)}" alt="Profile picture of ${escapeHtml(uploaderUsername)}" width="96" height="96" loading="lazy" decoding="async" onerror="this.remove()" />` : ''}
         </div>` : `<div class="avatar-circle xl" aria-hidden="true">${escapeHtml(kind === 'tag' ? '#' : getInitials(name))}</div>`}
         <div style="min-width:0">
           <div class="section-eyebrow">${cfg.eyebrow}</div>
-          <h1 id="taxonomy-heading" style="margin:0;font-family:var(--font-editorial);font-size:clamp(1.4rem,2.6vw,2rem);overflow-wrap:anywhere">${escapeHtml(cfg.heading(name))}</h1>
+          <h1 id="taxonomy-heading" style="margin:0;font-family:var(--font-editorial);font-size:clamp(1.4rem,2.6vw,2rem);overflow-wrap:anywhere">${escapeHtml(cfg.heading(displayName))}</h1>
           ${kind === 'uploader' ? `<div style="margin-top:4px;font-size:0.88rem;color:var(--text-muted)">${uploaderUsername
             ? `@${escapeHtml(uploaderUsername)} · Internet Archive contributor · <a href="https://archive.org/details/@${encodeURIComponent(uploaderUsername)}" target="_blank" rel="noopener noreferrer" style="color:var(--brand-gold)">Archive.org profile ${icon('external', 12)}</a>`
             : 'Internet Archive contributor'}</div>` : ''}
-          <p id="taxonomy-subtitle" style="margin:6px 0 0;color:var(--text-secondary);max-width:620px;font-size:0.92rem;line-height:1.55">${escapeHtml(cfg.description(name))}</p>
+          <p id="taxonomy-subtitle" style="margin:6px 0 0;color:var(--text-secondary);max-width:620px;font-size:0.92rem;line-height:1.55">${escapeHtml(cfg.description(displayName))}</p>
           <div id="taxonomy-stats" class="mono-tabular" style="margin-top:10px;font-size:0.95rem;font-weight:600;color:var(--text-primary)" aria-live="polite"></div>
         </div>
       </div>
@@ -403,7 +406,7 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
   // exact only when the fetch covered every matching item.
   const fetchStats = async (numFound) => {
     const seq = ++statsSeq;
-    statsEl.textContent = `${numFound.toLocaleString()} ${cfg.countLabel(name)}`;
+    statsEl.textContent = `${numFound.toLocaleString()} ${cfg.countLabel(displayName)}`;
     try {
       const res = await searchArchive({
         ...buildSearchArgs(), sort: 'downloads desc', rows: 100, page: 1
@@ -412,7 +415,7 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
       poolAdd(res.docs);
       const sum = res.docs.reduce((acc, d) => acc + (Number(d.downloads) || 0), 0);
       const exact = res.docs.length >= numFound && numFound > 0;
-      statsEl.textContent = `${numFound.toLocaleString()} ${cfg.countLabel(name)}`
+      statsEl.textContent = `${numFound.toLocaleString()} ${cfg.countLabel(displayName)}`
         + (sum > 0
           ? exact
             ? ` · ${formatCount(sum)} downloads`
@@ -430,10 +433,10 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
       <h3>Nothing found — কিছু পাওয়া যায়নি</h3>
       <p>${filtered
         ? 'No works match these filters — clear them or try a broader combination.'
-        : escapeHtml(cfg.emptyText(name))}</p>
+        : escapeHtml(cfg.emptyText(displayName))}</p>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px">
         ${filtered ? '<button type="button" class="btn-gold" id="taxonomy-clear-filters">Clear Filters</button>' : ''}
-        <a href="/search?q=${encodeURIComponent(name)}" class="${filtered ? 'btn-glass' : 'btn-gold'}" data-nav>Search “${escapeHtml(name)}”</a>
+        <a href="/search?q=${encodeURIComponent(name)}" class="${filtered ? 'btn-glass' : 'btn-gold'}" data-nav>Search “${escapeHtml(displayName)}”</a>
         <a href="/books" class="btn-glass" data-nav>Browse Books</a>
         <a href="/audio" class="btn-glass" data-nav>Browse Audio</a>
         <a href="/" class="btn-glass" data-nav>Explore Archives</a>

@@ -7,15 +7,15 @@
  * - Conditional Multi-Episode Playlist (NEVER shown for same-video quality variants!)
  * - 4-Tier Up Next Discovery + 5-Second Auto-Play Next Countdown
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261220a';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261220b';
 import {
   getVideoQualityLabel,
   getShortQualityTag,
   getCleanFormatLabel,
   isBrowserPlayableVideo
-} from '../utils/fileGrouper.js?v=20261220a';
-import { libraryStore } from '../store/libraryStore.js?v=20261220a';
-import { audioEngine } from '../components/audioEngine.js?v=20261220a';
+} from '../utils/fileGrouper.js?v=20261220b';
+import { libraryStore } from '../store/libraryStore.js?v=20261220b';
+import { audioEngine } from '../components/audioEngine.js?v=20261220b';
 import {
   escapeHtml,
   formatTimecode,
@@ -23,13 +23,14 @@ import {
   getInitials,
   limitCreatorName,
   deterministicFollowerCount,
-  icon
-} from '../utils/format.js?v=20261220a';
-import { updatePageSeo, reviewJsonLd, isoDurationFromSeconds, siteOrigin } from '../utils/seo.js?v=20261220a';
-import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261220a';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261220a';
-import { watchSkeletonHtml } from './itemSkeleton.js?v=20261220a';
-import { trackEvent } from '../services/analytics.js?v=20261220a';
+  icon,
+  cleanSubjectTags
+} from '../utils/format.js?v=20261220b';
+import { updatePageSeo, reviewJsonLd, isoDurationFromSeconds, siteOrigin } from '../utils/seo.js?v=20261220b';
+import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261220b';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261220b';
+import { watchSkeletonHtml } from './itemSkeleton.js?v=20261220b';
+import { trackEvent } from '../services/analytics.js?v=20261220b';
 
 const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const ASPECTS = [
@@ -188,7 +189,7 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
               <span>• ${escapeHtml(item.rights || 'Open Archive')}</span>
             </div>
             <p id="watch-fb-desc-text" style="margin:0;color:var(--text-secondary);font-size:0.9rem;white-space:pre-line;line-height:1.65">${escapeHtml(item.description || 'Streamed directly from the Internet Archive public cinema repository.')}</p>
-            ${(item.subjects || []).length ? `<div class="pill-strip" style="margin-top:12px">${item.subjects.slice(0, 10).map((sub) => `<a href="/search?q=${encodeURIComponent(`subject:"${sub}"`)}&type=movies" class="chip-pill" style="min-height:32px;font-size:0.75rem" data-nav>#${escapeHtml(sub)}</a>`).join('')}</div>` : ''}
+            ${cleanSubjectTags(item.subjects).length ? `<div class="pill-strip detail-chip-row" style="margin-top:12px">${cleanSubjectTags(item.subjects).slice(0, 10).map((sub) => `<a href="/search?q=${encodeURIComponent(`subject:"${sub}"`)}&type=movies" class="chip-pill" style="min-height:32px;font-size:0.75rem" data-nav>#${escapeHtml(sub)}</a>`).join('')}</div>` : ''}
           </section>
         </div>
         <aside style="min-width:0">
@@ -435,9 +436,9 @@ export async function renderVideoWatchPage({ root, params, query, navigate }) {
               ${escapeHtml(item.description || 'Streamed directly from the Internet Archive public cinema repository.')}
             </p>
             ${(item.description || '').length > 180 ? `<button type="button" id="watch-desc-toggle" style="margin-top:8px;color:var(--brand-gold);font-weight:700;font-size:0.84rem">Show more</button>` : ''}
-            ${(item.subjects || []).length ? `
-              <div class="pill-strip" style="margin-top:12px">
-                ${item.subjects.slice(0, 10).map((s) => `<a href="/search?q=${encodeURIComponent(`subject:"${s}"`)}&type=movies" class="chip-pill" style="min-height:32px;font-size:0.75rem" data-nav>#${escapeHtml(s)}</a>`).join('')}
+            ${cleanSubjectTags(item.subjects).length ? `
+              <div class="pill-strip detail-chip-row" style="margin-top:12px">
+                ${cleanSubjectTags(item.subjects).slice(0, 10).map((s) => `<a href="/search?q=${encodeURIComponent(`subject:"${s}"`)}&type=movies" class="chip-pill" style="min-height:32px;font-size:0.75rem" data-nav>#${escapeHtml(s)}</a>`).join('')}
               </div>
             ` : ''}
           </section>

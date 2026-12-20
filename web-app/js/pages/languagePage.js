@@ -17,14 +17,14 @@
  * itself is shown as the language name, and an empty result links
  * into search, so no /language/<anything> URL is ever a dead end.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261220a';
-import { escapeHtml, icon } from '../utils/format.js?v=20261220a';
-import { updatePageSeo } from '../utils/seo.js?v=20261220a';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261220a';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261220b';
+import { escapeHtml, icon, cleanSubjectTags } from '../utils/format.js?v=20261220b';
+import { updatePageSeo } from '../utils/seo.js?v=20261220b';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261220b';
 import {
   aggregateFacetValues, facetCheckboxListHtml, bindFacetExpand, readFacetSelection,
   facetClause, parseMultiParam, withCustomValue, renderCollectionStats
-} from '../components/facetFilter.js?v=20261220a';
+} from '../components/facetFilter.js?v=20261220b';
 
 /** archive.org / ISO 639 language codes → display names. */
 export const LANGUAGE_NAMES = {
@@ -289,7 +289,7 @@ export async function renderLanguagePage({ root, params, query }) {
     if (box) {
       box.innerHTML = facetCheckboxListHtml({
         name: 'tag',
-        items: aggregateFacetValues(loadedDocs, (d) => d.subjects || []),
+        items: aggregateFacetValues(loadedDocs, (d) => cleanSubjectTags(d.subjects)),
         selected: tags
       });
     }
