@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>404 — Page not found | LibraVault</title>
+<meta name="description" content="This page does not exist in LibraVault. Search the open archive or browse books, audiobooks, cinema and the Bengali collection." />
+<meta name="robots" content="noindex,follow" />
+<link rel="icon" href="/icons/icon-192.png" />
+<script>
+  // Match the app theme (same key as index.html) before first paint.
+  try {
+    var saved = localStorage.getItem('libravault_theme_mode') || 'dark';
+    var resolved = saved === 'system'
+      ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+      : saved;
+    document.documentElement.setAttribute('data-theme', resolved === 'light' ? 'light' : 'dark');
+  } catch (e) { /* default dark */ }
+</script>
+<style>
+  :root,[data-theme="dark"]{color-scheme:dark;--bg:#0A0D14;--surface:#111622;--card-top:#1A2234;--card-bottom:#111724;--border:rgba(45,57,82,.68);--text:#F3EFE6;--muted:#B4AC9E;--faint:#7F879A;--gold:#F5B749;--gold-hi:#FFDF9B;--gold-deep:#C78316;--gold-soft:rgba(245,183,73,.14);--gold-border:rgba(245,183,73,.36);--input:rgba(18,24,38,.92);--pill:rgba(255,255,255,.06);--shadow:0 18px 48px rgba(0,0,0,.45)}
+  [data-theme="light"]{color-scheme:light;--bg:#F5EFE3;--surface:#FFFDF9;--card-top:#FFFFFF;--card-bottom:#FAF5EA;--border:rgba(212,191,154,.88);--text:#1A1510;--muted:#5D5344;--faint:#6E6152;--gold:#A85A06;--gold-hi:#F0A22E;--gold-deep:#8C4900;--gold-soft:rgba(194,108,8,.12);--gold-border:rgba(194,108,8,.34);--input:rgba(255,253,249,.96);--pill:rgba(26,21,16,.055);--shadow:0 14px 36px rgba(64,46,18,.12)}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100svh;display:flex;align-items:center;justify-content:center;padding:28px 18px;background:radial-gradient(720px 420px at 50% -8%,var(--gold-soft),transparent 65%),var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
+  .card{width:100%;max-width:640px;text-align:center;background:linear-gradient(180deg,var(--card-top),var(--card-bottom));border:1px solid var(--border);border-radius:28px;box-shadow:var(--shadow);padding:clamp(28px,6vw,52px) clamp(20px,5vw,48px)}
+  .brand{font-family:Georgia,'Times New Roman',serif;letter-spacing:.22em;font-size:.8rem;font-weight:700;text-transform:uppercase;color:var(--gold)}
+  .code{font-family:Georgia,'Times New Roman',serif;font-size:clamp(5.2rem,20vw,9rem);line-height:1;margin:10px 0 2px;font-weight:700;background:linear-gradient(135deg,var(--gold-hi),var(--gold),var(--gold-deep));-webkit-background-clip:text;background-clip:text;color:transparent}
+  h1{font-family:Georgia,'Times New Roman',serif;font-size:clamp(1.35rem,4.5vw,1.8rem);margin:6px 0 10px}
+  .body{color:var(--muted);line-height:1.65;margin:0 auto 24px;max-width:46ch}
+  .path{font-family:ui-monospace,monospace;font-size:.85em;color:var(--gold);word-break:break-all}
+  form{display:flex;gap:10px;max-width:480px;margin:0 auto 22px}
+  input[type="search"]{flex:1;min-width:0;min-height:50px;padding:0 18px;border-radius:999px;border:1px solid var(--border);background:var(--input);color:var(--text);font:inherit;font-size:.95rem;outline:none}
+  input[type="search"]:focus{border-color:var(--gold-border);box-shadow:0 0 0 3px var(--gold-soft)}
+  button{min-height:50px;padding:0 24px;border:0;border-radius:999px;background:linear-gradient(135deg,var(--gold-hi),var(--gold),var(--gold-deep));color:#0B0E16;font:inherit;font-weight:700;cursor:pointer}
+  .links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:26px}
+  .links a{min-height:46px;padding:0 20px;display:inline-flex;align-items:center;border-radius:999px;border:1px solid var(--border);background:linear-gradient(180deg,var(--card-top),var(--card-bottom));color:var(--text);text-decoration:none;font-weight:600;font-size:.92rem}
+  .links a:hover{border-color:var(--gold-border);color:var(--gold)}
+  .links a.primary{background:linear-gradient(135deg,var(--gold-hi),var(--gold),var(--gold-deep));color:#0B0E16;border-color:transparent}
+  .cats-label{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 12px;font-weight:700}
+  .cats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .cats a{min-height:38px;padding:0 15px;display:inline-flex;align-items:center;border-radius:999px;background:var(--pill);border:1px solid var(--border);color:var(--muted);text-decoration:none;font-weight:600;font-size:.85rem}
+  .cats a:hover{color:var(--gold);border-color:var(--gold-border)}
+  @media (max-width:480px){form{flex-direction:column}button{width:100%}.links a{flex:1 1 42%;justify-content:center}}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand">LibraVault</div>
+  <div class="code" aria-hidden="true">404</div>
+  <h1>Page not found · পৃষ্ঠাটি পাওয়া যায়নি</h1>
+  <p class="body">The link may be old or mistyped<span id="path-wrap"> — <span class="path" id="path"></span></span>. No dead end though: search the open archive, or pick a shelf below.</p>
+  <form action="/search" method="get" role="search">
+    <input type="search" name="q" placeholder="Search books, audiobooks, films…" aria-label="Search the archive" autocomplete="off" />
+    <button type="submit">Search</button>
+  </form>
+  <nav class="links" aria-label="Main sections">
+    <a class="primary" href="/">Home</a>
+    <a href="/books">Books</a>
+    <a href="/video">Video</a>
+    <a href="/audio">Audio</a>
+    <a href="/bengali">বাংলা · Bengali</a>
+  </nav>
+  <p class="cats-label">Popular categories</p>
+  <nav class="cats" aria-label="Popular categories">
+    <a href="/tag/literature">Literature</a>
+    <a href="/tag/history">History</a>
+    <a href="/tag/philosophy">Philosophy</a>
+    <a href="/tag/poetry">Poetry</a>
+    <a href="/archive-collection/librivoxaudio">LibriVox Audiobooks</a>
+    <a href="/archive-collection/feature_films">Feature Films</a>
+    <a href="/archive-collection/nasa">NASA Images</a>
+    <a href="/collections">Collections</a>
+  </nav>
+</main>
+<script>
+  try {
+    var p = window.location.pathname;
+    if (p && p !== '/404.html') document.getElementById('path').textContent = p;
+    else document.getElementById('path-wrap').style.display = 'none';
+  } catch (e) { /* static text stands */ }
+</script>
+</body>
+</html>

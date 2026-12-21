@@ -4,9 +4,9 @@
  * ctx: { state, me, panel, alive, renderPanel, goto, confirmBox,
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
-import { esc, icon } from './shared.js?v=20261220b';
-import { showToast } from '../../components/ui.js?v=20261220b';
-import { SAFE_MODE_DEFAULT } from '../../config/siteMode.js?v=20261220b';
+import { esc, icon } from './shared.js?v=20261221a';
+import { showToast } from '../../components/ui.js?v=20261221a';
+import { SAFE_MODE_DEFAULT } from '../../config/siteMode.js?v=20261221a';
 
 /* Responsive fixes scoped to this tab (shell CSS lives in adminPage.js):
    heading + switch stay on one row at 320px (the paragraph moves to its

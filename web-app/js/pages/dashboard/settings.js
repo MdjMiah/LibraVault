@@ -1,10 +1,10 @@
 /** Dashboard section: Settings & shortcuts. */
-import { icon, escapeHtml } from '../../utils/format.js?v=20261220b';
-import { showToast } from '../../components/ui.js?v=20261220b';
-import { libraryStore } from '../../store/libraryStore.js?v=20261220b';
-import { APP_VERSION } from '../../config/version.js?v=20261220b';
-import { authStore } from '../../store/authStore.js?v=20261220b';
-import { photoUploadHtml, bindPhotoUpload } from '../../components/avatar.js?v=20261220b';
+import { icon, escapeHtml } from '../../utils/format.js?v=20261221a';
+import { showToast } from '../../components/ui.js?v=20261221a';
+import { libraryStore } from '../../store/libraryStore.js?v=20261221a';
+import { APP_VERSION } from '../../config/version.js?v=20261221a';
+import { authStore } from '../../store/authStore.js?v=20261221a';
+import { photoUploadHtml, bindPhotoUpload } from '../../components/avatar.js?v=20261221a';
 
 /* Scoped responsive fixes (specialist audit 2026-12-19):
    - Theme buttons used data-theme="light|dark", which collides with the

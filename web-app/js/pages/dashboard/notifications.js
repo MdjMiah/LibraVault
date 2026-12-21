@@ -1,6 +1,6 @@
 /** Dashboard section: Notifications. */
-import { icon } from '../../utils/format.js?v=20261220b';
-import { notificationCardHtml, bindNotificationCard } from '../../components/notificationCard.js?v=20261220b';
+import { icon } from '../../utils/format.js?v=20261221a';
+import { notificationCardHtml, bindNotificationCard } from '../../components/notificationCard.js?v=20261221a';
 
 /* Scoped responsive fixes (specialist audit 2026-12-19): the switch was a
    52x30 tap target and the test button 37px tall on phones; the disabled

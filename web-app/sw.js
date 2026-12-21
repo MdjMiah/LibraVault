@@ -7,7 +7,7 @@ const CACHE = 'libravault-shell-v3';
 // offline. STAMP: update ?v= with the release stamp (a stale stamp
 // still precaches current bytes — static serving ignores the query —
 // but the cache key then misses the page's stamped requests).
-const SHELL = ['/', '/index.html', '/manifest.json', '/css/tokens.css?v=20261220b', '/css/layout.css?v=20261220b', '/css/components.css?v=20261220b', '/css/players.css?v=20261220b', '/js/app.js?v=20261220b', '/icons/icon-192.png', '/icons/icon-512.png'];
+const SHELL = ['/', '/index.html', '/manifest.json', '/css/tokens.css?v=20261221a', '/css/layout.css?v=20261221a', '/css/components.css?v=20261221a', '/css/players.css?v=20261221a', '/js/app.js?v=20261221a', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });

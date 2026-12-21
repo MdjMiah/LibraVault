@@ -276,7 +276,7 @@ export function loadLangStrings(code) {
   if (STRINGS[code]) return Promise.resolve(true);
   if (!isLang(code)) return Promise.resolve(false);
   if (!dictLoads.has(code)) {
-    dictLoads.set(code, import(`./i18n-strings/${code}.js?v=20261220b`)
+    dictLoads.set(code, import(`./i18n-strings/${code}.js?v=20261221a`)
       .then((mod) => {
         if (!mod?.default || typeof mod.default !== 'object') return false;
         STRINGS[code] = mod.default;
@@ -450,8 +450,8 @@ function trackEvent(name, params = {}) {
       return;
     }
     if (!analyticsPromise) {
-      analyticsPromise = import('./services/analyticsService.js?v=20261220b')
-        .catch(() => import('./services/analytics.js?v=20261220b'))
+      analyticsPromise = import('./services/analyticsService.js?v=20261221a')
+        .catch(() => import('./services/analytics.js?v=20261221a'))
         .catch(() => null);
     }
     analyticsPromise.then((mod) => {

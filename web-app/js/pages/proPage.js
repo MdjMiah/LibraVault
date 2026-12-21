@@ -4,15 +4,15 @@
  * upgrade checkout. Payment + account upgrade go through the shared
  * data/payment services; in demo mode no real money moves.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261220b';
-import { updatePageSeo } from '../utils/seo.js?v=20261220b';
-import { showToast } from '../components/ui.js?v=20261220b';
-import { authStore } from '../store/authStore.js?v=20261220b';
-import { getSettings, updateUser, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261220b';
-import * as dataService from '../services/dataService.js?v=20261220b';
-import { pay } from '../services/paymentService.js?v=20261220b';
-import { mountCouponField } from '../components/couponField.js?v=20261220b';
-import { mountGiftPro, mountRedeemGift } from '../components/commerceWidgets.js?v=20261220b';
+import { escapeHtml, icon } from '../utils/format.js?v=20261221a';
+import { updatePageSeo } from '../utils/seo.js?v=20261221a';
+import { showToast } from '../components/ui.js?v=20261221a';
+import { authStore } from '../store/authStore.js?v=20261221a';
+import { getSettings, updateUser, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261221a';
+import * as dataService from '../services/dataService.js?v=20261221a';
+import { pay } from '../services/paymentService.js?v=20261221a';
+import { mountCouponField } from '../components/couponField.js?v=20261221a';
+import { mountGiftPro, mountRedeemGift } from '../components/commerceWidgets.js?v=20261221a';
 
 /* Analytics: fire-and-forget, NO PII — plan/price only, never email,
    name, or user id. The shared analytics service is lazy-loaded so a
@@ -26,8 +26,8 @@ function trackEvent(name, params = {}) {
       return;
     }
     if (!analyticsPromise) {
-      analyticsPromise = import('../services/analyticsService.js?v=20261220b')
-        .catch(() => import('../services/analytics.js?v=20261220b'))
+      analyticsPromise = import('../services/analyticsService.js?v=20261221a')
+        .catch(() => import('../services/analytics.js?v=20261221a'))
         .catch(() => null);
     }
     analyticsPromise.then((mod) => {

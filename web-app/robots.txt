@@ -20,6 +20,5 @@ Disallow: /dl/
 Disallow: /search?*
 
 Sitemap: https://ebookmela.co.in/sitemap-index.xml
-Sitemap: https://ebookmela.co.in/sitemap.xml
 # Bare /sitemap-items.xml is NOT listed: it only repeats the index
 # above, and pointing crawlers at both doubles sitemap crawl cost.

@@ -2093,3 +2093,19 @@ html:not([lang="en"]) #detail-about-text { margin-bottom: 42px !important; }
   .detail-info .detail-chip-row { justify-content: center; }
   .detail-about-card .detail-chip-row { justify-content: flex-start; }
 }
+
+/* Branded 404 (2026-12-21) — mirrors static web-app/404.html */
+.lv-404{max-width:640px;margin:clamp(20px,6vh,56px) auto;text-align:center;background:linear-gradient(180deg,var(--card-top),var(--card-bottom));border:1px solid var(--card-border);border-radius:var(--radius-xl);box-shadow:var(--card-shadow);padding:clamp(28px,6vw,52px) clamp(20px,5vw,48px)}
+.lv-404-brand{font-family:var(--font-brand);letter-spacing:.22em;font-size:.8rem;font-weight:700;text-transform:uppercase;color:var(--brand-gold)}
+.lv-404-code{font-family:var(--font-editorial);font-size:clamp(5.2rem,20vw,9rem);line-height:1;margin:10px 0 2px;font-weight:700;background:linear-gradient(135deg,var(--brand-gold-highlight),var(--brand-gold),var(--brand-gold-deep));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lv-404-title{font-family:var(--font-editorial);font-size:clamp(1.35rem,4.5vw,1.8rem);margin:6px 0 10px;color:var(--text-primary)}
+.lv-404-body{color:var(--text-secondary);line-height:1.65;margin:0 auto 24px;max-width:46ch;overflow-wrap:anywhere}
+.lv-404-search{display:flex;gap:10px;max-width:480px;margin:0 auto 22px}
+.lv-404-search input[type="search"]{flex:1;min-width:0;min-height:50px;padding:0 18px;border-radius:var(--radius-pill);border:1px solid var(--card-border);background:var(--input-bg);color:var(--text-primary);font:inherit;font-size:.95rem;outline:none}
+.lv-404-search input[type="search"]:focus{border-color:var(--brand-gold-border);box-shadow:0 0 0 3px var(--brand-gold-soft)}
+.lv-404-links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:26px}
+.lv-404-links a{text-decoration:none}
+.lv-404-cats-label{margin:0 0 12px}
+.lv-404-cats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.lv-404-cats a{text-decoration:none}
+@media (max-width:480px){.lv-404-search{flex-direction:column}.lv-404-search .btn-gold{width:100%}.lv-404-links a{flex:1 1 42%;justify-content:center}}

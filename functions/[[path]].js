@@ -174,6 +174,64 @@ async function shellHtml(env, url) {
 }
 
 /**
+ * Branded 404 + explicit SPA shell (2026-12-21).
+ * web-app/404.html is Cloudflare Pages' custom-404 file: unmatched
+ * static paths (unknown routes outside _routes.json, missing assets)
+ * are served it WITH a real 404 status — no Function quota spent.
+ * The flip side: next() on a known SPA route would now also land on
+ * 404.html (no static file matches /creator/:name etc.), so every
+ * known-route human/bot fallback below serves the shell explicitly
+ * via shellResponse(), and unknown Function-routed paths return
+ * notFoundResponse() — real 404, noindex, search + shelves, never a
+ * soft-200 and never a dead end. Legacy aliases redirect BEFORE
+ * either (legacyRedirect runs first in onRequest).
+ */
+async function shellResponse(env, url, next) {
+  try {
+    const res = await env.ASSETS.fetch(new URL('/index.html', url.origin));
+    if (res && res.ok) return res;
+  } catch { /* fall through */ }
+  return next();
+}
+
+async function notFoundResponse(env, url) {
+  const headers = {
+    'content-type': 'text/html; charset=UTF-8',
+    'cache-control': 'public, max-age=300',
+    'x-robots-tag': 'noindex, follow',
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'strict-origin-when-cross-origin'
+  };
+  try {
+    const res = await env.ASSETS.fetch(new URL('/404.html', url.origin));
+    if (res && res.ok) {
+      return new Response(await res.text(), { status: 404, headers });
+    }
+  } catch { /* inline fallback below */ }
+  return new Response(
+    '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" />' +
+    '<title>404 — Page not found | LibraVault</title>' +
+    '<meta name="robots" content="noindex,follow" /></head><body>' +
+    '<h1>404 — Page not found</h1><p><a href="/">Home</a> · ' +
+    '<a href="/books">Books</a> · <a href="/video">Video</a> · ' +
+    '<a href="/audio">Audio</a> · <a href="/bengali">Bengali</a> · ' +
+    '<a href="/search">Search</a></p></body></html>',
+    { status: 404, headers });
+}
+
+// Real SPA routes (mirror web-app/js/app.js router.add list): these
+// get the shell with 200; anything else the Function sees that legacy
+// rescue did not claim is a genuine unknown -> branded 404.
+const KNOWN_SPA_ROUTE = new RegExp(
+  '^/(?:books|audio|video|images|software|bengali|search|collections|' +
+  'library|offline|tools|settings|features|updates|login|signup|' +
+  'dashboard|leaderboard|admin|download|pro|donate|products|blog|' +
+  'about|contact|privacy|terms|dmca|faq|wishlist|quiz|redeem|gift)/?$' +
+  '|^/(?:language|creator|tag|archive-collection|uploader|year|' +
+  'publisher|collection|product|blog|offline)/[^/]+/?$', 'i');
+const EXACT_ITEM_ROUTE = /^\/(item|book|watch|audio|read|image|software)\/[^/?#]+\/?$/i;
+
+/**
  * Human item page: static shell + cover resource hints, zero
  * metadata fetch.
  *
@@ -223,10 +281,10 @@ async function humanItemPreloadResponse({ url, env, next }, rawId) {
   } catch {
     identifier = String(rawId || '').trim();
   }
-  if (!identifier || identifier.length > 255) return next();
+  if (!identifier || identifier.length > 255) return shellResponse(env, url, next);
   try {
     const assetRes = await env.ASSETS.fetch(new URL('/index.html', url.origin));
-    if (!assetRes || !assetRes.ok) return next();
+    if (!assetRes || !assetRes.ok) return shellResponse(env, url, next);
     let html = await assetRes.text();
     const cover = `https://archive.org/services/img/${encodeURIComponent(identifier)}`;
     const hints = [];
@@ -255,7 +313,7 @@ async function humanItemPreloadResponse({ url, env, next }, rawId) {
     } else if (/<\/head>/i.test(html)) {
       html = html.replace(/<\/head>/i, `${injection}\n</head>`);
     } else {
-      return next();
+      return shellResponse(env, url, next);
     }
     return new Response(html, {
       headers: {
@@ -275,12 +333,12 @@ async function humanItemPreloadResponse({ url, env, next }, rawId) {
         // preconnect hints on item pages (>4). Cover/CSS preloads
         // stay: starting them from headers/103 is their purpose,
         // and the matching <link> tags are deduped by the browser.
-        link: `<${cover}>; rel=preload; as=image; fetchpriority=high, </css/tokens.css?v=20261220b>; rel=preload; as=style, </css/layout.css?v=20261220b>; rel=preload; as=style, </css/components.css?v=20261220b>; rel=preload; as=style, </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"`,
+        link: `<${cover}>; rel=preload; as=image; fetchpriority=high, </css/tokens.css?v=20261221a>; rel=preload; as=style, </css/layout.css?v=20261221a>; rel=preload; as=style, </css/components.css?v=20261221a>; rel=preload; as=style, </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"`,
         vary: 'User-Agent'
       }
     });
   } catch {
-    return next();
+    return shellResponse(env, url, next);
   }
 }
 
@@ -298,7 +356,7 @@ async function genericBotResponse({ url, env, next }, heading, intro, { robots =
       injectBotBody(html, buildGenericBody({ heading, intro })),
       BOT_CACHE_SHORT, { robots });
   } catch {
-    return next();
+    return shellResponse(env, url, next);
   }
 }
 
@@ -401,7 +459,7 @@ async function creatorSeoResponse({ url, env, next }, rawName) {
     }));
     return botHtmlResponse(html, docs.length ? BOT_CACHE : BOT_CACHE_SHORT);
   } catch {
-    return next();
+    return shellResponse(env, url, next);
   }
 }
 
@@ -462,7 +520,7 @@ async function languageSeoResponse({ url, env, next }, rawCode) {
     }));
     return botHtmlResponse(html, docs.length ? BOT_CACHE : BOT_CACHE_SHORT);
   } catch {
-    return next();
+    return shellResponse(env, url, next);
   }
 }
 
@@ -563,7 +621,7 @@ async function facetSeoResponse({ url, env, next }, kind, rawValue) {
     }));
     return botHtmlResponse(html, docs.length ? BOT_CACHE : BOT_CACHE_SHORT);
   } catch {
-    return next();
+    return shellResponse(env, url, next);
   }
 }
 
@@ -675,7 +733,7 @@ async function taxonomySeoResponse({ url, env, next }, kind, rawValue) {
     }));
     return botHtmlResponse(html, docs.length ? BOT_CACHE : BOT_CACHE_SHORT);
   } catch {
-    return next();
+    return shellResponse(env, url, next);
   }
 }
 
@@ -885,7 +943,7 @@ async function hubSeoResponse({ url, env, next }, page) {
     return botHtmlResponse(html,
       page.facet && !docs.length ? BOT_CACHE_SHORT : BOT_CACHE);
   } catch {
-    return next();
+    return shellResponse(env, url, next);
   }
 }
 
@@ -912,7 +970,7 @@ export async function onRequest(context) {
       if (BOT_UA_REGEX.test(ua)) {
         return creatorSeoResponse({ url, env, next }, creatorMatch[1]);
       }
-      return next();
+      return shellResponse(env, url, next);
     }
     const languageMatch = LANGUAGE_ROUTE_REGEX.exec(url.pathname);
     if (languageMatch) {
@@ -922,7 +980,7 @@ export async function onRequest(context) {
       if (BOT_UA_REGEX.test(ua)) {
         return languageSeoResponse({ url, env, next }, languageMatch[1]);
       }
-      return next();
+      return shellResponse(env, url, next);
     }
     const yearMatch = YEAR_ROUTE_REGEX.exec(url.pathname);
     if (yearMatch) {
@@ -931,14 +989,14 @@ export async function onRequest(context) {
       if (BOT_UA_REGEX.test(ua)) {
         return facetSeoResponse({ url, env, next }, 'year', yearMatch[1]);
       }
-      return next();
+      return shellResponse(env, url, next);
     }
     const publisherMatch = PUBLISHER_ROUTE_REGEX.exec(url.pathname);
     if (publisherMatch) {
       if (BOT_UA_REGEX.test(ua)) {
         return facetSeoResponse({ url, env, next }, 'publisher', publisherMatch[1]);
       }
-      return next();
+      return shellResponse(env, url, next);
     }
     const taxonomyMatch = TAXONOMY_ROUTE_REGEX.exec(url.pathname);
     if (taxonomyMatch) {
@@ -947,7 +1005,7 @@ export async function onRequest(context) {
       if (BOT_UA_REGEX.test(ua)) {
         return taxonomySeoResponse({ url, env, next }, taxonomyMatch[1].toLowerCase(), taxonomyMatch[2]);
       }
-      return next();
+      return shellResponse(env, url, next);
     }
     if (BOT_UA_REGEX.test(ua)) {
       const hubPath = url.pathname === '/'
@@ -966,19 +1024,23 @@ export async function onRequest(context) {
     }
     const legacy = await legacyRedirect(url);
     if (legacy) return legacy;
-    // SPA fallback (replaces _redirects /* /index.html 200, which
-    // shadowed Pages Functions and served HTML for sitemap XML,
-    // legacy redirects and bot SEO): extensionless routes get the
-    // shell; asset-like paths keep the static 404 via next().
+    // Known SPA route -> shell 200. Unknown extensionless route ->
+    // branded 404 with a REAL 404 status (was soft-200 shell).
+    // Asset-like paths keep next(): Pages serves 404.html with 404.
     if (request.method === 'GET' && !/\.[a-z0-9]{2,8}$/i.test(url.pathname)) {
-      try {
-        const shell = await env.ASSETS.fetch(new URL('/index.html', url.origin));
-        if (shell && shell.ok) return shell;
-      } catch { /* fall through */ }
+      if (url.pathname === '/' || KNOWN_SPA_ROUTE.test(url.pathname)) {
+        return shellResponse(env, url, next);
+      }
+      return notFoundResponse(env, url);
     }
     return next();
   }
 
+  if (!EXACT_ITEM_ROUTE.test(url.pathname)) {
+    const legacy = await legacyRedirect(url);
+    if (legacy) return legacy;
+    return notFoundResponse(env, url);
+  }
   const routeKind = match[1].toLowerCase();
   const isBot = BOT_UA_REGEX.test(ua);
 
@@ -1004,15 +1066,15 @@ export async function onRequest(context) {
         return humanItemPreloadResponse({ url, env, next }, preloadMatch[2]);
       }
     }
-    return next();
+    return shellResponse(env, url, next);
   }
 
   let identifier;
   try {
     identifier = decodeURIComponent(match[2]);
   } catch {
-    // Malformed percent-encoding: plain shell, never a 500.
-    return next();
+    // Malformed percent-encoding: branded 404, never a 500.
+    return notFoundResponse(env, url);
   }
 
   // Canonical route control (2026-12-18): a wrong-type URL (e.g. a book id
@@ -1149,6 +1211,6 @@ export async function onRequest(context) {
     return botHtmlResponse(html, BOT_CACHE,
       adult ? { robots: 'noindex,follow' } : {});
   } catch {
-    return next();
+    return shellResponse(env, url, next);
   }
 }

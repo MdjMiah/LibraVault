@@ -5,12 +5,12 @@
  * removable active-filter chips, and a right-side filter drawer
  * (license / sort / language / year) so everything is at hand.
  */
-import { searchArchive } from '../services/archiveApi.js?v=20261220b';
-import { trackEvent } from '../services/analytics.js?v=20261220b';
-import { libraryStore } from '../store/libraryStore.js?v=20261220b';
-import { escapeHtml, icon } from '../utils/format.js?v=20261220b';
-import { updatePageSeo } from '../utils/seo.js?v=20261220b';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261220b';
+import { searchArchive } from '../services/archiveApi.js?v=20261221a';
+import { trackEvent } from '../services/analytics.js?v=20261221a';
+import { libraryStore } from '../store/libraryStore.js?v=20261221a';
+import { escapeHtml, icon } from '../utils/format.js?v=20261221a';
+import { updatePageSeo } from '../utils/seo.js?v=20261221a';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261221a';
 
 const MEDIA_TABS = [
   { id: 'all', label: 'All', icon: 'explore' },

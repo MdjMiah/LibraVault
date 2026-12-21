@@ -13,10 +13,19 @@
  *      version lives in its own tiny module so the shell does not
  *      download this whole history file on first paint.
  */
-import { APP_VERSION } from '../config/version.js?v=20261220b';
+import { APP_VERSION } from '../config/version.js?v=20261221a';
 export { APP_VERSION };
 
 export const UPDATES = [
+  {
+    version: '1.11.2',
+    date: '2026-12-21',
+    time: 'Night IST',
+    title: 'Branded 404 page',
+    items: [
+      { tag: 'New', text: 'Lost pages now show a helpful LibraVault 404 with search and popular links.' },
+    ],
+  },
   {
     version: '1.11.1',
     date: '2026-12-20',
