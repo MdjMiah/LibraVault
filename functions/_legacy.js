@@ -6,19 +6,31 @@
  *   identifier found + verified on archive.org -> 301 /item/<id> (query kept)
  *   otherwise -> 302 /search?q=<slug words> so the visitor still lands useful.
  * Legacy topic pages (2026-12-20, ~159K in Search Console "Blocked 4xx"):
- *   /topic/<slug> (and /topics/) -> 301 /tag/<slug words>, the current
+ *   /topic/<slug> (and /topics/) -> 301 /tag/<clean slug>, the current
  *   subject page; a slug that cannot be a tag -> 302 /search?q=<words>;
  *   bare /topic -> 301 /search. Purely syntactic — NO archive.org fetch,
  *   so a crawl of 159K topic URLs costs one cheap redirect each and can
  *   never 4xx/dead-end (an empty tag page still offers search + hubs).
  * Legacy author pages (2026-12-20): /author/<name> (and /authors/)
- *   -> 301 /creator/<name>, same syntactic rules; junk/placeholder/
+ *   -> 301 /creator/<clean slug>, same syntactic rules; junk/placeholder/
  *   numeric names -> 302 /search, bare /author -> 301 /search.
+ * Clean-slug canonicals (2026-12-22): every taxonomy legacy target is
+ *   emitted through taxonomySlug(kind, value) from ./_slug.js — the same
+ *   API the current routes canonicalise with — so encoded commas/spaces
+ *   (/author/Doe%2C%20John, /topic/film%20noir) land on the clean slug
+ *   (/creator/john-doe — catalogue 'Last, First' reorders —
+ *   /tag/film-noir) in ONE hop, never via an
+ *   intermediate %20/%2C URL that would redirect again. Covers all
+ *   taxonomy kinds: creator, tag, archive-collection (exact archive id,
+ *   spaces/commas -> the id's own underscore), uploader, publisher,
+ *   language, year. Item legacy is the exception: the typed canonical
+ *   (/book/, /watch/…) keeps the ORIGINAL archive identifier byte-exact.
  * Plausible old/bookmarked routes (2026-12-20): /recent, /latest,
  *   /popular, /trending, /signin … -> 301 live equivalent (alias
  *   tables below; most also static rules in web-app/_redirects).
  * Current routes and static assets pass through untouched (return null).
  */
+import { taxonomySlug } from './_slug.js';
 const KNOWN = new Set(['', 'about', 'admin', 'audio', 'bengali', 'blog', 'book',
   'books', 'collection', 'collections', 'contact', 'dashboard', 'dmca', 'donate',
   'download', 'faq', 'features', 'gift', 'image', 'images', 'item', 'leaderboard',
@@ -41,8 +53,10 @@ const TOPIC_JUNK = new Set(['index', 'page', 'feed', 'rss', 'amp', 'topic',
   'uncategorised', 'category', 'categories']);
 // Legacy author pages: /author/<name>[/anything…] -> /creator/<name>.
 const AUTHOR_PREFIX = /^\/authors?(?:\/+([^/?#]+))?(?:\/.*)?$/i;
-// Legacy collection pages: /collections/<slug> -> /archive-collection/<slug>
-// (slug is archive collection id, keep as-is lowercase, no spaces).
+// Legacy collection pages: /collections/<slug> -> /archive-collection/<id>
+// (slug is the archive collection id: keep it exact — dots, hyphens,
+// underscores; only spaces/commas become the id's underscore, and the
+// slug API lowercases it, its canonical form).
 // Plural ONLY: singular /collection/:id is the live user-shelf route
 // and must reach the SPA (it was 301'ing away — broken share links).
 const COLLECTION_PREFIX = /^\/collections(?:\/+([^/?#]+))?(?:\/.*)?$/i;
@@ -166,7 +180,13 @@ export const LEGACY_TREE_ALIASES = {
   'trending': '/search?sort=downloads+desc',
   'whats-new': '/updates'
 };
+// Plural/synonym legacy prefix -> taxonomy kind it carries a value for.
+// Every taxonomy type has one: creator (creators), tag (categories/
+// genre/subject/tags), archive-collection (archive-collections),
+// uploader (uploaders), publisher, language, year. topic/author/
+// collections have dedicated prefix regexes above.
 export const LEGACY_SLUG_ALIASES = {
+  'archive-collections': 'archive-collection',
   'categories': 'topic',
   'category': 'topic',
   'creators': 'author',
@@ -177,6 +197,7 @@ export const LEGACY_SLUG_ALIASES = {
   'subject': 'topic',
   'subjects': 'topic',
   'tags': 'topic',
+  'uploaders': 'uploader',
   'years': 'year'
 };
 export const LEGACY_BARE_ALIASES = {
@@ -267,6 +288,47 @@ export function authorName(raw) {
   return s;
 }
 
+// decodeURIComponent that never throws: a malformed %-sequence in a
+// legacy path (%E0%A4%A) must rescue to search, not 500 the Function.
+function safeDecode(raw) {
+  try { return decodeURIComponent(String(raw || '')); }
+  catch { return String(raw || ''); }
+}
+
+/**
+ * Clean a legacy collection slug to the exact archive collection id:
+ * decode, drop a file extension, and turn separator runs a legacy URL
+ * may carry (encoded spaces/commas/semicolons/plus) into the underscore
+ * archive ids themselves use (feature%20films / feature%2Cfilms ->
+ * feature_films). Dots and hyphens stay byte-exact (taxonomySlug
+ * lowercases the id, the canonical collection form). Returns ''
+ * when what is left cannot be an id (caller falls back to search).
+ */
+export function collectionId(raw) {
+  const id = safeDecode(raw)
+    .replace(/\.(html?|php|json|xml|rss|amp)$/i, '')
+    .trim()
+    .replace(/[\s,;+]+/g, '_')
+    .replace(/_{2,}/g, '_')
+    .replace(/^[._-]+|[._-]+$/g, '');
+  if (id.length > 121 || id.includes('..')
+    || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id)) return '';
+  return id;
+}
+
+// Legacy language values may be names, not codes (/languages/english);
+// the canonical /language/:code page is keyed by code. Common names
+// only — anything else that is not already a code goes to search.
+const LANGUAGE_NAMES = {
+  arabic: 'ara', assamese: 'asm', bangla: 'ben', bengali: 'ben',
+  chinese: 'chi', english: 'eng', french: 'fre', german: 'deu',
+  gujarati: 'guj', hindi: 'hin', italian: 'ita', japanese: 'jpn',
+  kannada: 'kan', korean: 'kor', malayalam: 'mal', marathi: 'mar',
+  odia: 'ori', oriya: 'ori', panjabi: 'pan', persian: 'per',
+  portuguese: 'por', punjabi: 'pan', russian: 'rus', sanskrit: 'san',
+  spanish: 'spa', tamil: 'tam', telugu: 'tel', urdu: 'urd'
+};
+
 export function legacyCandidate(url) {
   const path = url.pathname.replace(/\/+$/, '') || '/';
   const first = (path.split('/')[1] || '').toLowerCase();
@@ -297,6 +359,7 @@ export function legacyCandidate(url) {
       if (segments.length < 2) return { alias: LEGACY_ALIASES[aliasName] };
       if (slugKind === 'topic') return { topic: segments[1] };
       if (slugKind === 'author') return { author: segments[1] };
+      if (slugKind === 'archive-collection') return { collection: segments[1] };
       return { facet: slugKind, value: segments[1] };
     }
     if (LEGACY_TREE_ALIASES[aliasName]) return { alias: LEGACY_TREE_ALIASES[aliasName] };
@@ -309,11 +372,13 @@ export function legacyCandidate(url) {
   if (qid && !KNOWN.has(first)) return { id: qid };
   if (KNOWN.has(first) && !ID_PREFIX.test(path)) return null;
   const m = ID_PREFIX.exec(path);
-  if (m) return { id: decodeURIComponent(m[1]).replace(/\.(html?|php)$/i, '') };
+  // Item id stays byte-exact (never slugified); safeDecode only undoes
+  // the URL encoding, malformed %-sequences rescue to search below.
+  if (m) return { id: safeDecode(m[1]).replace(/\.(html?|php)$/i, '') };
   if (KNOWN.has(first)) return null;
   // Bare slug: /some-book-title, /some_book.html, /2023/05/some-title
   const slug = path.split('/').filter(Boolean).pop() || '';
-  return { slug: decodeURIComponent(slug).replace(/\.(html?|php)$/i, '') };
+  return { slug: safeDecode(slug).replace(/\.(html?|php)$/i, '') };
 }
 
 export async function legacyRedirect(url, fetchFn = fetch) {
@@ -324,13 +389,17 @@ export async function legacyRedirect(url, fetchFn = fetch) {
   ['id', 'identifier', 'item'].forEach((k) => keep.delete(k));
   const qs = keep.toString() ? `?${keep}` : '';
   if (cand.collection !== undefined) {
-    let slug = '';
-    try { slug = decodeURIComponent(cand.collection); } catch { slug = cand.collection; }
-    slug = slug.replace(/\.(html?|php|json|xml)$/i, '').trim();
-    if (/^[A-Za-z0-9][A-Za-z0-9._-]{1,120}$/.test(slug)) {
-      return Response.redirect(`${url.origin}/archive-collection/${encodeURIComponent(slug)}${qs}`, 301);
+    // Exact archive id (feature_films), one hop: encoded spaces/commas
+    // become the id's underscore first, then the shared slug API emits
+    // the canonical segment — never an intermediate %20/%2C URL.
+    const id = collectionId(cand.collection);
+    const slug = id && taxonomySlug('archive-collection', id);
+    if (slug) {
+      return Response.redirect(`${url.origin}/archive-collection/${slug}${qs}`, 301);
     }
-    keep.set('q', slug.replace(/[-_]+/g, ' ').slice(0, 120));
+    keep.set('q', safeDecode(cand.collection)
+      .replace(/\.(html?|php|json|xml|rss|amp)$/i, '')
+      .replace(/[-_+,;\s]+/g, ' ').trim().slice(0, 120));
     return Response.redirect(`${url.origin}/search?${keep}`, 302);
   }
   if (cand.alias !== undefined) {
@@ -342,27 +411,43 @@ export async function legacyRedirect(url, fetchFn = fetch) {
     return Response.redirect(`${url.origin}${targetPath}${suffix}`, 301);
   }
   if (cand.facet !== undefined) {
-    // /publishers/<name> /languages/<code> /years/<yyyy> -> facet page;
+    // /publishers/<name> /uploaders/<name> /languages/<code|name>
+    // /years/<yyyy> -> facet page at its clean slug, one hop (encoded
+    // commas/spaces cleaned here, never via a %20/%2C intermediate);
     // a value that cannot be that facet lands on search, never 4xx.
-    let value = '';
-    try { value = decodeURIComponent(cand.value); } catch { value = cand.value; }
-    value = value.replace(/\.(html?|php|json|xml|rss|amp)$/i, '').trim();
-    const valid = cand.facet === 'language' ? /^[a-z0-9_-]{2,10}$/i.test(value)
-      : cand.facet === 'year' ? /^\d{3,4}s?$/i.test(value)
-      : slugWords(value).length >= 2;
-    if (valid) {
-      const facetValue = cand.facet === 'publisher' ? slugWords(value) : value.toLowerCase();
-      return Response.redirect(
-        `${url.origin}/${cand.facet}/${encodeURIComponent(facetValue)}${qs}`, 301);
+    const value = safeDecode(cand.value)
+      .replace(/\.(html?|php|json|xml|rss|amp)$/i, '').trim();
+    let facetValue = '';
+    if (cand.facet === 'language') {
+      const v = value.toLowerCase().replace(/[\s,;]+/g, '-');
+      facetValue = LANGUAGE_NAMES[v]
+        || (/^[a-z0-9_-]{2,10}$/.test(v) ? v : '');
+    } else if (cand.facet === 'year') {
+      const v = value.replace(/[\s,]+/g, '');
+      facetValue = /^\d{3,4}(?:-\d{3,4})?s?$/i.test(v) ? v.toLowerCase() : '';
+    } else if (cand.facet === 'publisher') {
+      const words = slugWords(value);
+      facetValue = words.length >= 2 ? words : '';
+    } else { // uploader: archive username/email — slug API cleans it
+      const words = slugWords(value);
+      facetValue = words && !AUTHOR_JUNK.has(words.toLowerCase()) ? value : '';
+    }
+    const slug = facetValue && taxonomySlug(cand.facet, facetValue);
+    if (slug) {
+      return Response.redirect(`${url.origin}/${cand.facet}/${slug}${qs}`, 301);
     }
     keep.set('q', value.replace(/[-_+/\\]+/g, ' ').slice(0, 120));
     return Response.redirect(`${url.origin}/search?${keep}`, 302);
   }
   if (cand.topic !== undefined || cand.author !== undefined) {
     const rawSlug = cand.topic !== undefined ? cand.topic : cand.author;
+    const kind = cand.topic !== undefined ? 'tag' : 'creator';
     const value = cand.topic !== undefined ? topicTag(rawSlug) : authorName(rawSlug);
-    const target = value
-      && `/${cand.topic !== undefined ? 'tag' : 'creator'}/${encodeURIComponent(value)}`;
+    // Clean slug in ONE hop: Doe%2C%20John -> /creator/doe-john and
+    // film%20noir -> /tag/film-noir directly, never via the encoded
+    // name URL the current route would only redirect again.
+    const slug = value && taxonomySlug(kind, value);
+    const target = slug && `/${kind}/${slug}`;
     if (target) {
       // Filter params (?type=&lang=&sort=…) carry over — /tag/:name
       // honours the same spellings; unknown params are ignored there.

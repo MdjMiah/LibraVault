@@ -75,7 +75,24 @@
  * Static facet types (creators/tags/…) each own one file and use
  * distinct routes; their staticPaths are globally unique (the
  * /bengali hub lives only in the static sitemap.xml, NOT repeated
- * in the languages file). disjointConfigProblems() below machine-
+ * in the languages file).
+ *
+ * CLEAN TAXONOMY SLUGS: every taxonomy URL the sitemap emits —
+ * creator / tag / language / year / publisher / uploader /
+ * collection (/archive-collection/) — is the clean slug form
+ * /<route>/<taxonomySlug(kind, value)> from functions/_slug.js,
+ * never the raw value percent-encoded (no %2C / %20 taxonomy URLs:
+ * "Dickens, Charles" lists as /creator/charles-dickens, not
+ * /creator/Dickens%2C%20Charles). Values whose slug is empty or
+ * still dirty are dropped, and collisions AFTER slugify are
+ * deduped (first/most-popular value wins), so partition counts and
+ * estimatedCount below always describe the deduped slug list, not
+ * the raw source list. There is no static uploader list, so no
+ * uploader URLs are emitted today; taxonomySitemapPaths() already
+ * supports the kind if one is ever added. Item URLs are NOT
+ * taxonomy URLs: they keep the original archive.org identifier as
+ * the canonical segment, never slugified (see itemUrl()).
+ * disjointConfigProblems() below machine-
  * checks all of this; functions/sitemap-items.xml.js additionally
  * re-checks every returned doc against the type's exclusions
  * (belongsToHigherPriorityType) so even a Solr quirk or a stripped
@@ -105,6 +122,7 @@
  * Files in functions/ starting with "_" are helpers, not routes.
  */
 import { SAFE_LICENSE_CLAUSE } from './_safeMode.js';
+import { taxonomySlug } from './_slug.js';
 import { CREATOR_NAMES } from './_creators.js';
 import { POPULAR_TAGS, POPULAR_ARCHIVE_COLLECTIONS } from './_tags.js';
 import { PUBLISHER_NAMES } from './_publishers.js';
@@ -128,6 +146,62 @@ export const ROWS_PER_PAGE = ROWS_PER_PARTITION;
 
 /** Hard cap: max URLs in any one sitemap file (deep-paging guard). */
 export const MAX_PARTITION_COUNT = 9500;
+
+/**
+ * Taxonomy kinds whose sitemap URLs are clean slugs, and the route
+ * each kind lives under. `collection` is the archive.org collection
+ * facet, routed at /archive-collection/ (singular /collection/ is
+ * the user-shelf route). Item routes (/book/, /watch/, …) are
+ * deliberately absent: item URLs keep the original archive.org
+ * identifier canonical and are never slugified.
+ */
+export const TAXONOMY_SITEMAP_ROUTES = Object.freeze({
+  creator: '/creator/',
+  tag: '/tag/',
+  language: '/language/',
+  year: '/year/',
+  publisher: '/publisher/',
+  uploader: '/uploader/',
+  collection: '/archive-collection/'
+});
+
+// A slug segment is sitemap-clean only if it needs no percent-
+// encoding and cannot break out of its one path segment. Anything
+// else is dropped rather than listed dirty — a missing facet URL
+// is recoverable, a dirty/duplicate canonical is not. That
+// includes taxonomySlug's non-Latin fallback (the percent-encoded
+// original value, e.g. a Bengali-only creator name, whose slug
+// contains %XX and often %20): reversible for internal links, but
+// not a clean slug, so the sitemap does not list those pages.
+// Collection/uploader canonical ids keep their underscores/@
+// (feature_films, foo@bar.com) — that is their slug form.
+const DIRTY_SLUG_RE = /[\s%,/?#\\]/;
+
+/**
+ * Raw taxonomy values → deduped clean slug paths for one kind:
+ * ['/<route>/<taxonomySlug(kind, value)>', …] in input order.
+ * Collisions after slugify (e.g. "Charlotte Brontë" vs
+ * "Charlotte Bronte", "Maktab E Ashraf" vs "Maktab_e_Ashraf")
+ * keep the FIRST value only — source lists are popularity-ordered,
+ * so the surviving URL is the most-downloaded variant's slug, and
+ * every later variant resolves to that same canonical page.
+ * Unknown kinds yield [] (never a guessed route).
+ */
+export function taxonomySitemapPaths(kind, values) {
+  const route = TAXONOMY_SITEMAP_ROUTES[kind];
+  if (!route || !Array.isArray(values)) return [];
+  const seen = new Set();
+  const paths = [];
+  for (const value of values) {
+    const slug = taxonomySlug(kind, value);
+    if (typeof slug !== 'string' || !slug || DIRTY_SLUG_RE.test(slug)) continue;
+    const path = `${route}${slug}`;
+    if (seen.has(path)) continue;
+    seen.add(path);
+    paths.push(path);
+  }
+  return paths;
+}
 
 /*
  * Adult exclusion — same subject/title clause the web app's adult
@@ -202,15 +276,20 @@ export function disjointClauses(type) {
  * built (see below); defineType leaves it 0 until then.
  */
 function defineType({ key, label, route, mediatype, query = null, match = null, excludes = [], partitions, staticPaths = null, partitionField = 'downloads' }) {
+  // Static facet lists are deduped here as a final guard (taxonomy
+  // lists arrive already slug-deduped via taxonomySitemapPaths):
+  // partition chunks and estimatedCount are derived from the
+  // DEDUPED length, so counts shrink with any collision removed.
+  const uniqueStaticPaths = staticPaths ? [...new Set(staticPaths)] : null;
   // Static facet lists auto-chunk into <=9,500-URL files (hard cap):
   // one partition per chunk, so the index lists part=2,3… if a list
-  // (e.g. creators, 5,000 today) ever outgrows a single file. The
-  // declared partitions arg is ignored for static types.
-  const effectivePartitions = staticPaths
+  // (e.g. creators) ever outgrows a single file. The declared
+  // partitions arg is ignored for static types.
+  const effectivePartitions = uniqueStaticPaths
     ? Array.from(
-        { length: Math.max(1, Math.ceil(staticPaths.length / MAX_PARTITION_COUNT)) },
+        { length: Math.max(1, Math.ceil(uniqueStaticPaths.length / MAX_PARTITION_COUNT)) },
         (_, i) => P(0, null, Math.min(
-          MAX_PARTITION_COUNT, staticPaths.length - i * MAX_PARTITION_COUNT)))
+          MAX_PARTITION_COUNT, uniqueStaticPaths.length - i * MAX_PARTITION_COUNT)))
     : partitions;
   const frozenPartitions = Object.freeze([...effectivePartitions]);
   const files = frozenPartitions.length;
@@ -241,7 +320,7 @@ function defineType({ key, label, route, mediatype, query = null, match = null, 
       frozenExcludes.filter((x) => x.field === 'language').flatMap((x) => x.values)),
     priority: 0, // stamped from array order below
     partitions: frozenPartitions,
-    staticPaths: staticPaths ? Object.freeze([...staticPaths]) : null,
+    staticPaths: uniqueStaticPaths ? Object.freeze(uniqueStaticPaths) : null,
     estimatedCount: frozenPartitions.reduce((sum, p) => sum + p.estimatedCount, 0),
     rowsPerPage: ROWS_PER_PARTITION,
     files,
@@ -495,6 +574,30 @@ function buildFilterTypes() {
 const FILTER_TYPES = buildFilterTypes();
 
 /**
+ * Static taxonomy facet paths — clean slugs only, deduped after
+ * slugify (see taxonomySitemapPaths). Lengths here, NOT the raw
+ * source-list lengths, are the counts the static types below
+ * declare: slug collisions and empty-slug values have already
+ * been removed. No uploader list exists, so no uploader type is
+ * declared and no /uploader/ URL is emitted.
+ */
+const CREATOR_PATHS = taxonomySitemapPaths('creator', CREATOR_NAMES);
+const TAG_PATHS = taxonomySitemapPaths('tag', POPULAR_TAGS.map((t) => t.name));
+const COLLECTION_PATHS = taxonomySitemapPaths(
+  'collection', POPULAR_ARCHIVE_COLLECTIONS.map((c) => c.id || c.name));
+const LANGUAGE_PATHS = taxonomySitemapPaths('language',
+  ['Hindi', 'English', 'Urdu', 'Arabic', 'Spanish', 'French', 'German',
+    'Portuguese', 'Russian', 'Tamil', 'Telugu', 'Marathi', 'Gujarati',
+    'Punjabi', 'Kannada', 'Malayalam', 'Odia', 'Assamese', 'Sanskrit',
+    'Persian', 'Turkish', 'Indonesian', 'Italian', 'Japanese', 'Korean',
+    'Chinese']); // name slugs: /language/english (Bengali = /bengali hub)
+const YEAR_PATHS = taxonomySitemapPaths('year', [
+  ...Array.from({ length: 227 }, (_, i) => String(1800 + i)),
+  ...Array.from({ length: 23 }, (_, i) => `${1800 + i * 10}s`)
+]);
+const PUBLISHER_PATHS = taxonomySitemapPaths('publisher', PUBLISHER_NAMES);
+
+/**
  * Sitemap type definitions. Partition counts measured against
  * archive.org 2026-12-19 (without the adult clause; it only lowers
  * them). Typed routes match the canonical mapping the [[path]]
@@ -710,43 +813,43 @@ const TYPE_DEFS = [
   ...FILTER_TYPES,
   // ── Static facet types (2026-12-19): single-page-per-entity routes.
   // No archive.org fetch: URLs come from measured static lists
-  // (_creators.js 5,000 / _tags.js / _publishers.js) or fixed ranges.
-  // Safe Mode: creators/tags/collections bot SEO is generic-only, so
-  // the item sitemap serves hub fallback for them in Safe Mode.
+  // (_creators.js / _tags.js / _publishers.js) or fixed ranges,
+  // slugified + deduped above (CREATOR_PATHS &c.) — counts are the
+  // deduped slug counts, never the raw list lengths, and no path
+  // carries %2C/%20. Safe Mode: creators/tags/collections bot SEO
+  // is generic-only, so the item sitemap serves hub fallback for
+  // them in Safe Mode.
   defineType({
     key: 'creators', label: 'Creators', route: '/creator/', mediatype: '',
-    query: 'static:creators', partitions: [P(0, null, CREATOR_NAMES.length)],
-    staticPaths: CREATOR_NAMES.map((n) => `/creator/${encodeURIComponent(n)}`)
+    query: 'static:creators', partitions: [P(0, null, CREATOR_PATHS.length)],
+    staticPaths: CREATOR_PATHS
   }),
   defineType({
     key: 'tags', label: 'Tags / Subjects', route: '/tag/', mediatype: '',
-    query: 'static:tags', partitions: [P(0, null, POPULAR_TAGS.length)],
-    staticPaths: POPULAR_TAGS.map((t) => `/tag/${encodeURIComponent(t.name)}`)
+    query: 'static:tags', partitions: [P(0, null, TAG_PATHS.length)],
+    staticPaths: TAG_PATHS
   }),
   defineType({
     key: 'collections', label: 'Archive Collections', route: '/archive-collection/', mediatype: '',
-    query: 'static:collections', partitions: [P(0, null, POPULAR_ARCHIVE_COLLECTIONS.length)],
-    staticPaths: POPULAR_ARCHIVE_COLLECTIONS.map((c) => `/archive-collection/${encodeURIComponent(c.id || c.name)}`)
+    query: 'static:collections', partitions: [P(0, null, COLLECTION_PATHS.length)],
+    staticPaths: COLLECTION_PATHS
   }),
   defineType({
     // No '/bengali' here: that hub URL already lives in the static
     // sitemap.xml — repeating it would duplicate a link across files.
     key: 'languages', label: 'Languages', route: '/language/', mediatype: '',
-    query: 'static:languages', partitions: [P(0, null, 26)],
-    staticPaths: ['hin','eng','urd','ara','spa','fra','deu','por','rus','tam','tel','mar','guj','pan','kan','mal','ori','asm','san','fas','tur','ind','ita','jpn','kor','zho'].map((c) => `/language/${c}`)
+    query: 'static:languages', partitions: [P(0, null, LANGUAGE_PATHS.length)],
+    staticPaths: LANGUAGE_PATHS
   }),
   defineType({
     key: 'years', label: 'Years & Decades', route: '/year/', mediatype: '',
-    query: 'static:years', partitions: [P(0, null, 250)],
-    staticPaths: [
-      ...Array.from({ length: 227 }, (_, i) => `/year/${1800 + i}`),
-      ...Array.from({ length: 23 }, (_, i) => `/year/${1800 + i * 10}s`)
-    ]
+    query: 'static:years', partitions: [P(0, null, YEAR_PATHS.length)],
+    staticPaths: YEAR_PATHS
   }),
   defineType({
     key: 'publishers', label: 'Publishers', route: '/publisher/', mediatype: '',
-    query: 'static:publishers', partitions: [P(0, null, PUBLISHER_NAMES.length)],
-    staticPaths: PUBLISHER_NAMES.map((n) => `/publisher/${encodeURIComponent(n)}`)
+    query: 'static:publishers', partitions: [P(0, null, PUBLISHER_PATHS.length)],
+    staticPaths: PUBLISHER_PATHS
   })
 ];
 
@@ -904,9 +1007,18 @@ export function disjointConfigProblems(types = SITEMAP_TYPES) {
         !== type.staticPaths.length) {
       problems.push(`${type.key}: static chunks do not cover staticPaths`);
     }
+    if (type.staticPaths && type.estimatedCount !== type.staticPaths.length) {
+      problems.push(`${type.key}: estimatedCount ${type.estimatedCount}`
+        + ` != deduped staticPaths ${type.staticPaths.length}`);
+    }
     for (const path of type.staticPaths || []) {
       if (seenStatic.has(path)) problems.push(`duplicate static path ${path}`);
       seenStatic.add(path);
+      // Taxonomy paths are clean slugs only: a %2C/%20 (or raw
+      // comma/space) means a raw value leaked past taxonomySlug.
+      if (/%2c|%20|[\s,]/i.test(path)) {
+        problems.push(`${type.key}: dirty taxonomy path ${path}`);
+      }
     }
     if (type.partitionField && !PARTITION_FIELDS.includes(type.partitionField)) {
       problems.push(`${type.key}: unknown partitionField ${type.partitionField}`);
@@ -955,7 +1067,13 @@ export function pagedSitemapUrl(type, part) {
 }
 export const partitionSitemapUrl = pagedSitemapUrl;
 
-/** Canonical item URL for an identifier under a type's typed route. */
+/**
+ * Canonical item URL for an identifier under a type's typed route.
+ * The segment is the ORIGINAL archive.org identifier, unchanged —
+ * item URLs are never slugified (only taxonomy URLs are slugs).
+ * encodeURIComponent is a no-op for valid identifiers
+ * ([A-Za-z0-9._-]) and only guards against a malformed one.
+ */
 export function itemUrl(type, identifier) {
   return `${SITE}${type.route}${encodeURIComponent(identifier)}`;
 }

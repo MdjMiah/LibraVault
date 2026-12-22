@@ -49,6 +49,15 @@
  *   taxonomy pages get a generic body (h1 + browse links, no item
  *   description/download/cover leak); adult items get a generic
  *   18+ notice body. A bot never receives an empty body.
+ * - Taxonomy URLs are clean slugs (functions/_slug.js): every old
+ *   encoded/non-canonical creator/tag/language/year/publisher/
+ *   uploader/archive-collection URL 301s to /<kind>/<slug> with
+ *   the query dropped, bots get that slug as canonical with a
+ *   humanized title ('Salomone Trismosin'), and bot internal
+ *   links are clean. Humans on the clean slug get the shell.
+ *   A hyphen alias of an underscore item ID 301s to the canonical
+ *   underscore ID only when the hyphen form is verifiably absent
+ *   and the underscore form verifiably exists.
  * - NEVER proxies videos, audio, PDFs, or images.
  */
 
@@ -61,8 +70,10 @@ import {
   buildItemBody, buildItemFaqs, buildItemFallbackBody, buildItemJsonLd,
   buildSiteJsonLd,
   facetQueryFor, fetchFacetItems, fetchItemStats, fetchJsonTimeout,
-  injectBotBody, isAdultMeta, languageCodes, primaryRoute
+  injectBotBody, isAdultMeta, languageCodes, primaryRoute,
+  taxonomyDisplay, taxonomySlugTarget
 } from './_botBody.js';
+import { itemSlugAlias } from './_slug.js';
 
 const BOT_UA_REGEX = /googlebot|bingbot|duckduckbot|yandex|slurp|baiduspider|facebookexternalhit|twitterbot|whatsapp|telegrambot|linkedinbot|discordbot|applebot/i;
 const ITEM_ROUTE_REGEX = /^\/(item|book|watch|audio|read|image|software)\/([^/?#]+)/i;
@@ -71,13 +82,17 @@ const ITEM_ROUTE_REGEX = /^\/(item|book|watch|audio|read|image|software)\/([^/?#
 // cover). Strict end anchor — /book/<id>/extra is not an item page
 // and must not waste a preload. /image/ and /read/ excluded (above).
 const HUMAN_COVER_PRELOAD_REGEX = /^\/(book|watch|audio|software|item)\/([^/?#]+)\/?$/i;
-const CREATOR_ROUTE_REGEX = /^\/creator\/([^/?#]+)\/?$/i;
+// Every taxonomy kind shares one clean-slug route shape. These are
+// exactly the taxonomy wildcards already in web-app/_routes.json
+// (/creator/* /tag/* /language/* /year/* /publisher/* /uploader/*
+// /archive-collection/*), so the 301/canonical logic below spends
+// no Function quota on any new route family.
+const TAXONOMY_ROUTE_REGEX =
+  /^\/(creator|tag|language|year|publisher|uploader|archive-collection)\/([^/?#]+)\/?$/i;
 // Placeholder creator names never get indexed SEO (mirrors followButton.js).
 const CREATOR_PLACEHOLDERS = new Set(['unknown', 'unknown author', 'internet archive', 'anonymous']);
-const LANGUAGE_ROUTE_REGEX = /^\/language\/([^/?#]+)\/?$/i;
-const YEAR_ROUTE_REGEX = /^\/year\/([^/?#]+)\/?$/i;
-const PUBLISHER_ROUTE_REGEX = /^\/publisher\/([^/?#]+)\/?$/i;
-const TAXONOMY_ROUTE_REGEX = /^\/(tag|archive-collection|uploader)\/([^/?#]+)\/?$/i;
+const CREATOR_PLACEHOLDER_SLUGS = new Set(
+  ['unknown', 'unknown-author', 'internet-archive', 'anonymous']);
 // Mirrors LANGUAGE_NAMES in web-app/js/pages/languagePage.js.
 const LANGUAGE_NAMES = {
   ben: 'Bengali', hin: 'Hindi', eng: 'English', urd: 'Urdu', ara: 'Arabic',
@@ -333,7 +348,7 @@ async function humanItemPreloadResponse({ url, env, next }, rawId) {
         // preconnect hints on item pages (>4). Cover/CSS preloads
         // stay: starting them from headers/103 is their purpose,
         // and the matching <link> tags are deduped by the browser.
-        link: `<${cover}>; rel=preload; as=image; fetchpriority=high, </css/tokens.css?v=20261221a>; rel=preload; as=style, </css/layout.css?v=20261221a>; rel=preload; as=style, </css/components.css?v=20261221a>; rel=preload; as=style, </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"`,
+        link: `<${cover}>; rel=preload; as=image; fetchpriority=high, </css/tokens.css?v=20261222a>; rel=preload; as=style, </css/layout.css?v=20261222a>; rel=preload; as=style, </css/components.css?v=20261222a>; rel=preload; as=style, </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"`,
         vary: 'User-Agent'
       }
     });
@@ -401,22 +416,22 @@ function applyHead(html, { title, desc, canonicalUrl, ogType = 'website' }) {
 }
 
 /**
- * Bot-only SEO for /creator/:name. The SPA builds creator links with
- * encodeURIComponent(name) and web-app/js/router.js decodes the param with
- * decodeURIComponent, so the canonical URL is the name re-encoded the same
- * way. Title/meta derive from the name itself; the body also lists
- * the creator's popular works (one cached advancedsearch request).
- * Safe Mode: generic body only, same as unlicensed items.
+ * Bot-only SEO for /creator/:slug. Links carry the clean slug
+ * (taxonomySlug in functions/_slug.js: 'Trismosin, Salomone' ->
+ * /creator/salomone-trismosin); onRequest 301s every old encoded /
+ * non-canonical form to it. Title/meta use the humanized slug
+ * ('Salomone Trismosin'); the body also lists the creator's
+ * popular works (one cached advancedsearch request, token-AND so
+ * catalogue order does not matter). Safe Mode: generic body only,
+ * same as unlicensed items.
  */
-async function creatorSeoResponse({ url, env, next }, rawName) {
-  let name;
-  try {
-    name = decodeURIComponent(rawName).replace(/\s+/g, ' ').trim();
-  } catch {
-    // Malformed percent-encoding: generic body, no dynamic SEO.
-    return genericBotResponse({ url, env, next }, 'Creators on LibraVault', GENERIC_INTRO);
-  }
-  if (!name || name.length > 120 || CREATOR_PLACEHOLDERS.has(name.toLowerCase())) {
+async function creatorSeoResponse({ url, env, next }, target) {
+  // Clean slug in (onRequest 301s every non-canonical form here):
+  // /creator/salomone-trismosin, display 'Salomone Trismosin'.
+  const name = target.display;
+  if (!name || name.length > 120
+    || CREATOR_PLACEHOLDER_SLUGS.has(target.slug)
+    || CREATOR_PLACEHOLDERS.has(target.decoded.toLowerCase())) {
     return genericBotResponse({ url, env, next }, 'Creators on LibraVault', GENERIC_INTRO);
   }
   if (botSafeModeOn(env)) {
@@ -430,7 +445,7 @@ async function creatorSeoResponse({ url, env, next }, rawName) {
 
     const fullTitle = `${name} — Books, Audio & Films | LibraVault`;
     const desc = `Explore books, audiobooks, films and visual archives by ${name} on LibraVault — free public-domain works from the Internet Archive.`.slice(0, 160);
-    const canonicalUrl = `${url.origin}/creator/${encodeURIComponent(name)}`;
+    const canonicalUrl = `${url.origin}/creator/${target.slug}`;
 
     html = html
       .replace(/<title>[^<]*<\/title>/i, `<title>${escAttr(fullTitle)}</title>`)
@@ -472,24 +487,30 @@ async function creatorSeoResponse({ url, env, next }, rawName) {
  * Safe Mode: the body list is licence-restricted in the query and
  * re-checked per item, matching the client's own Safe Mode filter.
  */
-async function languageSeoResponse({ url, env, next }, rawCode) {
-  let code;
-  try {
-    code = decodeURIComponent(rawCode).trim().toLowerCase();
-  } catch {
-    return genericBotResponse({ url, env, next }, 'Languages on LibraVault', GENERIC_INTRO);
-  }
-  if (!/^[a-z0-9_-]{2,10}$/.test(code)) {
+async function languageSeoResponse({ url, env, next }, target) {
+  // Slug is the code ('eng', 'pt-br'); a language-name slug
+  // ('english', 'bengali' — the old encoded name, slugified)
+  // resolves to its code for the query. Bengali canonicalises to
+  // the curated /bengali page either way.
+  const slug = target.slug;
+  const nameBySlug = Object.entries(LANGUAGE_NAMES)
+    .find(([, name]) => name.toLowerCase() === slug)?.[0];
+  const code = LANGUAGE_NAMES[slug] ? slug : (nameBySlug || slug);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 20
+    || (!LANGUAGE_NAMES[code] && !/^[a-z]{2,3}(?:-[a-z]{2})?$/.test(code))) {
     return genericBotResponse({ url, env, next }, 'Languages on LibraVault', GENERIC_INTRO);
   }
 
   try {
     let html = await shellHtml(env, url);
 
-    const name = LANGUAGE_NAMES[code] || code;
+    const name = LANGUAGE_NAMES[code]
+      || (code.length <= 3 ? code.toUpperCase() : target.display);
     const fullTitle = `${name} Books, Audio & Films | LibraVault`;
     const desc = `${name} books, audiobooks, films, images and software from the Internet Archive — free to read, listen, watch and download on LibraVault.`.slice(0, 160);
-    const canonicalUrl = code === 'ben' ? `${url.origin}/bengali` : `${url.origin}/language/${encodeURIComponent(code)}`;
+    const canonicalUrl = code === 'ben'
+      ? `${url.origin}/bengali`
+      : `${url.origin}/language/${slug}`;
 
     html = html
       .replace(/<title>[^<]*<\/title>/i, `<title>${escAttr(fullTitle)}</title>`)
@@ -535,13 +556,9 @@ async function languageSeoResponse({ url, env, next }, rawCode) {
  * Safe Mode: the body list is licence-restricted in the query and
  * re-checked per item, matching the client's own Safe Mode filter.
  */
-async function facetSeoResponse({ url, env, next }, kind, rawValue) {
-  let value;
-  try {
-    value = decodeURIComponent(rawValue).replace(/\s+/g, ' ').trim();
-  } catch {
-    return genericBotResponse({ url, env, next }, 'Browse LibraVault', GENERIC_INTRO);
-  }
+async function facetSeoResponse({ url, env, next }, kind, target) {
+  const value = target.slug;
+  const display = target.display;
 
   let fullTitle;
   let heading;
@@ -549,9 +566,11 @@ async function facetSeoResponse({ url, env, next }, kind, rawValue) {
   let desc;
   let canonicalUrl;
   let about;
+  let queryValue;
   if (kind === 'year') {
     const maxYear = new Date().getFullYear() + 1;
-    const decade = /^(\d{3,4})s$/i.exec(value);
+    const decade = /^(\d{3,4})s$/.exec(value);
+    const range = /^(\d{3,4})-(\d{3,4})$/.exec(value);
     if (decade) {
       const start = Math.floor(Number(decade[1]) / 10) * 10;
       if (start < 100 || start > maxYear) {
@@ -564,7 +583,23 @@ async function facetSeoResponse({ url, env, next }, kind, rawValue) {
       fullTitle = `Books, Audio & Films from the ${start}s | LibraVault`;
       desc = `Explore books, audiobooks, films, images and software published in the ${start}s, preserved in the Internet Archive and free on LibraVault.`.slice(0, 160);
       canonicalUrl = `${url.origin}/year/${start}s`;
+      queryValue = `${start}s`;
       about = { temporalCoverage: `${start}/${Math.min(start + 9, maxYear)}` };
+    } else if (range) {
+      const from = Number(range[1]);
+      const to = Number(range[2]);
+      if (from < 100 || to > maxYear || to < from) {
+        return genericBotResponse({ url, env, next }, 'Browse by Year', GENERIC_INTRO);
+      }
+      heading = `Books, Audio & Films from ${from}–${to}`;
+      intro = `Books, audiobooks, films, images and software published ` +
+        `between ${from} and ${to}, preserved in the Internet Archive ` +
+        'and free to read, listen, watch and download on LibraVault.';
+      fullTitle = `Books, Audio & Films from ${from}–${to} | LibraVault`;
+      desc = `Explore books, audiobooks, films, images and software published between ${from} and ${to}, preserved in the Internet Archive and free on LibraVault.`.slice(0, 160);
+      canonicalUrl = `${url.origin}/year/${from}-${to}`;
+      queryValue = `${from}-${to}`;
+      about = { temporalCoverage: `${from}/${to}` };
     } else if (/^\d{3,4}$/.test(value)) {
       const year = Number(value);
       if (year < 100 || year > maxYear) {
@@ -577,22 +612,24 @@ async function facetSeoResponse({ url, env, next }, kind, rawValue) {
       fullTitle = `Books, Audio & Films from ${year} | LibraVault`;
       desc = `Explore books, audiobooks, films, images and software published in ${year}, preserved in the Internet Archive and free on LibraVault.`.slice(0, 160);
       canonicalUrl = `${url.origin}/year/${year}`;
+      queryValue = String(year);
       about = { temporalCoverage: String(year) };
     } else {
       return genericBotResponse({ url, env, next }, 'Browse by Year', GENERIC_INTRO);
     }
   } else {
-    if (!value || value.length < 2 || value.length > 120
-      || CREATOR_PLACEHOLDERS.has(value.toLowerCase())) {
+    if (!display || display.length < 2 || display.length > 120
+      || CREATOR_PLACEHOLDER_SLUGS.has(value)) {
       return genericBotResponse({ url, env, next }, 'Publishers on LibraVault', GENERIC_INTRO);
     }
-    heading = `${value} — Books & Publications`;
-    intro = `Books and publications from ${value} in the Internet ` +
+    heading = `${display} — Books & Publications`;
+    intro = `Books and publications from ${display} in the Internet ` +
       'Archive — free to read, listen and download on LibraVault.';
-    fullTitle = `${value} — Books & Publications | LibraVault`;
-    desc = `Explore books and publications from ${value} in the Internet Archive — free to read, listen and download on LibraVault.`.slice(0, 160);
-    canonicalUrl = `${url.origin}/publisher/${encodeURIComponent(value)}`;
-    about = { about: { '@type': 'Organization', name: value } };
+    fullTitle = `${display} — Books & Publications | LibraVault`;
+    desc = `Explore books and publications from ${display} in the Internet Archive — free to read, listen and download on LibraVault.`.slice(0, 160);
+    canonicalUrl = `${url.origin}/publisher/${value}`;
+    queryValue = display;
+    about = { about: { '@type': 'Organization', name: display } };
   }
 
   try {
@@ -609,7 +646,7 @@ async function facetSeoResponse({ url, env, next }, kind, rawValue) {
       .replace(/<link rel="canonical" href="[^"]*" id="canonical-link"\s*\/?>/i, `<link rel="canonical" href="${escAttr(canonicalUrl)}" id="canonical-link" />`);
 
     const { numFound, docs } = await fetchFacetItems(
-      facetQueryFor(kind, value), { safeMode: botSafeModeOn(env) });
+      facetQueryFor(kind, queryValue), { safeMode: botSafeModeOn(env) });
     html = withCollectionJsonLd(html, {
       name: fullTitle.replace(/ \| LibraVault$/, ''), description: desc,
       canonicalUrl, origin: url.origin, docs,
@@ -617,7 +654,7 @@ async function facetSeoResponse({ url, env, next }, kind, rawValue) {
       temporalCoverage: about.temporalCoverage || ''
     });
     html = injectBotBody(html, buildFacetBody({
-      kind, value, heading, intro, numFound, docs
+      kind, value: queryValue, heading, intro, numFound, docs
     }));
     return botHtmlResponse(html, docs.length ? BOT_CACHE : BOT_CACHE_SHORT);
   } catch {
@@ -637,49 +674,60 @@ async function facetSeoResponse({ url, env, next }, kind, rawValue) {
  * unlicensed items — a taxonomy page is not licence-checked as a
  * whole, so Safe Mode does not invite indexing it.
  */
-async function taxonomySeoResponse({ url, env, next }, kind, rawValue) {
-  let value;
-  try {
-    value = decodeURIComponent(rawValue).replace(/\s+/g, ' ').trim();
-  } catch {
-    return genericBotResponse({ url, env, next }, 'Browse LibraVault', GENERIC_INTRO);
-  }
-  if (!value || value.length > 120) {
+async function taxonomySeoResponse({ url, env, next }, kind, target) {
+  const slug = target.slug;
+  // Display: humanized slug for tag/collection; uploader keeps its
+  // exact id in the slug/query and shows a humanized, email-safe
+  // label (taxonomyDisplay) in title/heading.
+  const display = kind === 'uploader'
+    ? taxonomyDisplay('uploader', slug)
+    : target.display;
+  if (!display || display.length > 120) {
     return genericBotResponse({ url, env, next }, 'Browse LibraVault', GENERIC_INTRO);
   }
   if (botSafeModeOn(env)) {
     // Safe Mode: generic body only — no item list, no dynamic head.
-    return genericBotResponse({ url, env, next }, value, GENERIC_INTRO);
+    return genericBotResponse({ url, env, next }, display, GENERIC_INTRO);
   }
 
   let fullTitle;
   let desc;
   let heading;
   let intro;
+  let queryValue;
   if (kind === 'tag') {
-    fullTitle = `${value} — Books, Audio & Films | LibraVault`;
-    desc = `Explore books, audiobooks, films and images tagged “${value}” in the Internet Archive, free on LibraVault.`.slice(0, 160);
-    heading = `#${value}`;
-    intro = `Books, audiobooks, films and images tagged “${value}” ` +
+    fullTitle = `${display} — Books, Audio & Films | LibraVault`;
+    desc = `Explore books, audiobooks, films and images tagged “${display}” in the Internet Archive, free on LibraVault.`.slice(0, 160);
+    heading = `#${display}`;
+    intro = `Books, audiobooks, films and images tagged “${display}” ` +
       'in the Internet Archive, free to read, listen, watch and ' +
       'download on LibraVault.';
+    queryValue = display;
   } else if (kind === 'uploader') {
-    fullTitle = `Uploads by ${value} | LibraVault`;
-    desc = `Books, audiobooks, films and images uploaded to the Internet Archive by ${value}, free on LibraVault.`.slice(0, 160);
-    heading = `Uploads by ${value}`;
+    fullTitle = `Uploads by ${display} | LibraVault`;
+    desc = `Books, audiobooks, films and images uploaded to the Internet Archive by ${display}, free on LibraVault.`.slice(0, 160);
+    heading = `Uploads by ${display}`;
     intro = `Books, audiobooks, films and images uploaded to the ` +
-      `Internet Archive by ${value}, free on LibraVault.`;
+      `Internet Archive by ${display}, free on LibraVault.`;
+    queryValue = slug;
   } else {
-    fullTitle = `${value} — Archive Collection | LibraVault`;
-    desc = `Browse the Internet Archive collection “${value}” — books, audiobooks, films and images, free on LibraVault.`.slice(0, 160);
-    heading = value;
-    intro = `Browse the Internet Archive collection “${value}” — ` +
+    fullTitle = `${display} — Archive Collection | LibraVault`;
+    desc = `Browse the Internet Archive collection “${display}” — books, audiobooks, films and images, free on LibraVault.`.slice(0, 160);
+    heading = display;
+    intro = `Browse the Internet Archive collection “${display}” — ` +
       'books, audiobooks, films and images, free on LibraVault.';
-    try {
-      const metaRes = await fetchJsonTimeout(
-        `https://archive.org/metadata/${encodeURIComponent(value)}`);
-      if (metaRes?.ok) {
-        const m = metaRes.json?.metadata;
+    queryValue = slug;
+    // Real collection title/description from its metadata item.
+    // A hyphenated slug may be the display form of an underscore
+    // id, so that exact variant is tried second — the canonical
+    // URL stays the slug either way.
+    const idCandidates = slug.includes('-')
+      ? [slug, slug.replace(/-/g, '_')] : [slug];
+    for (const candidate of idCandidates) {
+      try {
+        const metaRes = await fetchJsonTimeout(
+          `https://archive.org/metadata/${encodeURIComponent(candidate)}`);
+        const m = metaRes?.ok ? metaRes.json?.metadata : null;
         const mt = String(Array.isArray(m?.mediatype) ? m.mediatype[0] : (m?.mediatype || '')).toLowerCase();
         const realTitle = String(Array.isArray(m?.title) ? m.title[0] : (m?.title || '')).trim();
         if (mt === 'collection' && realTitle) {
@@ -688,17 +736,18 @@ async function taxonomySeoResponse({ url, env, next }, kind, rawValue) {
           const realDesc = String(Array.isArray(m.description) ? m.description.join(' ') : (m.description || ''))
             .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
           if (realDesc) { desc = realDesc; intro = realDesc; }
+          break;
         }
-      }
-    } catch { /* keep the id-derived title/description */ }
+      } catch { /* keep the slug-derived title/description */ }
+    }
   }
-  const canonicalUrl = `${url.origin}/${kind}/${encodeURIComponent(value)}`;
+  const canonicalUrl = `${url.origin}/${kind}/${slug}`;
   // Uploader profile picture (verified pattern: services/img/@<username>
   // serves the account photo; no-photo accounts get a generic image,
-  // still a valid og:image). Username-shaped values only, as client.
+  // still a valid og:image). Username-shaped slugs only, as client.
   const avatarUsername = kind === 'uploader'
-    ? (/^@([A-Za-z0-9][A-Za-z0-9_.-]*)$/.exec(value)?.[1]
-      || (/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(value) ? value : ''))
+    ? (/^@([A-Za-z0-9][A-Za-z0-9_.-]*)$/.exec(slug)?.[1]
+      || (/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(slug) ? slug : ''))
     : '';
   const avatarUrl = avatarUsername
     ? `https://archive.org/services/img/@${encodeURIComponent(avatarUsername)}`
@@ -723,13 +772,13 @@ async function taxonomySeoResponse({ url, env, next }, kind, rawValue) {
     }
 
     const { numFound, docs } = await fetchFacetItems(
-      facetQueryFor(kind, value), { safeMode: false });
+      facetQueryFor(kind, queryValue), { safeMode: false });
     html = withCollectionJsonLd(html, {
       name: fullTitle.replace(/ \| LibraVault$/, ''), description: desc,
       canonicalUrl, origin: url.origin, docs, image: avatarUrl
     });
     html = injectBotBody(html, buildFacetBody({
-      kind, value, heading, intro, numFound, docs
+      kind, value: queryValue, heading, intro, numFound, docs
     }));
     return botHtmlResponse(html, docs.length ? BOT_CACHE : BOT_CACHE_SHORT);
   } catch {
@@ -782,7 +831,7 @@ const HUB_PAGES = {
       'animation and open movies from the Internet Archive — free to ' +
       'watch and download on LibraVault.',
     links: [['/archive-collection/feature_films', 'Feature Films'],
-      ['/tag/film%20noir', 'Film Noir'],
+      ['/tag/film-noir', 'Film Noir'],
       ['/archive-collection/classic_cartoons', 'Classic Cartoons']]
   },
   '/images': {
@@ -933,7 +982,7 @@ async function hubSeoResponse({ url, env, next }, page) {
       html = injectBotBody(html, buildFacetBody({
         kind: page.facet, value: 'ben', heading: page.heading,
         intro: page.intro, numFound, docs,
-        extraLinks: [['/language/ben', 'All Bengali works, including images & software']]
+        extraLinks: [['/language/bengali', 'All Bengali works, including images & software']]
       }));
     } else {
       html = injectBotBody(html, buildHubBody({
@@ -959,52 +1008,80 @@ export async function onRequest(context) {
   if (url.pathname === '/sitemap-items.xml') return sitemapItemsRequest(context);
   const match = ITEM_ROUTE_REGEX.exec(url.pathname);
 
-  // Non-item routes: creator pages (bot SEO / human SPA), rescue legacy
-  // indexed URLs, else static assets.
+  // Non-item routes: taxonomy pages (clean-slug 301, bot SEO /
+  // human SPA), rescue legacy indexed URLs, else static assets.
   if (!match) {
-    const creatorMatch = CREATOR_ROUTE_REGEX.exec(url.pathname);
-    if (creatorMatch) {
-      // /creator/:name is a real SPA route — never let the legacy rescue
-      // see it ('creator' is missing from _legacy.js KNOWN, so a direct
-      // load/refresh/share would 301/302 away to an item or search).
-      if (BOT_UA_REGEX.test(ua)) {
-        return creatorSeoResponse({ url, env, next }, creatorMatch[1]);
-      }
-      return shellResponse(env, url, next);
-    }
-    const languageMatch = LANGUAGE_ROUTE_REGEX.exec(url.pathname);
-    if (languageMatch) {
-      // Same legacy-rescue guard as /creator/:name above: 'language' is
-      // missing from _legacy.js KNOWN, so a direct load/refresh/share
-      // would 301/302 away to an item or search without this.
-      if (BOT_UA_REGEX.test(ua)) {
-        return languageSeoResponse({ url, env, next }, languageMatch[1]);
-      }
-      return shellResponse(env, url, next);
-    }
-    const yearMatch = YEAR_ROUTE_REGEX.exec(url.pathname);
-    if (yearMatch) {
-      // Same legacy-rescue guard ('year'/'publisher' missing from
-      // _legacy.js KNOWN): direct loads must reach the SPA facet page.
-      if (BOT_UA_REGEX.test(ua)) {
-        return facetSeoResponse({ url, env, next }, 'year', yearMatch[1]);
-      }
-      return shellResponse(env, url, next);
-    }
-    const publisherMatch = PUBLISHER_ROUTE_REGEX.exec(url.pathname);
-    if (publisherMatch) {
-      if (BOT_UA_REGEX.test(ua)) {
-        return facetSeoResponse({ url, env, next }, 'publisher', publisherMatch[1]);
-      }
-      return shellResponse(env, url, next);
-    }
     const taxonomyMatch = TAXONOMY_ROUTE_REGEX.exec(url.pathname);
     if (taxonomyMatch) {
-      // Same legacy-rescue guard ('tag'/'archive-collection'/'uploader'
-      // missing from _legacy.js KNOWN): direct loads reach the SPA.
-      if (BOT_UA_REGEX.test(ua)) {
-        return taxonomySeoResponse({ url, env, next }, taxonomyMatch[1].toLowerCase(), taxonomyMatch[2]);
+      // Real SPA routes — never let the legacy rescue see them
+      // (these kinds are missing from _legacy.js KNOWN, so a direct
+      // load/refresh/share would 301/302 away without this guard).
+      const kind = taxonomyMatch[1].toLowerCase();
+      const target = taxonomySlugTarget(kind, taxonomyMatch[2]);
+      if (target && kind === 'language') {
+        // Canonical language URL is the NAME slug (/language/english,
+        // /language/bengali) — matching client, internal links and
+        // sitemap. Codes/aliases (/language/eng, /fre, /bn) 301 to it.
+        // Bengali page renders at /language/bengali; its bot canonical
+        // points at the curated /bengali hub.
+        const aliases = { bn:'ben', hi:'hin', en:'eng', ur:'urd', ar:'ara',
+          es:'spa', fr:'fra', fre:'fra', de:'deu', ger:'deu', pt:'por',
+          ru:'rus', ta:'tam', te:'tel', mr:'mar', gu:'guj', pa:'pan',
+          kn:'kan', ml:'mal', or:'ori', ory:'ori', as:'asm', sa:'san',
+          fa:'fas', per:'fas', tr:'tur', id:'ind', it:'ita', ja:'jpn',
+          ko:'kor', zh:'zho', chi:'zho', bangla:'ben', farsi:'fas', oriya:'ori' };
+        const byName = Object.entries(LANGUAGE_NAMES)
+          .find(([, name]) => name.toLowerCase() === target.slug)?.[0];
+        const code = aliases[target.slug] ||
+          (LANGUAGE_NAMES[target.slug] ? target.slug : byName);
+        if (code && LANGUAGE_NAMES[code]) {
+          target.slug = LANGUAGE_NAMES[code].toLowerCase();
+        }
       }
+      if (target && kind === 'year') {
+        // Normalise decade/leading-zero forms to the canonical
+        // year slug the bot head already emits (1925s -> 1920s).
+        const decade = /^(\d{3,4})s$/.exec(target.slug);
+        const range = /^(\d{3,4})-(\d{3,4})$/.exec(target.slug);
+        if (decade) {
+          target.slug = `${Math.floor(Number(decade[1]) / 10) * 10}s`;
+        } else if (range) {
+          target.slug = `${Number(range[1])}-${Number(range[2])}`;
+        } else if (/^0*\d{3,4}$/.test(target.slug)) {
+          target.slug = String(Number(target.slug));
+        }
+      }
+      if (target
+        && (request.method === 'GET' || request.method === 'HEAD')
+        && url.pathname !== `/${kind}/${target.slug}`) {
+        // Old encoded / non-canonical taxonomy URL (uppercase,
+        // %20/%2C forms, trailing slash, capitalised kind, …) ->
+        // one 301 to the clean slug. Query is dropped entirely:
+        // tracking params must not survive, and the canonical page
+        // is the bare slug (filtered views canonicalise to it).
+        return Response.redirect(
+          `${url.origin}/${kind}/${target.slug}`, 301);
+      }
+      if (BOT_UA_REGEX.test(ua)) {
+        if (!target) {
+          // Malformed encoding / unslugifiable value: generic bot
+          // body (noindex), never an empty shell or a dead end.
+          return genericBotResponse({ url, env, next },
+            'Browse LibraVault', GENERIC_INTRO);
+        }
+        if (kind === 'creator') {
+          return creatorSeoResponse({ url, env, next }, target);
+        }
+        if (kind === 'language') {
+          return languageSeoResponse({ url, env, next }, target);
+        }
+        if (kind === 'year' || kind === 'publisher') {
+          return facetSeoResponse({ url, env, next }, kind, target);
+        }
+        return taxonomySeoResponse({ url, env, next }, kind, target);
+      }
+      // Human clean-slug URL: plain SPA shell (client resolves the
+      // slug). Human non-canonical forms were 301'd above.
       return shellResponse(env, url, next);
     }
     if (BOT_UA_REGEX.test(ua)) {
@@ -1043,6 +1120,69 @@ export async function onRequest(context) {
   }
   const routeKind = match[1].toLowerCase();
   const isBot = BOT_UA_REGEX.test(ua);
+
+  // Hyphen alias of an underscore identifier -> 301 to the
+  // canonical underscore ID, ONLY when unambiguous and safe:
+  // the exact hyphenated ID must be verifiably absent AND the
+  // all-hyphens->underscores candidate must verifiably exist
+  // (metadata.identifier byte-exact), with itemSlugAlias()
+  // confirming the candidate's alias is exactly the requested
+  // segment. A real hyphenated item always wins; a fetch failure
+  // or a mixed hyphen/underscore form never redirects. The
+  // canonical ID itself is never rewritten — internal links and
+  // canonicals keep the underscore form; this is inbound-only.
+  // Item routes are already in _routes.json, so no new quota.
+  let prefetchedMetaCheck = null;
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    let requestedId = '';
+    try { requestedId = decodeURIComponent(match[2]).trim(); }
+    catch { requestedId = ''; }
+    const candidateId = requestedId.replace(/-/g, '_');
+    const aliasKind = routeKind === 'read' ? 'book' : routeKind;
+    if (requestedId && requestedId.length <= 200
+      && candidateId !== requestedId
+      && itemSlugAlias(aliasKind, candidateId) === requestedId) {
+      const [origCheck, candCheck] = await Promise.all([
+        fetchJsonTimeout(
+          `https://archive.org/metadata/${encodeURIComponent(requestedId)}`,
+          { timeoutMs: 2000 }),
+        fetchJsonTimeout(
+          `https://archive.org/metadata/${encodeURIComponent(candidateId)}`,
+          { timeoutMs: 2000 })
+      ]);
+      prefetchedMetaCheck = origCheck;
+      const origAbsent = Boolean(origCheck?.ok && origCheck.json
+        && typeof origCheck.json === 'object'
+        && !origCheck.json.metadata);
+      const candMeta = candCheck?.ok ? candCheck.json?.metadata : null;
+      if (origAbsent && candMeta?.identifier === candidateId) {
+        let targetKind = routeKind;
+        if (isBot) {
+          // Land bots directly on the typed canonical, no chain.
+          const rawMt = candMeta.mediatype;
+          const mt = String(Array.isArray(rawMt)
+            ? (rawMt[0] || '') : (rawMt || '')).toLowerCase();
+          const primary = primaryRoute(mt);
+          const allowed = routeKind === primary
+            || routeKind === 'item'
+            || (routeKind === 'read' && primary === 'book');
+          if (mt && !allowed) targetKind = primary;
+        }
+        const keep = new URLSearchParams();
+        for (const [key, value] of url.searchParams) {
+          if (/^utm_/i.test(key)
+            || ['fbclid', 'gclid', 'dclid', 'msclkid'].includes(key)) {
+            continue;
+          }
+          keep.append(key, value);
+        }
+        const qs = keep.toString() ? `?${keep.toString()}` : '';
+        return Response.redirect(
+          `${url.origin}/${targetKind}/${encodeURIComponent(candidateId)}${qs}`,
+          301);
+      }
+    }
+  }
 
   // Human item page: shell + pattern-based LCP cover preload, with
   // NO server metadata fetch before first byte (mobile LCP: the old
@@ -1084,7 +1224,7 @@ export async function onRequest(context) {
   let checkedMetadata = null;
   let checkedData = null;
   try {
-    const metaCheck = await fetchJsonTimeout(
+    const metaCheck = prefetchedMetaCheck || await fetchJsonTimeout(
       `https://archive.org/metadata/${encodeURIComponent(identifier)}`,
       { timeoutMs: 3000 });
     if (metaCheck?.ok) {

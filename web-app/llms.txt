@@ -48,13 +48,13 @@ Important notes for agents and crawlers:
 
 ## Facet routes
 
-- Creator: `https://ebookmela.co.in/creator/<name>` — all works by an author or creator.
-- Tag: `https://ebookmela.co.in/tag/<name>` — works sharing a subject tag.
+- Creator: `https://ebookmela.co.in/creator/<slug> (e.g. salomone-trismosin)` — all works by an author or creator.
+- Tag: `https://ebookmela.co.in/tag/<slug>` — works sharing a subject tag.
 - Collection: `https://ebookmela.co.in/archive-collection/<identifier>` — an Internet Archive collection.
-- Uploader: `https://ebookmela.co.in/uploader/<name>` — items contributed by an uploader.
+- Uploader: `https://ebookmela.co.in/uploader/<slug>` — items contributed by an uploader.
 - Language: `https://ebookmela.co.in/language/<code>` — works in a language (ISO code, e.g. `ben` for Bengali).
 - Year: `https://ebookmela.co.in/year/<yyyy>` — works published in a given year.
-- Publisher: `https://ebookmela.co.in/publisher/<name>` — works from a publisher.
+- Publisher: `https://ebookmela.co.in/publisher/<slug>` — works from a publisher.
 
 ## Machine-readable indexes
 

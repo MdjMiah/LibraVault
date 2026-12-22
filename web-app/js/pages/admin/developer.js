@@ -27,9 +27,9 @@
  * unknown keys; other tabs' saves merge over the settings cache).
  * Legacy saved {pages} values are still read as partitions.
  */
-import { esc, icon } from './shared.js?v=20261221a';
-import { showToast } from '../../components/ui.js?v=20261221a';
-import { getSettings } from '../../services/dataService.js?v=20261221a';
+import { esc, icon } from './shared.js?v=20261222a';
+import { showToast } from '../../components/ui.js?v=20261222a';
+import { getSettings } from '../../services/dataService.js?v=20261222a';
 
 const SITE = 'https://ebookmela.co.in';
 const INDEX_URL = `${SITE}/sitemap-index.xml`;
@@ -413,7 +413,7 @@ const HELP = [
         <li><b>বই (সবই <code>/book/&lt;id&gt;</code>):</b> ১) <b>bengali</b> — বাংলা ভাষার সব বই এখানেই; ২) <b>books</b> — Project Gutenberg বই, বাংলাগুলো বাদে বাকি; ৩) <b>popular</b> — open-source বই (১,০০০+ downloads), উপরের দুটোতে যাওয়াগুলো বাদে শুধু বাকিটুকু (remainder)।</li>
         <li><b>Audio (সবই <code>/audio/&lt;id&gt;</code>):</b> ১) <b>audio</b> — LibriVox; ২) <b>audiobooks</b> — বাকি audiobook/poetry, LibriVox বাদ দিয়ে।</li>
         <li><b>video / images / software:</b> আলাদা mediatype, আলাদা route (<code>/watch/</code>, <code>/image/</code>, <code>/software/</code>) — নিজের file-এই থাকে, অন্য কারো সঙ্গে মেশে না।</li>
-        <li><b>creators / tags / collections / languages / years / publishers:</b> এগুলো item নয়, facet page — প্রতিটার নিজের একটা করে file। <code>/language/ben</code>-এর বদলে শুধু canonical <code>/bengali</code>-ই languages file-এ যায়, duplicate হয় না।</li>
+        <li><b>creators / tags / collections / languages / years / publishers:</b> এগুলো item নয়, facet page — প্রতিটার নিজের একটা করে file। <code>/language/bengali</code>-এর বদলে শুধু canonical <code>/bengali</code>-ই languages file-এ যায়, duplicate হয় না।</li>
       </ul>
       <p><b>Dedupe নিয়ম:</b> একই canonical link কোনো দুটো sitemap file-এ থাকবে না — এটা শুধু এক file-এর ভেতরের হিসাব নয়, সারা sitemap জুড়ে। প্রতিটা partition আলাদা request-এ তৈরি হয় বলে cross-file dedupe memory দিয়ে হয় না; নিয়মটা <b>query-তেই</b> বসানো — নিচের priority-র filter উপরের filter-এর item <code>NOT</code> দিয়ে বাদ দিয়ে খোঁজে। এক file-এর ভেতরেও একই link দুবার এলে একটাই থাকে। ফলে Google প্রতিটা page-এর link ঠিক একবারই পায়, কোন filter থেকে পেল সেটা priority দিয়েই বোঝা যায়।</p>
       <p><b>Filter — কোন item sitemap-এ যাবে না:</b></p>
@@ -507,7 +507,7 @@ const HELP = [
     { icon: 'explore', title: 'Facet page — creator / tag / collection / uploader / language / year / publisher',
       kw: 'creator tag collection uploader language year publisher facet page filter stats',
       body: `<p><b>কী করে:</b> প্রতিটা metadata-র নিজস্ব page আছে — <code>/creator/&lt;name&gt;</code>, <code>/tag/&lt;subject&gt;</code>, <code>/archive-collection/&lt;id&gt;</code>, <code>/uploader/&lt;name&gt;</code> (আসল avatar সহ), <code>/language/&lt;code&gt;</code>, <code>/year/&lt;yyyy&gt;</code> ও <code>/year/1910s</code>, <code>/publisher/&lt;name&gt;</code>। প্রতিটায় item grid, মোট item count, ≈download (approx label সহ), checkbox filter (media type / year / language / tag, count সহ), sort — mobile-এ drawer। Item page থেকে tag/collection/uploader/language/year/publisher link যায় (internal linking)।</p>
-      <p><b>SEO:</b> প্রতিটার bot title/description/canonical আছে; filter query (?type=…&amp;tag=…) canonical মূল page-এই যায়, duplicate index হয় না। Sitemap-এ creators/tags/collections/languages/years/publishers type হিসেবে আছে — উপরের control থেকে on/off করা যায়। <code>/language/ben</code>-এর canonical <code>/bengali</code>।</p>
+      <p><b>SEO:</b> প্রতিটার bot title/description/canonical আছে; filter query (?type=…&amp;tag=…) canonical মূল page-এই যায়, duplicate index হয় না। Sitemap-এ creators/tags/collections/languages/years/publishers type হিসেবে আছে — উপরের control থেকে on/off করা যায়। <code>/language/bengali</code>-এর canonical <code>/bengali</code>; সব taxonomy URL clean slug (<code>/creator/salomone-trismosin</code>, <code>/tag/science-fiction</code>, <code>/language/english</code>), পুরনো encoded URL 301 হয়ে clean slug-এ যায়, item/collection ID অপরিবর্তিত।</p>
       ${warn('License/format-এর আলাদা page <b>ইচ্ছে করে বানানো হয়নি</b> (thin/duplicate) — ওগুলো শুধু filter হিসেবে আছে।')}`,
       fix: `<ul>
         <li>Facet page <b>খালি</b> দেখালে নামের বানান archive.org-এর সঙ্গে মিলছে কিনা দেখো; filter চালু থাকলে Clear Filters করো।</li>

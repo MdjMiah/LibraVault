@@ -1,6 +1,6 @@
 /** Dashboard section: Overview (stats at a glance). */
-import { icon } from '../../utils/format.js?v=20261221a';
-import { getCachedStreak } from '../../services/activityService.js?v=20261221a';
+import { icon } from '../../utils/format.js?v=20261222a';
+import { getCachedStreak } from '../../services/activityService.js?v=20261222a';
 
 /* Scoped to #dash-overview so no shared stylesheet is touched.
    Grid: 3 library cards on row 1, goal + streak wide cards on row 2;

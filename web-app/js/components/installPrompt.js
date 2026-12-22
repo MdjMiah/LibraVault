@@ -23,8 +23,8 @@
  *
  * Mounted once from js/app.js: initInstallPrompt().
  */
-import { icon } from '../utils/format.js?v=20261221a';
-import { showToast } from './ui.js?v=20261221a';
+import { icon } from '../utils/format.js?v=20261222a';
+import { showToast } from './ui.js?v=20261222a';
 
 export const INSTALL_DISMISS_KEY = 'libravault_install_dismissed_v1';
 export const INSTALL_SNOOZE_DAYS = 30;

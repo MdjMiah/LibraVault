@@ -1,24 +1,39 @@
 /**
- * Creator Profile & Media Hub (/creator/:name)
+ * Creator Profile & Media Hub (/creator/:slug)
+ *
+ * Clean-slug routing (reusable taxonomy pattern): links carry
+ * taxonomySlug('creator', exactName) — 'Trismosin, Salomone' ->
+ * /creator/salomone-trismosin. A legacy encoded name
+ * (/creator/Trismosin%2C%20Salomone) is replaceState-redirected to
+ * the clean slug, query string preserved, and the exact name it
+ * carried is used as-is. A clean slug is reverse-resolved before
+ * first paint: creator-token search + creator facet candidates are
+ * scored, a candidate whose taxonomySlug() reproduces the incoming
+ * slug is the exact creator (display + phrase query), and if no
+ * candidate verifies, the catalog falls back to the token-AND query
+ * under a humanized heading — never an empty dead end. Canonical is
+ * always the clean slug. Other taxonomy pages (tag/publisher/…)
+ * reuse resolveTaxonomySlug({kind, field, slug}) below verbatim.
  * Gradient initials avatar, deterministic follower count, synced + Follow/Following toggle,
  * organized compact filter UI (same pattern as /search): media-type chips,
  * Filters button with active-count badge, removable active-filter chips, and
  * a right-side filter drawer (sort / language / year / tag) that works as a
  * mobile drawer. Filter state lives in the URL query (?type=&sort=&lang=
  * &from=&to=&tag=) so filtered views are shareable, while the canonical
- * always points at the plain /creator/<name> page.
+ * always points at the plain /creator/<slug> page.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261221a';
-import { libraryStore } from '../store/libraryStore.js?v=20261221a';
-import { escapeHtml, getInitials, deterministicFollowerCount, icon, cleanSubjectTags } from '../utils/format.js?v=20261221a';
-import { updatePageSeo } from '../utils/seo.js?v=20261221a';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261221a';
-import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261221a';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222a';
+import { libraryStore } from '../store/libraryStore.js?v=20261222a';
+import { escapeHtml, getInitials, deterministicFollowerCount, icon, cleanSubjectTags } from '../utils/format.js?v=20261222a';
+import { updatePageSeo } from '../utils/seo.js?v=20261222a';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261222a';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261222a';
 import {
   aggregateFacetValues, facetCheckboxListHtml, bindFacetExpand, readFacetSelection,
   facetClause, parseMultiParam, withCustomValue, renderCollectionStats
-} from '../components/facetFilter.js?v=20261221a';
-import { languageName } from './languagePage.js?v=20261221a';
+} from '../components/facetFilter.js?v=20261222a';
+import { languageName } from './languagePage.js?v=20261222a';
+import { taxonomySlug, humanizeSlug, isCleanSlug, slugTokens } from '../services/slug.js?v=20261222a';
 
 const CREATOR_TABS = [
   { id: 'all', label: 'All Works', icon: 'explore' },
@@ -42,9 +57,182 @@ const cleanYear = (v) => {
   return y.length === 4 ? y : '';
 };
 
+/* ------------------------------------------------------------------ */
+/* Clean-slug resolution (shared taxonomy pattern)                     */
+/* ------------------------------------------------------------------ */
+
+const cleanSlug = (v) => {
+  try {
+    const r = isCleanSlug(v);
+    if (typeof r === 'boolean') return r;
+  } catch { /* fall through to the shape check */ }
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(v || ''));
+};
+
+/** Provisional heading for a slug before/without exact resolution. */
+const provisionalName = (slug) => {
+  try {
+    const h = humanizeSlug(slug);
+    if (h && String(h).trim() && String(h).trim() !== slug) return String(h).trim();
+  } catch { /* local title-case below */ }
+  return slugTokens(slug)
+    .map((t) => (/^\d+$/.test(t) ? t : t.charAt(0).toUpperCase() + t.slice(1)))
+    .join(' ') || 'Internet Archive';
+};
+
+/** Replace the path with the clean slug, keeping ?filters and the
+ *  router's history state (lvEntry) intact. Hash-mode (file://)
+ *  keeps the query inside the hash, where the router reads it. */
+const replaceUrlPath = (path) => {
+  try {
+    if (window.location.protocol.startsWith('http')) {
+      window.history.replaceState(window.history.state, '', `${path}${window.location.search}`);
+    } else {
+      const h = window.location.hash.replace(/^#/, '');
+      const qs = h.includes('?') ? h.slice(h.indexOf('?')) : '';
+      window.history.replaceState(window.history.state, '', `#${path}${qs}`);
+    }
+  } catch { /* URL cosmetics must never break the page */ }
+};
+
+/**
+ * Creator-facet candidates for a token clause, straight from
+ * advancedsearch facet params. archive.org may ignore the facet
+ * params (then this returns [] and the docs route below carries the
+ * resolution); when honoured, facet values include creators that
+ * are not the first creator on any returned doc, with true counts.
+ */
+async function fetchFacetCandidates(field, tokenClause) {
+  try {
+    const params = new URLSearchParams();
+    params.set('q', `(${tokenClause}) AND mediatype:(texts OR audio OR movies OR image OR software)`);
+    params.set('facet', 'true');
+    params.append('facet.field', field);
+    params.set('facet.limit', '50');
+    params.set('facet.mincount', '1');
+    params.set('rows', '0');
+    params.set('output', 'json');
+    const res = await fetch(`https://archive.org/advancedsearch.php?${params.toString()}`);
+    if (!res.ok) return [];
+    const json = await res.json();
+    const flat = json?.facet_counts?.facet_fields?.[field];
+    if (Array.isArray(flat)) {
+      const out = [];
+      for (let i = 0; i + 1 < flat.length; i += 2) {
+        if (flat[i]) out.push({ name: String(flat[i]), count: Number(flat[i + 1]) || 0, downloads: 0 });
+      }
+      return out;
+    }
+    const shaped = json?.facets?.[field];
+    if (Array.isArray(shaped)) {
+      return shaped
+        .map((f) => ({
+          name: String(f?.value ?? f?.name ?? ''),
+          count: Number(f?.count) || 0,
+          downloads: 0
+        }))
+        .filter((f) => f.name);
+    }
+    if (shaped && typeof shaped === 'object') {
+      return Object.entries(shaped).map(([name, count]) => ({
+        name, count: Number(count) || 0, downloads: 0
+      }));
+    }
+  } catch { /* facet route is best-effort; docs route still runs */ }
+  return [];
+}
+
+/**
+ * Reverse-resolve a clean taxonomy slug to its exact archive value.
+ * Candidates come from a field-token AND search (docs) plus the
+ * field facet; a candidate verifies when taxonomySlug(kind, name)
+ * reproduces the incoming slug, otherwise full token coverage wins,
+ * then facet count / downloads. Retries with looser token sets
+ * (drop years/initials, then the longest token) only while nothing
+ * verifies. Unresolved slugs still return a working token clause.
+ * Returns { exactName, clause, resolved }.
+ */
+export async function resolveTaxonomySlug({ kind = 'creator', field = 'creator', slug = '' } = {}) {
+  const tokens = slugTokens(slug);
+  const tokenClauseFor = (set) =>
+    `${field}:(${set.map((t) => sanitizeSolrClause(t)).filter(Boolean).join(' AND ')})`;
+  const STOP = new Set(['and', 'the', 'of', 'for', 'in', 'on', 'a', 'an', 'to']);
+  const strong = tokens.filter((t) => t.length >= 2 && !STOP.has(t));
+  const alpha = tokens.filter((t) => /^[a-z]{3,}$/.test(t) && !STOP.has(t));
+  const longest = [...tokens].sort((a, b) => b.length - a.length).slice(0, 1);
+  const sets = [];
+  [strong.length ? strong : tokens, alpha, longest].forEach((set) => {
+    const key = set.join(' ');
+    if (set.length && !sets.some((s) => s.join(' ') === key)) sets.push(set);
+  });
+
+  const byName = new Map();
+  const addCandidate = (name, count, downloads) => {
+    const clean = String(name || '').trim();
+    if (!clean || clean.toLowerCase() === 'internet archive') return;
+    const prev = byName.get(clean) || { name: clean, count: 0, downloads: 0 };
+    prev.count = Math.max(prev.count, Number(count) || 0);
+    prev.downloads += Number(downloads) || 0;
+    byName.set(clean, prev);
+  };
+  const score = (c) => {
+    const candSlug = taxonomySlug(kind, c.name) || '';
+    const candTokens = new Set(slugTokens(c.name, kind));
+    return {
+      ...c,
+      exact: candSlug === slug,
+      covers: tokens.length > 0 && tokens.every((t) => candTokens.has(t)),
+      extra: [...candTokens].filter((t) => !tokens.includes(t)).length
+    };
+  };
+  const ranked = () => [...byName.values()].map(score).sort((a, b) =>
+    (b.exact - a.exact) || (b.covers - a.covers) ||
+    (b.count - a.count) || (b.downloads - a.downloads) || (a.extra - b.extra));
+
+  let best = null;
+  for (const set of sets) {
+    const clause = tokenClauseFor(set);
+    const [docsRes, facetCands] = await Promise.all([
+      searchArchive({ query: clause, sort: 'downloads desc', rows: 50, page: 1 })
+        .catch(() => ({ docs: [] })),
+      fetchFacetCandidates(field, clause)
+    ]);
+    facetCands.forEach((c) => addCandidate(c.name, c.count, c.downloads));
+    (docsRes.docs || []).forEach((d) => {
+      const values = Array.isArray(d[field]) ? d[field] : [d[field]];
+      values.forEach((v) => addCandidate(v, 1, d.downloads));
+    });
+    best = ranked()[0] || null;
+    if (best && (best.exact || best.covers)) break;
+  }
+
+  if (best && (best.exact || best.covers)) {
+    return {
+      exactName: best.name,
+      clause: `${field}:("${sanitizeSolrClause(best.name)}")`,
+      resolved: true,
+      exact: best.exact
+    };
+  }
+  return {
+    exactName: provisionalName(slug),
+    clause: tokenClauseFor(alpha.length ? alpha : (strong.length ? strong : tokens)),
+    resolved: false,
+    exact: false
+  };
+}
+
 export async function renderCreatorPage({ root, params, query }) {
-  const creatorName = params.name || 'Internet Archive';
-  const canonicalPath = `/creator/${encodeURIComponent(creatorName)}`;
+  const rawParam = String(params.name || '').trim();
+  // Slug-shaped params (clean, or case/underscore/plus variants of a
+  // clean slug) reverse-resolve; anything carrying spaces/commas is a
+  // legacy exact name and redirects to its clean slug instead.
+  const slugLike = rawParam.toLowerCase()
+    .replace(/[_+]+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
+  const isSlugRoute = Boolean(rawParam) && !/[\s,;]/.test(rawParam) && cleanSlug(slugLike);
+  let creatorSlug = '';
+  let creatorName = '';
+  let creatorClause = '';
   let activeType = CREATOR_TABS.some((t) => t.id === query?.get('type')) ? query.get('type') : 'all';
   let sortKey = sortKeyFromQuery(query?.get('sort'));
   // Multi-value facets: repeated params (?tag=a&tag=b&lang=ben&lang=eng);
@@ -55,6 +243,59 @@ export async function renderCreatorPage({ root, params, query }) {
   let tags = parseMultiParam(query, 'tag', { maxLength: 80 });
   let page = 1;
   let loadedDocs = [];
+
+  if (isSlugRoute) {
+    creatorSlug = slugLike;
+    if (rawParam !== creatorSlug) replaceUrlPath(`/creator/${creatorSlug}`);
+    creatorName = provisionalName(creatorSlug);
+    // Provisional SEO + loading shell while the exact name resolves,
+    // so a shared clean link never flashes a wrong/blank heading.
+    updatePageSeo({
+      title: `${creatorName} — Creator Archive`,
+      description: `Explore books, audiobooks, videos, and visual archives by ${creatorName} on LibraVault.`,
+      canonicalPath: `/creator/${creatorSlug}`
+    });
+    root.innerHTML = `
+      <section class="surface-card fade-in-up" style="display:flex;align-items:center;gap:16px">
+        <div class="avatar-circle xl">${escapeHtml(getInitials(creatorName))}</div>
+        <div style="min-width:0">
+          <div class="section-eyebrow">Verified Open Archive Creator</div>
+          <h1 style="margin:0;font-family:var(--font-editorial);font-size:clamp(1.4rem,2.6vw,2rem)">${escapeHtml(creatorName)}</h1>
+        </div>
+      </section>
+      <div class="media-grid" style="margin-top:16px">${renderSkeletonCards(12, activeType)}</div>`;
+    const resolved = await resolveTaxonomySlug({ kind: 'creator', field: 'creator', slug: creatorSlug });
+    // Navigated away while resolving: do not repaint over the new page.
+    const nowPath = window.location.protocol.startsWith('http')
+      ? window.location.pathname
+      : window.location.hash.replace(/^#/, '').split('?')[0];
+    let nowSegment = nowPath.replace(/^\/creator\//, '').replace(/\/$/, '');
+    try { nowSegment = decodeURIComponent(nowSegment); } catch { /* keep raw */ }
+    if (!nowPath.startsWith('/creator/') || (nowSegment !== creatorSlug && nowSegment !== rawParam)) {
+      return () => {};
+    }
+    creatorName = resolved.exactName;
+    creatorClause = resolved.clause;
+    // A verified exact name whose own slug differs (incoming slug was
+    // a shortened form) canonicalises to that slug.
+    if (resolved.resolved) {
+      const exactSlug = taxonomySlug('creator', creatorName);
+      if (exactSlug && exactSlug !== creatorSlug && cleanSlug(exactSlug)) {
+        creatorSlug = exactSlug;
+        replaceUrlPath(`/creator/${creatorSlug}`);
+      }
+    }
+  } else {
+    creatorName = rawParam || 'Internet Archive';
+    // Unslugable names ('!!!') keep their encoded legacy segment as
+    // canonical; non-Latin names slug to the percent-encoded form,
+    // inserted as-is per slug.js (never re-encoded).
+    creatorSlug = taxonomySlug('creator', creatorName) ||
+      (cleanSlug(slugLike) ? slugLike : encodeURIComponent(creatorName));
+    creatorClause = `creator:("${sanitizeSolrClause(creatorName)}")`;
+    if (rawParam) replaceUrlPath(`/creator/${creatorSlug}`);
+  }
+  const canonicalPath = `/creator/${creatorSlug}`;
   let isFollowing = libraryStore.isFollowing(creatorName);
 
   updatePageSeo({
@@ -198,7 +439,7 @@ export async function renderCreatorPage({ root, params, query }) {
     tags.forEach((v) => p.append('tag', v));
     const qs = p.toString();
     if (window.location.protocol.startsWith('http')) {
-      window.history.replaceState({}, '', `${canonicalPath}${qs ? `?${qs}` : ''}`);
+      window.history.replaceState(window.history.state, '', `${canonicalPath}${qs ? `?${qs}` : ''}`);
     }
   };
 
@@ -266,7 +507,7 @@ export async function renderCreatorPage({ root, params, query }) {
   const loadStats = async () => {
     try {
       const res = await searchArchive({
-        query: `creator:("${sanitizeSolrClause(creatorName)}")`,
+        query: creatorClause,
         sort: 'downloads desc',
         rows: 24,
         page: 1
@@ -291,12 +532,13 @@ export async function renderCreatorPage({ root, params, query }) {
     }
 
     try {
-      const safeCreator = sanitizeSolrClause(creatorName);
       // OR inside each facet, AND across facets / creator / type / year.
+      // creatorClause is the exact-name phrase, or the token-AND
+      // fallback when a clean slug could not be reverse-resolved.
       const tagClause = facetClause('subject', tags, sanitizeSolrClause);
       const langClause = facetClause('language', languages, sanitizeSolrClause);
       const res = await searchArchive({
-        query: `creator:("${safeCreator}")${tagClause ? ` AND ${tagClause}` : ''}${langClause ? ` AND ${langClause}` : ''}`,
+        query: `${creatorClause}${tagClause ? ` AND ${tagClause}` : ''}${langClause ? ` AND ${langClause}` : ''}`,
         mediatype: activeType,
         sort: SORT_OPTS.find(([k]) => k === sortKey)?.[1] || 'downloads desc',
         yearFrom,

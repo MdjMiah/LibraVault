@@ -4,9 +4,9 @@
  * ctx: { state, me, panel, alive, renderPanel, goto, confirmBox,
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
-import { esc, icon, money, fmtDate } from './shared.js?v=20261221a';
-import { showToast } from '../../components/ui.js?v=20261221a';
-import { commerceStats, listSubscribers, removeSubscriber, listGifts, revokeGift, listPriceAlerts, removePriceAlert, listQuizResults } from '../../services/commerceService.js?v=20261221a';
+import { esc, icon, money, fmtDate } from './shared.js?v=20261222a';
+import { showToast } from '../../components/ui.js?v=20261222a';
+import { commerceStats, listSubscribers, removeSubscriber, listGifts, revokeGift, listPriceAlerts, removePriceAlert, listQuizResults } from '../../services/commerceService.js?v=20261222a';
 
 
 /* Responsive fixes scoped to this tab (shell CSS lives in adminPage.js):

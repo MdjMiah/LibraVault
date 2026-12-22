@@ -21,9 +21,10 @@
  * { name, followedAt, alerts } and { id, author, title, identifier,
  * href, createdAt, demo }.
  */
-import { libraryStore } from '../store/libraryStore.js?v=20261221a';
-import { searchArchive, sanitizeSolrClause } from './archiveApi.js?v=20261221a';
-import { sendLocalNotification } from './notificationService.js?v=20261221a';
+import { libraryStore } from '../store/libraryStore.js?v=20261222a';
+import { searchArchive, sanitizeSolrClause } from './archiveApi.js?v=20261222a';
+import { sendLocalNotification } from './notificationService.js?v=20261222a';
+import { taxonomySlug } from './slug.js?v=20261222a';
 
 const STORAGE_KEY = 'libravault_follow_alerts_v1';
 const MAX_ALERTS = 50;
@@ -191,7 +192,7 @@ export async function simulateDemoAlert(name) {
     author,
     title: `Demo alert — a new book by ${author} would appear here`,
     identifier: '',
-    href: `/creator/${encodeURIComponent(author)}`,
+    href: `/creator/${taxonomySlug('creator', author)}`,
     createdAt: Date.now(),
     demo: true
   };

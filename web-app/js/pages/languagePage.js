@@ -1,6 +1,12 @@
 /**
- * Language Collection (/language/:code)
- * Every work in one archive.org language (language:<code>) with the
+ * Language Collection (/language/:slug)
+ * Clean SEO name slug (/language/english, /language/bengali)
+ * resolving to the archive.org language code(s) for the query
+ * (language:("eng" OR "English") — archive values mix codes and
+ * names). Old code URLs (/language/eng, /language/ben, alias codes
+ * like /language/fre) replaceState-redirect to the name slug,
+ * query preserved; the server mirror 301s the same forms.
+ * Every work in one archive.org language with the
  * organized compact filter UI from search (searchPage.js): one-line
  * media-type chips (All / Books / Audio / Video / Images / Software),
  * a Filters button opening a right-side drawer (sort / year / tag),
@@ -11,20 +17,23 @@
  * searchArchive() applies both from settings on every query.
  *
  * Duplicate control: /bengali stays the curated Bengali page, so
- * /language/ben canonicalises to /bengali (client SEO here, bot SEO
- * in functions/[[path]].js) — filtered or not. Every other language
- * canonicalises to itself. Unknown codes still render — the code
- * itself is shown as the language name, and an empty result links
- * into search, so no /language/<anything> URL is ever a dead end.
+ * /language/bengali canonicalises to /bengali (client SEO here, bot
+ * SEO in functions/[[path]].js) — filtered or not, while still
+ * rendering the all-works language page. Every other language
+ * canonicalises to its name slug. Unknown codes/names still render
+ * — humanized display, token/code query, empty result links into
+ * search, so no /language/<anything> URL is ever a dead end.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261221a';
-import { escapeHtml, icon, cleanSubjectTags } from '../utils/format.js?v=20261221a';
-import { updatePageSeo } from '../utils/seo.js?v=20261221a';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261221a';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222a';
+import { escapeHtml, icon, cleanSubjectTags } from '../utils/format.js?v=20261222a';
+import { updatePageSeo } from '../utils/seo.js?v=20261222a';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261222a';
+import { taxonomySlug, slugTokens } from '../services/slug.js?v=20261222a';
+import { replaceUrlPath, provisionalSlugName, slugTokenClause } from './taxonomyPage.js?v=20261222a';
 import {
   aggregateFacetValues, facetCheckboxListHtml, bindFacetExpand, readFacetSelection,
   facetClause, parseMultiParam, withCustomValue, renderCollectionStats
-} from '../components/facetFilter.js?v=20261221a';
+} from '../components/facetFilter.js?v=20261222a';
 
 /** archive.org / ISO 639 language codes → display names. */
 export const LANGUAGE_NAMES = {
@@ -59,10 +68,88 @@ export const LANGUAGE_NAMES = {
   zho: 'Chinese'
 };
 
-/** Display name for a code; unknown codes display as themselves. */
+/**
+ * Alias archive/ISO codes -> canonical code in LANGUAGE_NAMES
+ * (bibliographic vs terminological ISO 639-2, ISO 639-1 short
+ * codes). Query values include the 3-letter aliases + the English
+ * name, because archive.org language values mix all three forms.
+ */
+export const LANGUAGE_ALIASES = {
+  bn: 'ben', hi: 'hin', en: 'eng', ur: 'urd', ar: 'ara', es: 'spa',
+  fr: 'fra', fre: 'fra', de: 'deu', ger: 'deu', pt: 'por', ru: 'rus',
+  ta: 'tam', te: 'tel', mr: 'mar', gu: 'guj', pa: 'pan', kn: 'kan',
+  ml: 'mal', or: 'ori', ory: 'ori', as: 'asm', sa: 'san', fa: 'fas',
+  per: 'fas', tr: 'tur', id: 'ind', it: 'ita', ja: 'jpn', ko: 'kor',
+  zh: 'zho', chi: 'zho'
+};
+
+/** Canonical name slug for a canonical code: ben -> bengali. */
+export const languageSlug = (code) => {
+  const c = LANGUAGE_ALIASES[String(code || '').trim().toLowerCase()] ||
+    String(code || '').trim().toLowerCase();
+  return taxonomySlug('language', LANGUAGE_NAMES[c] || c);
+};
+
+const CODE_BY_NAME_SLUG = {};
+Object.entries(LANGUAGE_NAMES).forEach(([code, name]) => {
+  if (code === 'per' || code === 'chi') return; // alias spellings
+  CODE_BY_NAME_SLUG[taxonomySlug('language', name)] = code;
+});
+// Common alternate names for the same language.
+CODE_BY_NAME_SLUG.bangla = 'ben';
+CODE_BY_NAME_SLUG.farsi = 'fas';
+CODE_BY_NAME_SLUG.oriya = 'ori';
+
+/**
+ * Resolve any /language/<value> form — name slug (english), code
+ * (eng), alias code (fre), legacy name (English) or unknown value —
+ * to { code, name, slug, clause, known }. Known languages query
+ * every archive spelling (canonical code, 3-letter aliases, name);
+ * unknown values query their code/token form, never a dead end.
+ */
+export function resolveLanguage(value) {
+  const raw = String(value || '').trim();
+  const lower = raw.toLowerCase();
+  const rawSlug = taxonomySlug('language', raw);
+  const code = LANGUAGE_ALIASES[lower] ||
+    (LANGUAGE_NAMES[lower] ? lower : '') ||
+    CODE_BY_NAME_SLUG[lower] || CODE_BY_NAME_SLUG[rawSlug] || '';
+  if (code) {
+    const name = LANGUAGE_NAMES[code];
+    const queryValues = [...new Set([
+      code,
+      ...Object.entries(LANGUAGE_ALIASES)
+        .filter(([alias, target]) => target === code && alias.length === 3)
+        .map(([alias]) => alias),
+      name
+    ])];
+    return {
+      code,
+      name,
+      slug: taxonomySlug('language', name),
+      clause: `language:(${queryValues
+        .map((v) => `"${sanitizeSolrClause(v)}"`).join(' OR ')})`,
+      known: true
+    };
+  }
+  const slug = rawSlug || lower;
+  const name = provisionalSlugName(slug, 'language');
+  return {
+    code: /^[a-z]{2,3}$/.test(lower) ? lower : slug,
+    name,
+    slug,
+    clause: slugTokens(slug).length > 1
+      ? slugTokenClause('language', slug, 'AND')
+      : `language:("${sanitizeSolrClause(lower || slug)}")`,
+    known: false
+  };
+}
+
+/** Display name for a code/name/slug; unknown codes humanize. */
 export function languageName(code) {
-  const c = String(code || '').trim().toLowerCase();
-  return LANGUAGE_NAMES[c] || String(code || '').trim() || 'Language';
+  const raw = String(code || '').trim();
+  if (!raw) return 'Language';
+  return resolveLanguage(raw).name;
 }
 
 const TYPES = [
@@ -82,9 +169,17 @@ const SORT_OPTS = [
 const TAG_SUGGESTIONS = ['literature', 'history', 'philosophy', 'poetry', 'religion', 'science', 'music', 'film', 'children', 'education'];
 
 export async function renderLanguagePage({ root, params, query }) {
-  const code = String(params.code || '').trim().toLowerCase();
-  const name = languageName(code);
-  const canonicalPath = code === 'ben' ? '/bengali' : `/language/${encodeURIComponent(code)}`;
+  const rawParam = String(params.code || '').trim();
+  const resolved = resolveLanguage(rawParam);
+  const code = resolved.code;
+  const name = resolved.name;
+  const slug = resolved.slug;
+  const cleanPath = `/language/${slug}`;
+  // Bengali duplicate control: curated /bengali is canonical, this
+  // all-works page still renders at /language/bengali.
+  const canonicalPath = code === 'ben' ? '/bengali' : cleanPath;
+  // Old code/alias/name URL -> clean name slug, client replace.
+  if (rawParam && slug && rawParam !== slug) replaceUrlPath(cleanPath);
   const description = `${name} books, audiobooks, films, images and software from the Internet Archive — free to read, listen, watch and download on LibraVault.`;
 
   let activeIdx = Math.max(0, TYPES.findIndex((t) => t.id === query?.get('type')));
@@ -117,7 +212,7 @@ export async function renderLanguagePage({ root, params, query }) {
   // alias codes per/chi are skipped so each language appears once).
   const otherLanguages = Object.entries(LANGUAGE_NAMES)
     .filter(([c]) => c !== code && c !== 'per' && c !== 'chi')
-    .map(([c, n]) => `<a href="/language/${c}" class="chip-pill" data-nav style="text-decoration:none">${escapeHtml(n)}</a>`)
+    .map(([c, n]) => `<a href="/language/${languageSlug(c)}" class="chip-pill" data-nav style="text-decoration:none">${escapeHtml(n)}</a>`)
     .join('');
 
   root.innerHTML = `
@@ -252,7 +347,7 @@ export async function renderLanguagePage({ root, params, query }) {
     tags.forEach((v) => p.append('tag', v));
     const qs = p.toString();
     if (window.location.protocol.startsWith('http')) {
-      window.history.replaceState({}, '', `/language/${encodeURIComponent(code)}${qs ? `?${qs}` : ''}`);
+      window.history.replaceState(window.history.state, '', `${cleanPath}${qs ? `?${qs}` : ''}`);
     }
   };
 
@@ -300,7 +395,7 @@ export async function renderLanguagePage({ root, params, query }) {
   const loadStats = async () => {
     try {
       const res = await searchArchive({
-        query: `language:${sanitizeSolrClause(code) || 'und'}`,
+        query: resolved.clause,
         sort: 'downloads desc',
         rows: 24,
         page: 1
@@ -333,7 +428,7 @@ export async function renderLanguagePage({ root, params, query }) {
       const res = await searchArchive({
         // "All" = the five surfaced mediatypes: searchArchive adds its
         // ALLOWED_MEDIATYPES allowlist clause when no mediatype is set.
-        query: `language:${sanitizeSolrClause(code) || 'und'}${tagClause ? ` AND ${tagClause}` : ''}`,
+        query: `${resolved.clause}${tagClause ? ` AND ${tagClause}` : ''}`,
         mediatype: type.mediatype,
         sort,
         yearFrom,
@@ -359,7 +454,7 @@ export async function renderLanguagePage({ root, params, query }) {
             <p>Nothing matched these filters right now — in Safe Mode only Creative Commons / public-domain works are shown. Try clearing a filter, or search the full archive.</p>
             <p style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0">
               <a href="/search?lang=${encodeURIComponent(code)}" class="btn-gold" data-nav style="text-decoration:none">Search ${escapeHtml(name)} works</a>
-              <a href="/language/${encodeURIComponent(code)}" class="btn-glass" data-nav style="text-decoration:none">Clear filters</a>
+              <a href="${cleanPath}" class="btn-glass" data-nav style="text-decoration:none">Clear filters</a>
               <a href="/books" class="btn-glass" data-nav style="text-decoration:none">Browse all Books</a>
             </p>
           </div>`;

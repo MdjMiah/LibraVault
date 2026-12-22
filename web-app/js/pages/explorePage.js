@@ -3,29 +3,30 @@
  * Hero Spotlight Carousel, Continue Rail (localStorage), 4 Live Curated Shelves,
  * and Subject Collections Grid.
  */
-import { searchArchive, isSafeModeOn, getSafeSettings, getItemMetadata } from '../services/archiveApi.js?v=20261221a';
-import { adultCardState } from '../services/adultContent.js?v=20261221a';
-import { t } from '../i18n.js?v=20261221a';
-import { mountDailyCard } from '../components/dailyCard.js?v=20261221a';
-import { libraryStore } from '../store/libraryStore.js?v=20261221a';
-import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261221a';
-import { updatePageSeo } from '../utils/seo.js?v=20261221a';
+import { searchArchive, isSafeModeOn, getSafeSettings, getItemMetadata } from '../services/archiveApi.js?v=20261222a';
+import { adultCardState } from '../services/adultContent.js?v=20261222a';
+import { t } from '../i18n.js?v=20261222a';
+import { mountDailyCard } from '../components/dailyCard.js?v=20261222a';
+import { libraryStore } from '../store/libraryStore.js?v=20261222a';
+import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261222a';
+import { updatePageSeo } from '../utils/seo.js?v=20261222a';
 import {
   renderMediaCard,
   renderSkeletonCards,
   bindImageFallbacks,
   getItemRoute
-} from '../components/ui.js?v=20261221a';
+} from '../components/ui.js?v=20261222a';
+import { taxonomySlug } from '../services/slug.js?v=20261222a';
 
 const SUBJECT_COLLECTIONS = [
-  { titleKey: 'subjectSciFi', subKey: 'subjectSciFiSub', query: 'subject:"science fiction"', type: 'texts' },
-  { titleKey: 'subjectPhilosophy', subKey: 'subjectPhilosophySub', query: 'subject:"philosophy"', type: 'texts' },
-  { titleKey: 'subjectLibrivox', subKey: 'subjectLibrivoxSub', query: 'collection:librivoxaudio', type: 'audio' },
-  { titleKey: 'subjectCinema', subKey: 'subjectCinemaSub', query: 'collection:feature_films', type: 'movies' },
-  { titleKey: 'subjectHistory', subKey: 'subjectHistorySub', query: 'subject:"history"', type: 'texts' },
-  { titleKey: 'subjectNasa', subKey: 'subjectNasaSub', query: 'collection:nasa', type: 'image' },
-  { titleKey: 'subjectPosters', subKey: 'subjectPostersSub', query: 'subject:"posters"', type: 'image' },
-  { titleKey: 'subjectClassical', subKey: 'subjectClassicalSub', query: 'subject:"classical music"', type: 'audio' }
+  { titleKey: 'subjectSciFi', subKey: 'subjectSciFiSub', kind: 'tag', value: 'science fiction', type: 'texts' },
+  { titleKey: 'subjectPhilosophy', subKey: 'subjectPhilosophySub', kind: 'tag', value: 'philosophy', type: 'texts' },
+  { titleKey: 'subjectLibrivox', subKey: 'subjectLibrivoxSub', kind: 'archive-collection', value: 'librivoxaudio', type: 'audio' },
+  { titleKey: 'subjectCinema', subKey: 'subjectCinemaSub', kind: 'archive-collection', value: 'feature_films', type: 'movies' },
+  { titleKey: 'subjectHistory', subKey: 'subjectHistorySub', kind: 'tag', value: 'history', type: 'texts' },
+  { titleKey: 'subjectNasa', subKey: 'subjectNasaSub', kind: 'archive-collection', value: 'nasa', type: 'image' },
+  { titleKey: 'subjectPosters', subKey: 'subjectPostersSub', kind: 'tag', value: 'posters', type: 'image' },
+  { titleKey: 'subjectClassical', subKey: 'subjectClassicalSub', kind: 'tag', value: 'classical music', type: 'audio' }
 ];
 
 export async function renderExplorePage({ root, navigate }) {
@@ -146,7 +147,7 @@ export async function renderExplorePage({ root, navigate }) {
       </div>
       <div class="subject-grid">
         ${SUBJECT_COLLECTIONS.map((s) => `
-          <button type="button" class="subject-tile" data-subject-q="${escapeHtml(s.query)}" data-subject-type="${escapeHtml(s.type)}">
+          <button type="button" class="subject-tile" data-taxonomy-kind="${escapeHtml(s.kind)}" data-taxonomy-value="${escapeHtml(s.value)}" data-subject-type="${escapeHtml(s.type)}">
             <span class="subject-tile-title" data-i18n="${s.titleKey}">${escapeHtml(t(s.titleKey))}</span>
             <span class="subject-tile-sub" data-i18n="${s.subKey}">${escapeHtml(t(s.subKey))}</span>
           </button>
@@ -157,9 +158,9 @@ export async function renderExplorePage({ root, navigate }) {
 
   const unmountDaily = mountDailyCard(root.querySelector('#daily-card-slot'), { safeMode: isSafeModeOn() });
 
-  root.querySelectorAll('[data-subject-q]').forEach((btn) => {
+  root.querySelectorAll('[data-taxonomy-kind]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      navigate(`/search?q=${encodeURIComponent(btn.dataset.subjectQ)}&type=${encodeURIComponent(btn.dataset.subjectType)}`);
+      navigate(`/${btn.dataset.taxonomyKind}/${taxonomySlug(btn.dataset.taxonomyKind, btn.dataset.taxonomyValue)}?type=${encodeURIComponent(btn.dataset.subjectType)}`);
     });
   });
 

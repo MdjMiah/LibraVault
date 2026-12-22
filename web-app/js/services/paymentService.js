@@ -57,7 +57,7 @@ import {
   validateCoupon,
   redeemCoupon,
   normalizeCouponCode
-} from './dataService.js?v=20261221a';
+} from './dataService.js?v=20261222a';
 
 const RAZORPAY_SCRIPT = 'https://checkout.razorpay.com/v1/checkout.js';
 const METHOD_LABELS = {

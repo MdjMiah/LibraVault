@@ -5,14 +5,15 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261221a';
-import { getSettings } from '../services/dataService.js?v=20261221a';
-import { trackEvent } from '../services/analytics.js?v=20261221a';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261221a';
-import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261221a';
-import { libraryStore } from '../store/libraryStore.js?v=20261221a';
-import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta, cleanSubjectTags, uploaderDisplayName } from '../utils/format.js?v=20261221a';
-import { updatePageSeo, reviewJsonLd } from '../utils/seo.js?v=20261221a';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222a';
+import { getSettings } from '../services/dataService.js?v=20261222a';
+import { taxonomySlug } from '../services/slug.js?v=20261222a';
+import { trackEvent } from '../services/analytics.js?v=20261222a';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261222a';
+import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261222a';
+import { libraryStore } from '../store/libraryStore.js?v=20261222a';
+import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta, cleanSubjectTags, uploaderDisplayName } from '../utils/format.js?v=20261222a';
+import { updatePageSeo, reviewJsonLd } from '../utils/seo.js?v=20261222a';
 import {
   getItemRoute,
   renderMediaCard,
@@ -21,12 +22,12 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261221a';
-import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261221a';
-import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261221a';
-import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261221a';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261221a';
-import { itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261221a';
+} from '../components/ui.js?v=20261222a';
+import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261222a';
+import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261222a';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261222a';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261222a';
+import { itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261222a';
 
 /** Safe Mode from settings, guarded — any failure means Full mode. */
 function safeModeOn() {
@@ -518,7 +519,7 @@ export async function renderItemDetailsPage({ root, params, navigate, pathname }
 
         <h1 class="detail-title">${escapeHtml(item.title)}</h1>
 
-        <a href="/creator/${encodeURIComponent(item.creator)}" class="creator-chip" data-nav>
+        <a href="/creator/${taxonomySlug('creator', item.creator)}" class="creator-chip" data-nav>
           <span class="avatar-circle">${escapeHtml(getInitials(item.creator))}</span>
           <span>${escapeHtml(limitCreatorName(item.creator, 36))}</span>
           ${icon('external', 14)}
@@ -527,10 +528,10 @@ export async function renderItemDetailsPage({ root, params, navigate, pathname }
 
         <div class="pill-strip detail-chip-row" style="padding:0">
           ${licenseLabel(item.licenseUrl) ? `<a href="${escapeHtml(item.licenseUrl)}" target="_blank" rel="noopener noreferrer" class="license-badge is-${licenseLabel(item.licenseUrl).kind}" style="margin-top:0;min-height:32px;font-size:0.76rem" title="View license">✓ ${escapeHtml(licenseLabel(item.licenseUrl).text)}</a>` : ''}
-          ${item.language ? (() => { const langParts = String(item.language).split(/[;,|]/).map((v) => v.trim()).filter(Boolean); const langLabel = langParts.slice(0, 3).join(' · ') + (langParts.length > 3 ? ' …' : ''); const langCode = String(item.language).trim().toLowerCase().split(/[^a-z]+/)[0]; return /^[a-z]{2,3}$/.test(langCode) ? `<a href="/language/${langCode}" class="chip-pill" data-nav style="min-height:32px;font-size:0.76rem;text-decoration:none" title="Browse more works in this language">Lang: ${escapeHtml(langLabel)}</a>` : `<span class="chip-pill" style="min-height:32px;font-size:0.76rem">Lang: ${escapeHtml(langLabel)}</span>`; })() : ''}
+          ${item.language ? (() => { const langParts = String(item.language).split(/[;,|]/).map((v) => v.trim()).filter(Boolean); const langLabel = langParts.slice(0, 3).join(' · ') + (langParts.length > 3 ? ' …' : ''); const langCode = String(item.language).trim().toLowerCase().split(/[^a-z]+/)[0]; return /^[a-z]{2,3}$/.test(langCode) ? `<a href="/language/${taxonomySlug('language', langCode)}" class="chip-pill" data-nav style="min-height:32px;font-size:0.76rem;text-decoration:none" title="Browse more works in this language">Lang: ${escapeHtml(langLabel)}</a>` : `<span class="chip-pill" style="min-height:32px;font-size:0.76rem">Lang: ${escapeHtml(langLabel)}</span>`; })() : ''}
           <span class="chip-pill mono-tabular" id="detail-downloads-chip" style="min-height:32px;font-size:0.76rem;display:inline-flex;visibility:${Number(item.downloads) > 0 ? 'visible' : 'hidden'};align-items:center;gap:5px" title="${Number(item.downloads) > 0 ? `${Number(item.downloads).toLocaleString()} downloads on archive.org` : ''}">${icon('download', 13)}<span id="detail-downloads-count">${Number(item.downloads) > 0 ? `${formatCount(item.downloads)} downloads` : '000K downloads'}</span></span>
-          ${/^\d{3,4}$/.test(String(item.year || '').trim()) ? `<a href="/year/${String(item.year).trim()}" class="chip-pill mono-tabular" data-nav style="min-height:32px;font-size:0.76rem;text-decoration:none" title="Browse more works from ${escapeHtml(String(item.year).trim())}">Year: ${escapeHtml(String(item.year).trim())}</a>` : ''}
-          ${item.publisher && String(item.publisher).trim().length >= 2 && String(item.publisher).trim().length <= 100 ? `<a href="/publisher/${encodeURIComponent(String(item.publisher).trim())}" class="chip-pill" data-nav style="min-height:32px;font-size:0.76rem;text-decoration:none" title="Browse more from this publisher">Publisher: ${escapeHtml(String(item.publisher).trim())}</a>` : ''}
+          ${/^\d{3,4}$/.test(String(item.year || '').trim()) ? `<a href="/year/${taxonomySlug('year', String(item.year).trim())}" class="chip-pill mono-tabular" data-nav style="min-height:32px;font-size:0.76rem;text-decoration:none" title="Browse more works from ${escapeHtml(String(item.year).trim())}">Year: ${escapeHtml(String(item.year).trim())}</a>` : ''}
+          ${item.publisher && String(item.publisher).trim().length >= 2 && String(item.publisher).trim().length <= 100 ? `<a href="/publisher/${taxonomySlug('publisher', String(item.publisher).trim())}" class="chip-pill" data-nav style="min-height:32px;font-size:0.76rem;text-decoration:none" title="Browse more from this publisher">Publisher: ${escapeHtml(String(item.publisher).trim())}</a>` : ''}
           ${item.runtime ? `<span class="chip-pill mono-tabular" style="min-height:32px;font-size:0.76rem">${escapeHtml(item.runtime)}</span>` : ''}
           ${item.groupedFiles.length ? `<span class="chip-pill mono-tabular" style="min-height:32px;font-size:0.76rem">${item.groupedFiles.length} grouped files</span>` : ''}
           ${(() => { const rs = peekCombinedSummary(item); return rs.count ? `<button type="button" class="chip-pill mono-tabular" id="detail-rating-chip" style="min-height:32px;font-size:0.76rem;cursor:pointer" aria-label="Rating ${rs.average.toFixed(1)} from ${rs.count} reviews — jump to reviews">★ ${rs.average.toFixed(1)} (${rs.count})</button>` : ''; })()}
@@ -588,7 +589,7 @@ export async function renderItemDetailsPage({ root, params, navigate, pathname }
       ${cleanSubjects.length ? `
         <div class="pill-strip detail-chip-row" style="margin-top:16px" aria-label="Tags">
           ${cleanSubjects.slice(0, 12).map((s) => `
-            <a href="/tag/${encodeURIComponent(s)}" class="chip-pill" style="font-size:0.78rem" data-nav>#${escapeHtml(s)}</a>
+            <a href="/tag/${taxonomySlug('tag', s)}" class="chip-pill" style="font-size:0.78rem" data-nav>#${escapeHtml(s)}</a>
           `).join('')}
         </div>
       ` : ''}
@@ -596,14 +597,14 @@ export async function renderItemDetailsPage({ root, params, navigate, pathname }
         <div class="pill-strip detail-chip-row" style="margin-top:10px" aria-label="Archive collections">
           <span class="chip-row-label">Collections</span>
           ${cleanCollections.slice(0, 8).map((c) => `
-            <a href="/archive-collection/${encodeURIComponent(c)}" class="chip-pill" style="font-size:0.78rem" data-nav>${icon('files', 13)} ${escapeHtml(c)}</a>
+            <a href="/archive-collection/${taxonomySlug('archive-collection', c)}" class="chip-pill" style="font-size:0.78rem" data-nav>${icon('files', 13)} ${escapeHtml(c)}</a>
           `).join('')}
         </div>
       ` : ''}
       ${uploaderName.length >= 3 ? `
         <div class="pill-strip detail-chip-row" style="margin-top:10px" aria-label="Uploader">
           <span class="chip-row-label">Uploaded by</span>
-          <a href="/uploader/${encodeURIComponent(uploaderName)}" class="chip-pill" style="font-size:0.78rem" data-nav title="More works uploaded by ${escapeHtml(uploaderLabel)}">${icon('users', 13)} ${escapeHtml(uploaderLabel)}</a>
+          <a href="/uploader/${taxonomySlug('uploader', uploaderName)}" class="chip-pill" style="font-size:0.78rem" data-nav title="More works uploaded by ${escapeHtml(uploaderLabel)}">${icon('users', 13)} ${escapeHtml(uploaderLabel)}</a>
         </div>
       ` : ''}
     </section>

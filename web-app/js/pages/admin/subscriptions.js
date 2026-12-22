@@ -4,9 +4,9 @@
  * ctx: { state, me, panel, alive, renderPanel, goto, confirmBox,
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
-import { esc, icon, money, num, idOf, isProUser, fmtDate } from './shared.js?v=20261221a';
-import { showToast } from '../../components/ui.js?v=20261221a';
-import { listUsers, updateUser } from '../../services/dataService.js?v=20261221a';
+import { esc, icon, money, num, idOf, isProUser, fmtDate } from './shared.js?v=20261222a';
+import { showToast } from '../../components/ui.js?v=20261222a';
+import { listUsers, updateUser } from '../../services/dataService.js?v=20261222a';
 
 const planBenefits = (pl) => Array.isArray(pl?.benefits) ? pl.benefits
   : String(pl?.benefits || '').split('\n').map((x) => x.trim()).filter(Boolean);

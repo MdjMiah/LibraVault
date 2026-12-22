@@ -28,12 +28,29 @@
  * (the same field archiveApi's yearFrom/yearTo range clause uses), and
  * decades are a range: /year/1910s → year:[1910 TO 1919].
  * Publisher uses publisher:("<name>") with the creator pattern's
- * sanitizeSolrClause + encodeURIComponent round-trip.
+ * sanitizeSolrClause round-trip.
+ *
+ * Clean-slug routing (slug.js, creatorPage pattern): publisher
+ * links carry taxonomySlug('publisher', exactName) —
+ * /publisher/penguin-books. A legacy encoded name
+ * (/publisher/Penguin%20Books) is replaceState-redirected to the
+ * clean slug, query preserved, exact name used as-is. A clean
+ * multi-token slug is reverse-resolved (publisher-token probe +
+ * facet candidates, item metadata where docs carry no publisher)
+ * to the exact publisher whose slug reproduces it; unresolved
+ * slugs fall back to a token-AND clause under a humanized heading.
+ * Year/decade slugs are already clean (/year/1915, /year/1910s);
+ * variants (1913s, 01915) replace-redirect to the canonical label.
+ * Canonical is always the clean slug path.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261221a';
-import { escapeHtml, getInitials, icon, formatCount } from '../utils/format.js?v=20261221a';
-import { updatePageSeo } from '../utils/seo.js?v=20261221a';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261221a';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222a';
+import { escapeHtml, getInitials, icon, formatCount } from '../utils/format.js?v=20261222a';
+import { updatePageSeo } from '../utils/seo.js?v=20261222a';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261222a';
+import { taxonomySlug, isCleanSlug, slugTokens } from '../services/slug.js?v=20261222a';
+import {
+  replaceUrlPath, provisionalSlugName, slugTokenClause, resolveTaxonomySlug
+} from './taxonomyPage.js?v=20261222a';
 
 const TYPE_TABS = [
   { id: 'all', label: 'All Works', icon: 'explore' },
@@ -137,8 +154,23 @@ const parseListParam = (value, maxItems, maxLen) => [...new Set(
 
 async function renderFacetPage({ root, params, query, kind }) {
   const isYear = kind === 'year';
-  const yearInfo = isYear ? parseYearParam(params.year) : null;
-  const publisherName = isYear ? '' : String(params.name || '').replace(/\s+/g, ' ').trim();
+  const yearInfo = isYear
+    ? parseYearParam(params.year) ||
+      parseYearParam(taxonomySlug('year', params.year))
+    : null;
+  const rawPublisher = isYear ? '' : String(params.name || '').replace(/\s+/g, ' ').trim();
+  const publisherSlug = isYear ? '' : taxonomySlug('publisher', rawPublisher);
+  // Slug-variant params reverse-resolve; spaces/commas = legacy exact.
+  const publisherSlugVariant = Boolean(rawPublisher) &&
+    !/[\s,;]/.test(rawPublisher) && isCleanSlug(publisherSlug) &&
+    rawPublisher.toLowerCase().replace(/[_+]+/g, '-') === publisherSlug;
+  const needsResolve = !isYear && Boolean(publisherSlug) &&
+    slugTokens(publisherSlug).length > 1 &&
+    (isCleanSlug(rawPublisher) || publisherSlugVariant);
+  let publisherName = isYear ? ''
+    : needsResolve || isCleanSlug(rawPublisher) || publisherSlugVariant
+      ? provisionalSlugName(publisherSlug, 'publisher')
+      : rawPublisher;
 
   if (isYear && !yearInfo) {
     updatePageSeo({
@@ -149,7 +181,7 @@ async function renderFacetPage({ root, params, query, kind }) {
     root.innerHTML = invalidYearHtml(params.year);
     return;
   }
-  if (!isYear && !sanitizeSolrClause(publisherName)) {
+  if (!isYear && (!publisherSlug || !sanitizeSolrClause(publisherName))) {
     updatePageSeo({
       title: 'Browse by Publisher',
       description: 'Browse books and archives by publisher on LibraVault.',
@@ -160,12 +192,12 @@ async function renderFacetPage({ root, params, query, kind }) {
         <div class="section-eyebrow">Browse by Publisher</div>
         <h1 style="margin:0 0 8px;font-family:var(--font-editorial);font-size:clamp(1.4rem,2.6vw,2rem)">That publisher name could not be read</h1>
         <p style="margin:0;color:var(--text-secondary);line-height:1.6;max-width:620px">
-          Publisher pages look like <a href="/publisher/Macmillan" data-nav>/publisher/Macmillan</a>.
+          Publisher pages look like <a href="/publisher/macmillan" data-nav>/publisher/macmillan</a>.
           Try a well-known publisher below, or search the archive instead.
         </p>
         <div class="pill-strip" style="margin-top:16px" aria-label="Popular publishers">
           ${['Macmillan', 'Penguin Books', 'Oxford University Press', 'Cambridge University Press', 'Harper & Brothers', 'Charles Scribner\'s Sons']
-            .map((n) => `<a href="/publisher/${encodeURIComponent(n)}" class="chip-pill" data-nav>${escapeHtml(n)}</a>`).join('')}
+            .map((n) => `<a href="/publisher/${taxonomySlug('publisher', n)}" class="chip-pill" data-nav>${escapeHtml(n)}</a>`).join('')}
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
           <a href="/search" class="btn-gold" data-nav>Search the Archive</a>
@@ -176,26 +208,34 @@ async function renderFacetPage({ root, params, query, kind }) {
     return;
   }
 
+  const yearSlug = isYear ? (taxonomySlug('year', yearInfo.label) || yearInfo.label) : '';
+  let slug = isYear ? yearSlug : publisherSlug;
+  let canonicalPath = isYear ? `/year/${yearSlug}` : `/publisher/${publisherSlug}`;
+  // Old non-clean URL -> canonical slug, client replace, query kept.
+  const rawParam = isYear ? String(params.year || '').trim() : rawPublisher;
+  if (rawParam && slug && rawParam !== slug) replaceUrlPath(canonicalPath);
   const label = isYear ? yearInfo.label : publisherName;
-  const canonicalPath = isYear
-    ? `/year/${yearInfo.label}`
-    : `/publisher/${encodeURIComponent(publisherName)}`;
-  const baseQuery = isYear
+  let baseQuery = isYear
     ? (yearInfo.kind === 'decade'
       ? `year:[${yearInfo.start} TO ${yearInfo.end}]`
       : `year:${yearInfo.start}`)
-    : `publisher:("${sanitizeSolrClause(publisherName)}")`;
-  const title = isYear
+    : needsResolve
+      ? slugTokenClause('publisher', publisherSlug, 'AND')
+      : `publisher:("${sanitizeSolrClause(publisherName)}")`;
+  const facetTitle = () => (isYear
     ? (yearInfo.kind === 'decade'
       ? `Books, Audio & Films from the ${yearInfo.label}`
       : `Books, Audio & Films from ${yearInfo.label}`)
-    : `${publisherName} — Books & Publications`;
-  const description = isYear
+    : `${publisherName} — Books & Publications`);
+  const facetDescription = () => (isYear
     ? `Explore books, audiobooks, films, images and software published in ${yearInfo.kind === 'decade' ? `the ${yearInfo.label}` : yearInfo.label}, preserved in the Internet Archive and free on LibraVault.`
-    : `Explore books and publications from ${publisherName} in the Internet Archive — free to read, listen and download on LibraVault.`;
-  const countLabel = isYear
+    : `Explore books and publications from ${publisherName} in the Internet Archive — free to read, listen and download on LibraVault.`);
+  const facetCountLabel = () => (isYear
     ? `archived works from ${yearInfo.kind === 'decade' ? `the ${yearInfo.label}` : yearInfo.label}`
-    : `archived works published by ${publisherName}`;
+    : `archived works published by ${publisherName}`);
+  let title = facetTitle();
+  let description = facetDescription();
+  let countLabel = facetCountLabel();
 
   // Filter state from the URL query (shareable, comma lists for the
   // checkbox facets); canonical stays bare.
@@ -212,7 +252,7 @@ async function renderFacetPage({ root, params, query, kind }) {
   let typeCounts = {};   // mediatype -> live rows=0 count
   let tagsExpanded = false;
 
-  updatePageSeo({
+  const applySeo = () => updatePageSeo({
     title,
     description,
     canonicalPath,
@@ -230,6 +270,7 @@ async function renderFacetPage({ root, params, query, kind }) {
       isPartOf: { '@type': 'WebSite', name: 'LibraVault' }
     }
   });
+  applySeo();
 
   const yearNavHtml = isYear ? `
     <nav aria-label="Browse nearby years" style="margin-bottom:14px">
@@ -294,11 +335,11 @@ async function renderFacetPage({ root, params, query, kind }) {
 
     <section class="surface-card fade-in-up" style="display:flex;flex-wrap:wrap;align-items:center;gap:18px">
       <div style="display:flex;align-items:center;gap:16px;min-width:0">
-        <div class="avatar-circle xl" aria-hidden="true">${escapeHtml(isYear ? String(yearInfo.start).slice(-2) : getInitials(publisherName))}</div>
+        <div class="avatar-circle xl" id="facet-avatar" aria-hidden="true">${escapeHtml(isYear ? String(yearInfo.start).slice(-2) : getInitials(publisherName))}</div>
         <div style="min-width:0">
           <div class="section-eyebrow">${isYear ? 'Browse by Year • Open Archive' : 'Publisher • Open Archive'}</div>
-          <h1 style="margin:0;font-family:var(--font-editorial);font-size:clamp(1.4rem,2.6vw,2rem);overflow-wrap:anywhere">${escapeHtml(isYear ? label : publisherName)}</h1>
-          <p style="margin:6px 0 0;color:var(--text-secondary);max-width:620px;font-size:0.92rem;line-height:1.55">${escapeHtml(description)}</p>
+          <h1 id="facet-heading" style="margin:0;font-family:var(--font-editorial);font-size:clamp(1.4rem,2.6vw,2rem);overflow-wrap:anywhere">${escapeHtml(isYear ? label : publisherName)}</h1>
+          <p id="facet-description" style="margin:6px 0 0;color:var(--text-secondary);max-width:620px;font-size:0.92rem;line-height:1.55">${escapeHtml(description)}</p>
           <div class="facet-stats" id="facet-stats" aria-label="Archive statistics">
             <div class="facet-stat"><b id="facet-stat-items">…</b><span>Total works</span></div>
             <div class="facet-stat"><b id="facet-stat-downloads">…</b><span id="facet-stat-downloads-note">Downloads (approx.)</span></div>
@@ -517,8 +558,48 @@ async function renderFacetPage({ root, params, query, kind }) {
     } catch { /* counts are decoration; filters still work without them */ }
   };
 
+  // Exact publisher resolution for a clean multi-token slug (once,
+  // shared by stats + grid). Verified exact name re-canonicalises
+  // the URL by replace if its slug differs; unresolved keeps the
+  // token-AND clause + humanized heading.
+  let resolvePromise = null;
+  const ensureResolved = () => {
+    if (!needsResolve) return Promise.resolve();
+    if (!resolvePromise) {
+      resolvePromise = (async () => {
+        try {
+          const resolved = await resolveTaxonomySlug({
+            kind: 'publisher', field: 'publisher', slug
+          });
+          if (resolved.clause) baseQuery = resolved.clause;
+          if (resolved.resolved) {
+            publisherName = resolved.exactName;
+            const exactSlug = taxonomySlug('publisher', publisherName);
+            if (exactSlug && exactSlug !== slug) {
+              slug = exactSlug;
+              canonicalPath = `/publisher/${slug}`;
+              replaceUrlPath(canonicalPath);
+            }
+          }
+          title = facetTitle();
+          description = facetDescription();
+          countLabel = facetCountLabel();
+          const headingEl = root.querySelector('#facet-heading');
+          if (headingEl) headingEl.textContent = publisherName;
+          const descEl = root.querySelector('#facet-description');
+          if (descEl) descEl.textContent = description;
+          const avatarEl = root.querySelector('#facet-avatar');
+          if (avatarEl) avatarEl.textContent = getInitials(publisherName);
+          applySeo();
+        } catch { /* provisional token page stays */ }
+      })();
+    }
+    return resolvePromise;
+  };
+
   // Header stats + automatic facet options from one top-100 sample.
   const loadStatsAndFacets = async () => {
+    await ensureResolved();
     try {
       const res = await searchArchive({
         query: baseQuery, mediatype: 'all', sort: 'downloads desc',
@@ -625,6 +706,7 @@ async function renderFacetPage({ root, params, query, kind }) {
       loadMoreBtn.disabled = true;
     }
     try {
+      await ensureResolved();
       const res = await searchArchive({
         query: filteredQuery(),
         mediatype: 'all',

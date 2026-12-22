@@ -12,8 +12,9 @@
  * codes, so ARCHIVE_CODE maps every UI code to the code the
  * /language/:code route queries with.
  */
-import { LANGS, getLang, t } from '../i18n.js?v=20261221a';
-import { icon, escapeHtml } from '../utils/format.js?v=20261221a';
+import { LANGS, getLang, t } from '../i18n.js?v=20261222a';
+import { icon, escapeHtml } from '../utils/format.js?v=20261222a';
+import { taxonomySlug } from '../services/slug.js?v=20261222a';
 
 /** UI code (i18n.js) → archive.org language code (/language/:code). */
 export const ARCHIVE_CODE = {
@@ -38,9 +39,9 @@ export function languageCategoryItems() {
     return {
       code,
       archive,
-      href: code === 'bn' ? '/bengali' : `/language/${archive}`,
+      href: code === 'bn' ? '/bengali' : `/language/${taxonomySlug('language', archive)}`,
       label: lang.english !== lang.label ? `${lang.label} · ${lang.english}` : lang.label,
-      match: (p) => p === (code === 'bn' ? '/bengali' : `/language/${archive}`)
+      match: (p) => p === (code === 'bn' ? '/bengali' : `/language/${taxonomySlug('language', archive)}`)
         || p === `/language/${archive}`
     };
   });
@@ -158,7 +159,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('click', (e) => {
     const trigger = e.target.closest('[data-lang-open]');
     if (!trigger) return;
-    import('./languagePanel.js?v=20261221a')
+    import('./languagePanel.js?v=20261222a')
       .then((m) => m.openLanguagePanel(trigger))
       .catch(() => {});
   });

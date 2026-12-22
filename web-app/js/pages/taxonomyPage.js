@@ -31,13 +31,26 @@
  * Route names: the user-shelf routes /collections and
  * /collection/:id?d= (share) already exist, so an Internet Archive
  * collection lives at /archive-collection/:id to avoid any clash.
- * Names arrive router-decoded (decodeURIComponent, as /creator/:name)
- * and every link here is built with encodeURIComponent.
+ *
+ * Clean-slug routing (slug.js, creatorPage pattern): links carry
+ * taxonomySlug(kind, exactValue) — /tag/science-fiction,
+ * /uploader/tracey_pooh, /archive-collection/feature_films (archive
+ * collection/uploader ids are canonical exact, lowercased, even
+ * when isCleanSlug() is false for '_'/'@'). A legacy encoded value
+ * (/tag/Science%20Fiction, /uploader/Foo%40Bar.COM) is
+ * replaceState-redirected to the canonical slug, query preserved,
+ * and the exact value it carried drives the query. A clean
+ * multi-token slug is reverse-resolved (field-token probe + facet
+ * candidates from the returned docs, metadata for uploader) to the
+ * exact catalogue value whose slug reproduces it; unresolved slugs
+ * fall back to a token-AND clause under a humanized heading, never
+ * a dead end. Canonical is always the canonical slug path.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261221a';
-import { escapeHtml, getInitials, stripHtml, icon, formatCount, uploaderDisplayName, cleanSubjectTags } from '../utils/format.js?v=20261221a';
-import { updatePageSeo } from '../utils/seo.js?v=20261221a';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261221a';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222a';
+import { escapeHtml, getInitials, stripHtml, icon, formatCount, uploaderDisplayName, cleanSubjectTags } from '../utils/format.js?v=20261222a';
+import { updatePageSeo } from '../utils/seo.js?v=20261222a';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261222a';
+import { taxonomySlug, humanizeSlug, isCleanSlug, slugTokens } from '../services/slug.js?v=20261222a';
 
 const TYPE_OPTS = [
   { id: 'texts', label: 'Books', icon: 'books' },
@@ -81,6 +94,191 @@ const LANG_NAMES = {
 const JUNK_SUBJECTS = new Set(['book', 'books', 'pdf', 'ebook', 'e-book', 'epub', 'text', 'texts', 'archive', 'internet archive', 'opensource', 'community', 'download', 'free', 'read online']);
 const TAG_FACET_TOP = 10;
 const LANG_FACET_TOP = 12;
+
+/* ------------------------------------------------------------------ */
+/* Clean-slug resolution (shared taxonomy pattern, creatorPage)        */
+/* ------------------------------------------------------------------ */
+
+/** Replace the path with the canonical slug, keeping ?filters and the
+ *  router's history state (lvEntry) intact. Hash-mode (file://)
+ *  keeps the query inside the hash, where the router reads it. */
+export const replaceUrlPath = (path) => {
+  try {
+    if (window.location.protocol.startsWith('http')) {
+      window.history.replaceState(window.history.state, '', `${path}${window.location.search}`);
+    } else {
+      const h = window.location.hash.replace(/^#/, '');
+      const qs = h.includes('?') ? h.slice(h.indexOf('?')) : '';
+      window.history.replaceState(window.history.state, '', `#${path}${qs}`);
+    }
+  } catch { /* URL cosmetics must never break the page */ }
+};
+
+/** Provisional (humanized) heading for a slug before exact resolution. */
+export const provisionalSlugName = (slug, kind) => {
+  try {
+    // Dotted ids (john.doe) humanize as words too; emails stay whole
+    // for uploaderDisplayName to handle at the call site.
+    const shaped = String(slug || '').includes('@')
+      ? slug : String(slug || '').replace(/\./g, '-');
+    const h = humanizeSlug(shaped, kind);
+    if (h && String(h).trim()) return String(h).trim();
+  } catch { /* fall through */ }
+  return slugTokens(slug)
+    .map((t) => (/^\d+$/.test(t) ? t : t.charAt(0).toUpperCase() + t.slice(1)))
+    .join(' ') || String(slug || '');
+};
+
+const SLUG_STOP = new Set(['and', 'the', 'of', 'for', 'in', 'on', 'a', 'an', 'to']);
+const strongSlugTokens = (slug) => {
+  const tokens = slugTokens(slug);
+  const strong = tokens.filter((t) => (t.length >= 2 || /^\d+$/.test(t)) && !SLUG_STOP.has(t));
+  return strong.length ? strong : tokens;
+};
+
+/**
+ * Field token clause for a slug. AND form is the working fallback
+ * query (a trailing-s token also tries its singular, so
+ * childrens-books still matches a "Children's Books" subject whose
+ * tokens are children/s/books); OR form is the wide probe used only
+ * to gather exact-value candidates, never as the catalog query.
+ */
+export const slugTokenClause = (field, slug, joiner = 'AND') => {
+  const parts = strongSlugTokens(slug).map((t) => {
+    const clean = sanitizeSolrClause(t);
+    if (!clean) return '';
+    if (joiner === 'AND' && t.length > 4 && t.endsWith('s') && !t.endsWith('ss')) {
+      const singular = sanitizeSolrClause(t.slice(0, -1));
+      if (singular && singular !== clean) return `(${clean} OR ${singular})`;
+    }
+    return clean;
+  }).filter(Boolean);
+  return parts.length ? `${field}:(${parts.join(` ${joiner} `)})` : '';
+};
+
+/** Facet candidates straight from advancedsearch (best-effort:
+ *  archive.org may ignore facet params, then docs/metadata carry). */
+async function fetchFacetCandidates(field, clause) {
+  try {
+    const params = new URLSearchParams();
+    params.set('q', `(${clause}) AND mediatype:(texts OR audio OR movies OR image OR software)`);
+    params.set('facet', 'true');
+    params.append('facet.field', field);
+    params.set('facet.limit', '50');
+    params.set('facet.mincount', '1');
+    params.set('rows', '0');
+    params.set('output', 'json');
+    const res = await fetch(`https://archive.org/advancedsearch.php?${params.toString()}`);
+    if (!res.ok) return [];
+    const json = await res.json();
+    const flat = json?.facet_counts?.facet_fields?.[field];
+    if (Array.isArray(flat)) {
+      const out = [];
+      for (let i = 0; i + 1 < flat.length; i += 2) {
+        if (flat[i]) out.push({ name: String(flat[i]), count: Number(flat[i + 1]) || 0 });
+      }
+      return out;
+    }
+    const shaped = json?.facets?.[field];
+    if (Array.isArray(shaped)) {
+      return shaped.map((f) => ({
+        name: String(f?.value ?? f?.name ?? ''), count: Number(f?.count) || 0
+      })).filter((f) => f.name);
+    }
+    if (shaped && typeof shaped === 'object') {
+      return Object.entries(shaped).map(([name, count]) => ({
+        name, count: Number(count) || 0
+      }));
+    }
+  } catch { /* facet route is best-effort */ }
+  return [];
+}
+
+/** Exact-value candidates carried by one search doc for a field. */
+const docCandidates = (doc, field) => {
+  if (field === 'subject') {
+    const raw = (doc.subjects || []).flatMap((v) => String(v).split(/[;|]/));
+    return [...raw, ...cleanSubjectTags(doc.subjects)];
+  }
+  if (field === 'collection') return doc.collections || [];
+  const v = doc[field];
+  return Array.isArray(v) ? v : (v ? [v] : []);
+};
+
+/**
+ * Reverse-resolve a clean multi-token taxonomy slug to its exact
+ * archive value. A candidate verifies only when its own canonical
+ * slug reproduces the incoming slug (collection/uploader ids also
+ * match their hyphenated form, so feature-films can recover the
+ * exact id feature_films — the caller then canonicalises to it).
+ * Candidates: field facet + returned docs, then item metadata for
+ * fields search docs do not carry (publisher/uploader). Unresolved
+ * slugs return the token-AND clause + humanized name.
+ * Returns { exactName, clause, resolved, docs }.
+ */
+export async function resolveTaxonomySlug({ kind, field, slug }) {
+  const fallback = {
+    exactName: provisionalSlugName(slug, kind),
+    clause: slugTokenClause(field, slug, 'AND'),
+    resolved: false,
+    docs: []
+  };
+  if (slugTokens(slug).length < 2 || !fallback.clause) return fallback;
+  const probeClause = slugTokenClause(field, slug, 'OR');
+  const byName = new Map();
+  const addCandidate = (name, count, downloads) => {
+    const clean = String(name || '').trim();
+    if (!clean) return;
+    const prev = byName.get(clean) || { name: clean, count: 0, downloads: 0 };
+    prev.count = Math.max(prev.count, Number(count) || 0);
+    prev.downloads += Number(downloads) || 0;
+    byName.set(clean, prev);
+  };
+  const verifies = (name) => {
+    const candSlug = taxonomySlug(kind, name);
+    return Boolean(candSlug) && (candSlug === slug ||
+      candSlug.replace(/[_ .]+/g, '-') === slug);
+  };
+  const pickExact = () => [...byName.values()]
+    .filter((c) => verifies(c.name))
+    .sort((a, b) => (b.count - a.count) || (b.downloads - a.downloads) ||
+      (a.name.length - b.name.length))[0] || null;
+  const exactClause = (name) => (field === 'collection' &&
+      /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)
+    ? `collection:${name.toLowerCase()}`
+    : `${field}:("${sanitizeSolrClause(name)}")`);
+
+  let docs = [];
+  try {
+    const [docsRes, facetCands] = await Promise.all([
+      searchArchive({ query: probeClause, sort: 'downloads desc', rows: 100, page: 1 })
+        .catch(() => ({ docs: [] })),
+      fetchFacetCandidates(field, probeClause)
+    ]);
+    docs = docsRes.docs || [];
+    facetCands.forEach((c) => addCandidate(c.name, c.count, 0));
+    docs.forEach((d) => docCandidates(d, field)
+      .forEach((v) => addCandidate(v, 1, d.downloads)));
+  } catch { /* probe failure: token fallback below */ }
+
+  let best = pickExact();
+  if (!best && (field === 'publisher' || field === 'uploader') && docs.length) {
+    // Search docs carry no publisher/uploader field — read it from
+    // the top probe items' metadata instead (bounded, parallel).
+    const metas = await Promise.all(docs.slice(0, 8).map((d) =>
+      fetch(`https://archive.org/metadata/${encodeURIComponent(d.identifier)}`)
+        .then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+    metas.forEach((data) => {
+      const v = data?.metadata?.[field];
+      (Array.isArray(v) ? v : [v]).forEach((name) => addCandidate(name, 1, 0));
+    });
+    best = pickExact();
+  }
+  if (best) {
+    return { exactName: best.name, clause: exactClause(best.name), resolved: true, docs };
+  }
+  return { ...fallback, docs };
+}
 
 const KIND = {
   tag: {
@@ -128,12 +326,64 @@ const KIND = {
 
 export async function renderTaxonomyPage({ root, params, query, kind }) {
   const cfg = KIND[kind] || KIND.tag;
-  const name = String(params.name || params.id || '').trim();
+  const slugKind = kind === 'archive-collection' ? 'collection' : kind;
+  const field = kind === 'tag' ? 'subject'
+    : kind === 'archive-collection' ? 'collection' : 'uploader';
+  const rawName = String(params.name || params.id || '').trim();
+  // Canonical slug segment, inserted as-is (slug.js: percent-encoded
+  // non-Latin fallbacks must never be re-encoded; collection/uploader
+  // ids keep their exact lowercased form, '_'/'@' included).
+  let slug = taxonomySlug(slugKind, rawName);
+  let canonicalPath = slug
+    ? `/${cfg.route}/${slug}`
+    : `/${cfg.route}/${encodeURIComponent(rawName)}`;
+  // Old non-clean URL -> canonical slug, client replace (no extra
+  // history entry), filter query preserved.
+  if (rawName && slug && rawName !== slug) replaceUrlPath(canonicalPath);
+
+  // Slug-variant params (clean, or case/underscore/plus variants of a
+  // clean slug) reverse-resolve; anything carrying spaces/commas is a
+  // legacy exact value and is used as-is. Collection/uploader ids
+  // with '_'/'@'/'.' are canonical exact ids, never slug variants.
+  const slugVariant = kind === 'tag' && Boolean(rawName) &&
+    !/[\s,;]/.test(rawName) && isCleanSlug(slug) &&
+    rawName.toLowerCase().replace(/[_+]+/g, '-') === slug;
+  // A legacy collection phrase ("Feature Films") is not an id, so it
+  // resolves from its slug exactly like a clean slug does.
+  const needsResolve = Boolean(slug) && slugTokens(slug).length > 1 &&
+    (isCleanSlug(rawName) || slugVariant ||
+      (kind === 'archive-collection' && isCleanSlug(slug)));
+  let queryValue = rawName;
+  let baseClause = '';
   // Display text only: an email uploader shows as a name, never the
-  // raw address. Canonical path + uploader: query keep `name` as-is
-  // so the page still finds that uploader's works.
-  const displayName = kind === 'uploader' ? uploaderDisplayName(name) : name;
-  const canonicalPath = `/${cfg.route}/${encodeURIComponent(name)}`;
+  // raw address; a clean slug shows humanized until exact resolution.
+  let displayName = '';
+  if (!rawName || !slug) {
+    displayName = rawName;
+    baseClause = cfg.query(rawName);
+  } else if (needsResolve) {
+    displayName = provisionalSlugName(slug, slugKind);
+    baseClause = slugTokenClause(field, slug, 'AND');
+    queryValue = displayName;
+  } else if (isCleanSlug(rawName) || slugVariant) {
+    // Single-token clean slug: the token itself is the query value.
+    queryValue = slug;
+    displayName = provisionalSlugName(slug, slugKind);
+    baseClause = cfg.query(slug);
+  } else {
+    // Legacy exact value, or canonical collection/uploader id
+    // (slug is its exact lowercased form). A leading '@' on an
+    // uploader is the archive.org profile spelling of the username.
+    queryValue = kind === 'tag' ? rawName : slug;
+    displayName = kind === 'uploader'
+      ? (queryValue.includes('@')
+        ? uploaderDisplayName(queryValue)
+        : provisionalSlugName(slug, slugKind))
+      : kind === 'archive-collection'
+        ? provisionalSlugName(slug, slugKind)
+        : rawName;
+    baseClause = cfg.query(queryValue);
+  }
   const q = query || new URLSearchParams();
 
   // Uploader avatar: archive.org serves a real profile picture at
@@ -143,13 +393,14 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
   // onload check below swaps for initials). Only a username-shaped
   // uploader value gets an avatar — an email uploader's local part is
   // NOT assumed to be the username (that could show the wrong person).
-  const uploaderUsername = kind === 'uploader'
-    ? (/^@([A-Za-z0-9][A-Za-z0-9_.-]*)$/.exec(name)?.[1]
-      || (/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(name) ? name : ''))
+  let uploaderUsername = kind === 'uploader' && !needsResolve
+    ? (/^@([A-Za-z0-9][A-Za-z0-9_.-]*)$/.exec(queryValue)?.[1]
+      || (/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(queryValue) && !queryValue.includes('@')
+        ? queryValue : ''))
     : '';
-  const uploaderAvatarUrl = uploaderUsername
+  const uploaderAvatarUrl = () => (uploaderUsername
     ? `https://archive.org/services/img/@${encodeURIComponent(uploaderUsername)}`
-    : '';
+    : '');
 
   // Filter state, seeded from the URL query (shareable filtered views).
   // type/lang are comma lists (codes never contain commas); tag repeats
@@ -178,7 +429,7 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
     const subjects = new Map();
     const languages = new Map();
     const mediatypes = new Map();
-    const ownTag = kind === 'tag' ? name.toLowerCase() : '';
+    const ownSlug = kind === 'tag' ? slug : '';
     for (const d of facetPool.values()) {
       mediatypes.set(d.mediatype, (mediatypes.get(d.mediatype) || 0) + 1);
       String(d.language || '').split(/[,;\s]+/).map((v) => v.trim().toLowerCase())
@@ -186,7 +437,7 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
         .forEach((v) => languages.set(v, (languages.get(v) || 0) + 1));
       cleanSubjectTags(d.subjects).forEach((v) => {
         const low = v.toLowerCase();
-        if (v.length < 3 || JUNK_SUBJECTS.has(low) || low.startsWith('fav-') || low === ownTag) return;
+        if (v.length < 3 || JUNK_SUBJECTS.has(low) || low.startsWith('fav-') || taxonomySlug('tag', v) === ownSlug) return;
         subjects.set(v, (subjects.get(v) || 0) + 1);
       });
     }
@@ -257,14 +508,14 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
     <section class="surface-card fade-in-up" style="display:flex;flex-wrap:wrap;align-items:center;gap:18px">
       <div style="display:flex;align-items:center;gap:18px;min-width:0">
         ${kind === 'uploader' ? `
-        <div class="taxonomy-avatar">
-          <div class="avatar-circle" aria-hidden="true">${escapeHtml(getInitials(uploaderUsername || displayName))}</div>
-          ${uploaderAvatarUrl ? `<img id="taxonomy-avatar-img" src="${escapeHtml(uploaderAvatarUrl)}" alt="Profile picture of ${escapeHtml(uploaderUsername)}" width="96" height="96" loading="lazy" decoding="async" onerror="this.remove()" />` : ''}
-        </div>` : `<div class="avatar-circle xl" aria-hidden="true">${escapeHtml(kind === 'tag' ? '#' : getInitials(name))}</div>`}
+        <div class="taxonomy-avatar" id="taxonomy-avatar">
+          <div class="avatar-circle" id="taxonomy-avatar-initials" aria-hidden="true">${escapeHtml(getInitials(uploaderUsername || displayName))}</div>
+          ${uploaderAvatarUrl() ? `<img id="taxonomy-avatar-img" src="${escapeHtml(uploaderAvatarUrl())}" alt="Profile picture of ${escapeHtml(uploaderUsername)}" width="96" height="96" loading="lazy" decoding="async" onerror="this.remove()" />` : ''}
+        </div>` : `<div class="avatar-circle xl" aria-hidden="true">${escapeHtml(kind === 'tag' ? '#' : getInitials(displayName))}</div>`}
         <div style="min-width:0">
           <div class="section-eyebrow">${cfg.eyebrow}</div>
           <h1 id="taxonomy-heading" style="margin:0;font-family:var(--font-editorial);font-size:clamp(1.4rem,2.6vw,2rem);overflow-wrap:anywhere">${escapeHtml(cfg.heading(displayName))}</h1>
-          ${kind === 'uploader' ? `<div style="margin-top:4px;font-size:0.88rem;color:var(--text-muted)">${uploaderUsername
+          ${kind === 'uploader' ? `<div id="taxonomy-uploader-sub" style="margin-top:4px;font-size:0.88rem;color:var(--text-muted)">${uploaderUsername
             ? `@${escapeHtml(uploaderUsername)} · Internet Archive contributor · <a href="https://archive.org/details/@${encodeURIComponent(uploaderUsername)}" target="_blank" rel="noopener noreferrer" style="color:var(--brand-gold)">Archive.org profile ${icon('external', 12)}</a>`
             : 'Internet Archive contributor'}</div>` : ''}
           <p id="taxonomy-subtitle" style="margin:6px 0 0;color:var(--text-secondary);max-width:620px;font-size:0.92rem;line-height:1.55">${escapeHtml(cfg.description(displayName))}</p>
@@ -384,11 +635,12 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
   // path in archiveApi stays in charge; several types become an
   // explicit mediatype:(…) clause inside the allowlist).
   const buildSearchArgs = () => {
-    const parts = [cfg.query(name)];
-    const own = sanitizeSolrClause(name).toLowerCase();
+    const parts = [baseClause];
     tags.forEach((t) => {
       const s = sanitizeSolrClause(t);
-      if (s && s.toLowerCase() !== own) parts.push(`subject:("${s}")`);
+      if (s && !(kind === 'tag' && taxonomySlug('tag', t) === slug)) {
+        parts.push(`subject:("${s}")`);
+      }
     });
     if (langs.size) {
       const clauses = [...langs].map(sanitizeSolrClause).filter(Boolean)
@@ -436,7 +688,7 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
         : escapeHtml(cfg.emptyText(displayName))}</p>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px">
         ${filtered ? '<button type="button" class="btn-gold" id="taxonomy-clear-filters">Clear Filters</button>' : ''}
-        <a href="/search?q=${encodeURIComponent(name)}" class="${filtered ? 'btn-glass' : 'btn-gold'}" data-nav>Search “${escapeHtml(displayName)}”</a>
+        <a href="/search?q=${encodeURIComponent(displayName)}" class="${filtered ? 'btn-glass' : 'btn-gold'}" data-nav>Search “${escapeHtml(displayName)}”</a>
         <a href="/books" class="btn-glass" data-nav>Browse Books</a>
         <a href="/audio" class="btn-glass" data-nav>Browse Audio</a>
         <a href="/" class="btn-glass" data-nav>Explore Archives</a>
@@ -454,13 +706,80 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
     fetchCatalog(true);
   };
 
+  // Exact-value resolution for a clean multi-token slug (once, shared
+  // by grid/stats/metadata). A verified exact value whose canonical
+  // slug differs (feature-films -> feature_films) re-canonicalises
+  // the URL by replace; unresolved keeps token clause + humanized
+  // heading. Any failure leaves the provisional page working.
+  let resolvePromise = null;
+  const ensureResolved = () => {
+    if (!needsResolve) return Promise.resolve();
+    if (!resolvePromise) {
+      resolvePromise = (async () => {
+        try {
+          const resolved = await resolveTaxonomySlug({ kind: slugKind, field, slug });
+          poolAdd(resolved.docs || []);
+          if (resolved.clause) baseClause = resolved.clause;
+          if (resolved.resolved) {
+            queryValue = resolved.exactName;
+            displayName = kind === 'uploader'
+              ? (resolved.exactName.includes('@')
+                ? uploaderDisplayName(resolved.exactName)
+                : provisionalSlugName(
+                  taxonomySlug(slugKind, resolved.exactName), slugKind))
+              : resolved.exactName;
+            const exactSlug = taxonomySlug(slugKind, resolved.exactName);
+            if (exactSlug && exactSlug !== slug) {
+              slug = exactSlug;
+              canonicalPath = `/${cfg.route}/${slug}`;
+              replaceUrlPath(canonicalPath);
+            }
+            if (kind === 'uploader') {
+              uploaderUsername = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(resolved.exactName) &&
+                  !resolved.exactName.includes('@')
+                ? resolved.exactName.toLowerCase() : '';
+            }
+          }
+          const headingEl = root.querySelector('#taxonomy-heading');
+          if (headingEl) headingEl.textContent = cfg.heading(displayName);
+          const subtitleEl = root.querySelector('#taxonomy-subtitle');
+          if (subtitleEl) subtitleEl.textContent = cfg.description(displayName);
+          applySeo(displayName);
+          if (kind === 'uploader') {
+            const initialsEl = root.querySelector('#taxonomy-avatar-initials');
+            if (initialsEl) initialsEl.textContent = getInitials(uploaderUsername || displayName);
+            const subEl = root.querySelector('#taxonomy-uploader-sub');
+            if (subEl && uploaderUsername) {
+              subEl.innerHTML = `@${escapeHtml(uploaderUsername)} · Internet Archive contributor · <a href="https://archive.org/details/@${encodeURIComponent(uploaderUsername)}" target="_blank" rel="noopener noreferrer" style="color:var(--brand-gold)">Archive.org profile ${icon('external', 12)}</a>`;
+            }
+            const avatarBox = root.querySelector('#taxonomy-avatar');
+            if (avatarBox && uploaderAvatarUrl() && !avatarBox.querySelector('img')) {
+              const img = document.createElement('img');
+              img.id = 'taxonomy-avatar-img';
+              img.src = uploaderAvatarUrl();
+              img.alt = `Profile picture of ${uploaderUsername}`;
+              img.width = 96; img.height = 96;
+              img.loading = 'lazy'; img.decoding = 'async';
+              img.addEventListener('error', () => img.remove());
+              img.addEventListener('load', () => {
+                if (/\/person2x?\.png(?:[?#]|$)/.test(img.currentSrc || '')) img.remove();
+              });
+              avatarBox.appendChild(img);
+            }
+          }
+        } catch { /* provisional token page stays */ }
+      })();
+    }
+    return resolvePromise;
+  };
+
   const fetchCatalog = async (reset = true) => {
     if (loading) return;
     syncUrl();
     renderActiveFilters();
-    // A name that sanitises to nothing (e.g. /tag/%22%22) cannot form
-    // a query — show the empty state instead of subject:("").
-    if (!sanitizeSolrClause(name)) {
+    // A value that slugifies/sanitises to nothing (e.g. /tag/%22%22)
+    // cannot form a query — show the empty state, never subject:("").
+    if (!slug || !baseClause || !sanitizeSolrClause(displayName)) {
       statsEl.textContent = '';
       grid.innerHTML = emptyHtml();
       loadMoreBtn.classList.add('hidden');
@@ -478,6 +797,10 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
     }
 
     try {
+      // Clean multi-token slug: reverse-resolve to the exact value
+      // (heading/SEO/avatar upgrade inside) before the catalog query,
+      // so grid + stats both run the exact clause, not the token one.
+      await ensureResolved();
       const res = await searchArchive({
         ...buildSearchArgs(), sort: sortSolr(sortKey), rows: 24, page
       });
@@ -673,11 +996,17 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
 
   // Archive collections have a real title/description in their own
   // metadata item (librivoxaudio → “The LibriVox Free Audiobook
-  // Collection”); upgrade heading + SEO when it resolves. Guarded:
-  // only a mediatype:collection item counts, any failure keeps the id.
-  if (kind === 'archive-collection' && name) {
-    fetch(`https://archive.org/metadata/${encodeURIComponent(name)}`)
-      .then((r) => (r.ok ? r.json() : null))
+  // Collection”); upgrade heading + SEO when it resolves. Runs after
+  // slug resolution so the metadata id is the exact collection id.
+  // Guarded: only a mediatype:collection item counts, any failure
+  // keeps the humanized heading.
+  if (kind === 'archive-collection' && slug) {
+    ensureResolved().then(() => {
+      const collectionId = /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(queryValue)
+        ? queryValue.toLowerCase() : slug;
+      return fetch(`https://archive.org/metadata/${encodeURIComponent(collectionId)}`);
+    })
+      .then((r) => (r && r.ok ? r.json() : null))
       .then((data) => {
         const m = data?.metadata;
         const headingEl = root.querySelector('#taxonomy-heading');
@@ -687,13 +1016,14 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
         const realTitle = String(Array.isArray(m.title) ? m.title[0] : (m.title || '')).trim();
         const realDesc = stripHtml(m.description).replace(/\s+/g, ' ').trim().slice(0, 320);
         if (realTitle) {
+          displayName = realTitle;
           headingEl.textContent = realTitle;
           applySeo(realTitle, realDesc || undefined);
         }
         const subtitleEl = root.querySelector('#taxonomy-subtitle');
         if (subtitleEl && realDesc) subtitleEl.textContent = realDesc;
       })
-      .catch(() => { /* keep the id heading */ });
+      .catch(() => { /* keep the humanized heading */ });
   }
 
   await fetchCatalog(true);

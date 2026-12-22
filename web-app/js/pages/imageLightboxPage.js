@@ -3,13 +3,14 @@
  * Wheel/button/double-click zoom, drag pan, multi-image navigation + arrow keys,
  * EXIF/metadata panel, and direct high-resolution download.
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261221a';
-import { libraryStore } from '../store/libraryStore.js?v=20261221a';
-import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261221a';
-import { updatePageSeo, reviewJsonLd, siteOrigin } from '../utils/seo.js?v=20261221a';
-import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261221a';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261221a';
-import { imageSkeletonHtml } from './itemSkeleton.js?v=20261221a';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261222a';
+import { libraryStore } from '../store/libraryStore.js?v=20261222a';
+import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261222a';
+import { updatePageSeo, reviewJsonLd, siteOrigin } from '../utils/seo.js?v=20261222a';
+import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261222a';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261222a';
+import { imageSkeletonHtml } from './itemSkeleton.js?v=20261222a';
+import { taxonomySlug } from '../services/slug.js?v=20261222a';
 
 export async function renderImageLightboxPage({ root, params }) {
   const id = params.id;
@@ -95,7 +96,7 @@ export async function renderImageLightboxPage({ root, params }) {
       <aside class="surface-card" style="margin:0;align-self:start">
         <div class="section-eyebrow" style="color:var(--accent-images)">Visual Plate • ${gallery.length} ${gallery.length === 1 ? 'Image' : 'Images'}</div>
         <h1 style="margin:4px 0 10px;font-family:var(--font-editorial);font-size:1.35rem;line-height:1.24">${escapeHtml(item.title)}</h1>
-        <a href="/creator/${encodeURIComponent(item.creator)}" class="creator-chip" data-nav style="margin-bottom:14px">
+        <a href="/creator/${taxonomySlug('creator', item.creator)}" class="creator-chip" data-nav style="margin-bottom:14px">
           <span>${escapeHtml(item.creator)}</span> ${icon('external', 14)}
         </a>
 

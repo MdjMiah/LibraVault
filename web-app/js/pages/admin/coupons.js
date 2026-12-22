@@ -8,9 +8,9 @@
  * width without touching the shell stylesheet in adminPage.js. It is
  * removed with the panel markup when another tab opens.
  */
-import { esc, icon, money, num, idOf, fmtDate } from './shared.js?v=20261221a';
-import { showToast } from '../../components/ui.js?v=20261221a';
-import { listCoupons, saveCoupon, deleteCoupon, couponStatus, listReferrals } from '../../services/dataService.js?v=20261221a';
+import { esc, icon, money, num, idOf, fmtDate } from './shared.js?v=20261222a';
+import { showToast } from '../../components/ui.js?v=20261222a';
+import { listCoupons, saveCoupon, deleteCoupon, couponStatus, listReferrals } from '../../services/dataService.js?v=20261222a';
 
 const CSS = `<style>
 .lvc>.adm-banner:first-child{margin-top:0}

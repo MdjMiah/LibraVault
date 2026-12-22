@@ -87,7 +87,9 @@
     "/subject*",
     "/subjects*",
     "/tags*",
-    "/years*"
+    "/years*",
+    "/uploaders*",
+    "/archive-collections*"
   ],
   "exclude": [
     "/js/*",

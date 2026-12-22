@@ -11,14 +11,15 @@
  *   bindFollowingList(root, { rerender })          // unfollow, alerts,
  *                                                  // check-now, demo alert
  */
-import { escapeHtml, getInitials, icon } from '../utils/format.js?v=20261221a';
-import { showToast } from './ui.js?v=20261221a';
-import { getNotificationState } from '../services/notificationService.js?v=20261221a';
+import { escapeHtml, getInitials, icon } from '../utils/format.js?v=20261222a';
+import { showToast } from './ui.js?v=20261222a';
+import { getNotificationState } from '../services/notificationService.js?v=20261222a';
 import {
   isFollowingAuthor, toggleFollowAuthor, followAlertsOn, setFollowAlerts,
   listFollows, listFollowAlerts, clearFollowAlerts,
   checkNewBooksForFollows, simulateDemoAlert
-} from '../services/followService.js?v=20261221a';
+} from '../services/followService.js?v=20261222a';
+import { taxonomySlug } from '../services/slug.js?v=20261222a';
 
 const fmtDate = (ts) => {
   const d = new Date(Number(ts) || 0);
@@ -117,7 +118,7 @@ export function followingListHtml() {
     <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--divider-subtle,var(--card-border));flex-wrap:wrap">
       <span class="avatar-circle" aria-hidden="true" style="flex-shrink:0">${escapeHtml(getInitials(f.name))}</span>
       <div style="min-width:0;flex:1 1 160px">
-        <a href="/creator/${encodeURIComponent(f.name)}" data-nav
+        <a href="/creator/${taxonomySlug('creator', f.name)}" data-nav
           style="font-weight:700;color:var(--text-primary);text-decoration:none;overflow-wrap:anywhere">${escapeHtml(f.name)}</a>
         <div style="font-size:.78rem;color:var(--text-muted);margin-top:2px">
           ${f.followedAt ? `Following since ${escapeHtml(fmtDate(f.followedAt))}` : 'Followed author'}

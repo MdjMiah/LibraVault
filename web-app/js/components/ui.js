@@ -11,12 +11,12 @@ import {
   buildCitations,
   licenseLabel,
   icon
-} from '../utils/format.js?v=20261221a';
-import { APP_VERSION } from '../config/version.js?v=20261221a';
-import { t } from '../i18n.js?v=20261221a';
-import { authStore } from '../store/authStore.js?v=20261221a';
-import { adultCardState } from '../services/adultContent.js?v=20261221a';
-import { getSettings } from '../services/dataService.js?v=20261221a';
+} from '../utils/format.js?v=20261222a';
+import { APP_VERSION } from '../config/version.js?v=20261222a';
+import { t } from '../i18n.js?v=20261222a';
+import { authStore } from '../store/authStore.js?v=20261222a';
+import { adultCardState } from '../services/adultContent.js?v=20261222a';
+import { getSettings } from '../services/dataService.js?v=20261222a';
 
 /** Settings for card rendering, guarded — failure means defaults. */
 function cardSettings() {
@@ -454,7 +454,7 @@ export function renderGlobalFooter() {
   const newsSlot = footer.querySelector('[data-footer-newsletter]');
   if (newsSlot && !newsSlot.dataset.lvNewsWired) {
     newsSlot.dataset.lvNewsWired = '1';
-    const mountNews = () => import('./commerceWidgets.js?v=20261221a')
+    const mountNews = () => import('./commerceWidgets.js?v=20261222a')
       .then(({ mountNewsletter }) => {
         if (newsSlot.isConnected) {
           mountNewsletter(newsSlot, { source: 'footer', variant: 'footer' });

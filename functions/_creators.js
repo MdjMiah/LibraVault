@@ -22,9 +22,15 @@
  * collapsed, 2–100 chars, must contain a letter, placeholders dropped
  * (unknown / anonymous / internet archive / various artists / …), and names
  * containing / \ < > { } | ^ ` ~, control chars, URLs or emails dropped.
- * Every name round-trips through encodeURIComponent → decodeURIComponent,
- * which is exactly how the SPA builds links (encodeURIComponent) and how
- * web-app/js/router.js decodes the :name param.
+ * These are SOURCE values, not URL segments: the sitemap emits the
+ * clean slug /creator/<taxonomySlug('creator', name)> (functions/
+ * _slug.js via taxonomySitemapPaths in functions/_sitemapConfig.js),
+ * never /creator/<encodeURIComponent(name)> — so no %2C/%20 creator
+ * URLs. Names that slugify to the same slug collide into ONE sitemap
+ * URL (first/most-downloaded wins) and names with an empty slug are
+ * dropped, so the emitted creator count is <= CREATOR_COUNT below;
+ * _sitemapConfig.js derives its partition/estimated counts from the
+ * deduped slug list, not from this list's length.
  *
  * REFRESH: node team/creators-gen.mjs functions/_creators.js
  * (re-aggregates live archive.org data and rewrites this file).
@@ -33,7 +39,7 @@
  * Files in functions/ starting with "_" are helpers, not routes.
  */
 
-/** Creator display names, most-downloaded first. URL = /creator/<encodeURIComponent(name)>. */
+/** Creator source names, most-downloaded first. Sitemap URL = /creator/<taxonomySlug('creator', name)>, deduped after slugify. */
 export const CREATOR_NAMES = Object.freeze([
   "Sir Arthur Conan Doyle",
   "Mark Twain",
@@ -5037,5 +5043,5 @@ export const CREATOR_NAMES = Object.freeze([
   "Haridas Sidhantvaagish",
 ]);
 
-/** Total creator URLs in the sitemap (one page while <= 5000). */
+/** Source-name count; emitted sitemap URLs are this minus slug collisions/empty slugs (see header). */
 export const CREATOR_COUNT = CREATOR_NAMES.length;

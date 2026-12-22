@@ -73,11 +73,23 @@ function partitionCount(type) {
   return hasCap && cap >= 1 ? cap : 0;
 }
 
-/** Estimated URLs in the partitions actually listed for one filter. */
+/**
+ * Estimated URLs in the partitions actually listed for one filter.
+ * Static taxonomy types (creators/tags/collections/languages/years/
+ * publishers) carry clean slug paths already deduped after slugify
+ * in _sitemapConfig.js, and their partition counts are derived from
+ * that deduped length; the min() below keeps the reported total
+ * honest even if a merged config's partition estimates still
+ * describe the pre-dedupe raw list. Item partition estimates are
+ * untouched — item URLs keep original archive.org identifiers.
+ */
 function listedEstimatedUrls(type, count) {
   if (Array.isArray(type?.partitions)) {
-    return type.partitions.slice(0, count).reduce(
+    const listed = type.partitions.slice(0, count).reduce(
       (sum, p) => sum + (Math.max(0, Number(p?.estimatedCount)) || 0), 0);
+    return Array.isArray(type.staticPaths)
+      ? Math.min(listed, new Set(type.staticPaths).size)
+      : listed;
   }
   const n = Number(type?.estimatedCount);
   return count > 0 && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;

@@ -4,22 +4,22 @@
  *  /quiz     — daily Bengali+English quiz (timer, score, leaderboard points)
  *  /redeem   — Gift Pro checkout + redeem a gift code (also /gift)
  */
-import { escapeHtml, icon, getCoverPalette, getInitials } from '../utils/format.js?v=20261221a';
-import { updatePageSeo } from '../utils/seo.js?v=20261221a';
-import { showToast } from '../components/ui.js?v=20261221a';
-import { authStore } from '../store/authStore.js?v=20261221a';
-import { listProducts } from '../services/dataService.js?v=20261221a';
-import { recordReaderActivity } from '../services/activityService.js?v=20261221a';
+import { escapeHtml, icon, getCoverPalette, getInitials } from '../utils/format.js?v=20261222a';
+import { updatePageSeo } from '../utils/seo.js?v=20261222a';
+import { showToast } from '../components/ui.js?v=20261222a';
+import { authStore } from '../store/authStore.js?v=20261222a';
+import { listProducts } from '../services/dataService.js?v=20261222a';
+import { recordReaderActivity } from '../services/activityService.js?v=20261222a';
 import {
   COMMERCE_CSS, heartButtonHtml, bindWishlistHearts,
   mountGiftPro, mountRedeemGift, mountNewsletter
-} from '../components/commerceWidgets.js?v=20261221a';
+} from '../components/commerceWidgets.js?v=20261222a';
 import {
   listWishlist, removeFromWishlist, refreshWishlistPrices,
   listPriceAlerts, removePriceAlert, simulatePriceDrop, clearDemoPrice, demoPriceFor,
   dailyQuizQuestions, scoreQuiz, recordQuizResult, bestQuizToday,
   QUIZ_SECONDS_PER_QUESTION
-} from '../services/commerceService.js?v=20261221a';
+} from '../services/commerceService.js?v=20261222a';
 
 const esc = escapeHtml;
 const inr = (n) => '₹' + (Number(n) || 0).toLocaleString('en-IN',

@@ -9,16 +9,17 @@
  * - Scrubber, -10s, Prev, Play/Pause, Next, +10s, Speed Selector, Sleep Timer Modal
  * - High-Craft Cleaned Chapters & Tracks Drawer
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261221a';
-import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261221a';
-import { audioEngine } from '../components/audioEngine.js?v=20261221a';
-import { libraryStore } from '../store/libraryStore.js?v=20261221a';
-import { escapeHtml, formatTimecode, getInitials, icon } from '../utils/format.js?v=20261221a';
-import { updatePageSeo, reviewJsonLd, isoDurationFromSeconds, siteOrigin } from '../utils/seo.js?v=20261221a';
-import { openModal, shareItem, showToast } from '../components/ui.js?v=20261221a';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261221a';
-import { audioSkeletonHtml } from './itemSkeleton.js?v=20261221a';
-import { trackEvent } from '../services/analytics.js?v=20261221a';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261222a';
+import { getCleanFormatLabel, isBrowserPlayableAudio } from '../utils/fileGrouper.js?v=20261222a';
+import { audioEngine } from '../components/audioEngine.js?v=20261222a';
+import { libraryStore } from '../store/libraryStore.js?v=20261222a';
+import { escapeHtml, formatTimecode, getInitials, icon } from '../utils/format.js?v=20261222a';
+import { updatePageSeo, reviewJsonLd, isoDurationFromSeconds, siteOrigin } from '../utils/seo.js?v=20261222a';
+import { openModal, shareItem, showToast } from '../components/ui.js?v=20261222a';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261222a';
+import { audioSkeletonHtml } from './itemSkeleton.js?v=20261222a';
+import { trackEvent } from '../services/analytics.js?v=20261222a';
+import { taxonomySlug } from '../services/slug.js?v=20261222a';
 
 
 const AUDIO_SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
@@ -222,7 +223,7 @@ export async function renderAudioPlayerPage({ root, params, navigate }) {
 
         <div style="text-align:center;max-width:460px;z-index:2;width:100%">
           <h1 id="aud-track-title" class="line-clamp-2 audio-track-title" style="margin:0 0 6px;font-family:var(--font-editorial);font-size:1.35rem;line-height:1.25"></h1>
-          <a href="/creator/${encodeURIComponent(item.creator)}" data-nav class="audio-creator-link" style="color:var(--brand-gold);font-family:var(--font-display);font-weight:600;font-size:0.9rem">
+          <a href="/creator/${taxonomySlug('creator', item.creator)}" data-nav class="audio-creator-link" style="color:var(--brand-gold);font-family:var(--font-display);font-weight:600;font-size:0.9rem">
             ${escapeHtml(item.creator)} • ${escapeHtml(item.title)}
           </a>
         </div>

@@ -5,19 +5,42 @@
  * Local/demo data (collectionService): shelves live in this browser;
  * a PUBLIC shelf's share link encodes the whole shelf in `?d=`, so
  * it opens on any device. Private shelves have no share link.
+ *
+ * Clean-slug routing (slug.js): the shelf id is the canonical slug
+ * segment — generated ids (c-…) are already clean and kept exact;
+ * a legacy id keeps its exact canonical form (lowercased, '_'
+ * included, per slug.js collection rule). Links/share URLs carry
+ * taxonomySlug('collection', id) as-is, an old non-canonical
+ * segment replaceState-redirects to it (?d= preserved), and a
+ * slug segment resolves back to the local shelf by slug match.
+ * The shelf NAME is display text, never the lookup key.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261221a';
-import { updatePageSeo } from '../utils/seo.js?v=20261221a';
-import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261221a';
+import { escapeHtml, icon } from '../utils/format.js?v=20261222a';
+import { updatePageSeo } from '../utils/seo.js?v=20261222a';
+import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261222a';
 import {
   listCollections, getCollection, createCollection, updateCollection,
   deleteCollection, removeItemFromCollection, decodeCollectionShare,
   collectionShareUrl, importSharedCollection
-} from '../services/collectionService.js?v=20261221a';
-import { isFinished, toggleFinished } from '../services/goalService.js?v=20261221a';
+} from '../services/collectionService.js?v=20261222a';
+import { isFinished, toggleFinished } from '../services/goalService.js?v=20261222a';
 import {
   injectCollectionWidgetCss, enhanceCardCollectionButtons
-} from '../components/collectionWidgets.js?v=20261221a';
+} from '../components/collectionWidgets.js?v=20261222a';
+import { taxonomySlug, isCleanSlug } from '../services/slug.js?v=20261222a';
+import { replaceUrlPath } from './taxonomyPage.js?v=20261222a';
+
+/** Canonical URL segment for a shelf id (exact if already clean). */
+const collectionSlug = (id) => {
+  const raw = String(id || '').trim();
+  if (isCleanSlug(raw)) return raw;
+  return taxonomySlug('collection', raw) || encodeURIComponent(raw);
+};
+const collectionPath = (id) => `/collection/${collectionSlug(id)}`;
+/** Share URL with its path segment canonicalised (?d= untouched). */
+const cleanShareUrl = (url, id) => (url
+  ? String(url).replace(/\/collection\/[^/?#]+/, collectionPath(id))
+  : url);
 
 const PAGE_CSS = `
 .lvc-hero{padding:26px 4px 6px}
@@ -99,7 +122,8 @@ export function renderCollectionsPage({ root, navigate }) {
   injectCollectionWidgetCss();
   updatePageSeo({
     title: 'My Collections | LibraVault',
-    description: 'Your LibraVault playlists — named shelves of books, audiobooks and films, with public share links.'
+    description: 'Your LibraVault playlists — named shelves of books, audiobooks and films, with public share links.',
+    canonicalPath: '/collections'
   });
 
   const render = () => {
@@ -133,15 +157,15 @@ export function renderCollectionsPage({ root, navigate }) {
     ${cols.length ? `
     <div class="lvc-grid">${cols.map((col) => `
       <article class="lvc-card">
-        <a href="/collection/${encodeURIComponent(col.id)}" data-nav aria-label="Open ${escapeHtml(col.name)}">${collageHtml(col)}</a>
+        <a href="${collectionPath(col.id)}" data-nav aria-label="Open ${escapeHtml(col.name)}">${collageHtml(col)}</a>
         <div class="lvc-card-body">
-          <h2><a href="/collection/${encodeURIComponent(col.id)}" data-nav>${escapeHtml(col.name)}</a></h2>
+          <h2><a href="${collectionPath(col.id)}" data-nav>${escapeHtml(col.name)}</a></h2>
           ${col.description ? `<p class="lvc-desc">${escapeHtml(col.description)}</p>` : ''}
           <div class="lvc-meta">${badgeHtml(col)}
             <span>${col.items.length} item${col.items.length === 1 ? '' : 's'}</span>
             <span>Updated ${fmtDay(col.updatedAt)}</span></div>
           <div class="lvc-actions">
-            <a class="lvc-mini" href="/collection/${encodeURIComponent(col.id)}" data-nav>${icon('files', 15)} Open</a>
+            <a class="lvc-mini" href="${collectionPath(col.id)}" data-nav>${icon('files', 15)} Open</a>
             <button type="button" class="lvc-mini" data-lvc-share="${escapeHtml(col.id)}">${icon('share', 15)} Share</button>
             <button type="button" class="lvc-mini" data-lvc-toggle="${escapeHtml(col.id)}">
               ${col.public ? 'Make private' : 'Make public'}</button>
@@ -178,13 +202,13 @@ export function renderCollectionsPage({ root, navigate }) {
           isPublic: fd.get('isPublic') === 'on'
         });
         showToast(`Collection “${col.name}” created`);
-        navigate(`/collection/${encodeURIComponent(col.id)}`);
+        navigate(collectionPath(col.id));
       } catch (err) { showToast(err?.message || 'Could not create collection'); }
     });
     root.querySelectorAll('[data-lvc-share]').forEach((btn) =>
       btn.addEventListener('click', () => {
         const col = getCollection(btn.dataset.lvcShare);
-        const url = col && collectionShareUrl(col);
+        const url = col && cleanShareUrl(collectionShareUrl(col), col.id);
         if (url) copyText(url, 'Share link copied — anyone with it can view this collection');
         else showToast('This collection is private — make it public to get a share link');
       }));
@@ -225,8 +249,11 @@ export function renderCollectionsPage({ root, navigate }) {
 
 export function renderCollectionPage({ root, params, query, navigate }) {
   injectCollectionWidgetCss();
-  const local = getCollection(params.id);
-  const shared = query.get('d') ? decodeCollectionShare(query.get('d'), params.id) : null;
+  const rawId = String(params.id || '').trim();
+  const local = getCollection(rawId) ||
+    listCollections().find((c) => collectionSlug(c.id) === rawId ||
+      collectionSlug(c.id) === taxonomySlug('collection', rawId)) || null;
+  const shared = query.get('d') ? decodeCollectionShare(query.get('d'), rawId) : null;
   // Owner opening their own shelf sees the live local copy; a visitor
   // (or another device) sees the shelf carried inside the share link.
   const col = local || shared;
@@ -246,15 +273,22 @@ export function renderCollectionPage({ root, params, query, navigate }) {
     return;
   }
 
+  const canonicalPath = collectionPath(col.id);
+  // Old non-canonical segment -> canonical slug, client replace,
+  // share payload (?d=) preserved by replaceUrlPath.
+  if (rawId && rawId !== collectionSlug(col.id)) replaceUrlPath(canonicalPath);
   updatePageSeo({
     title: `${col.name} — Collection | LibraVault`,
     description: col.description ||
-      `${col.name}: ${col.items.length} books, audiobooks and films collected on LibraVault.`
+      `${col.name}: ${col.items.length} books, audiobooks and films collected on LibraVault.`,
+    canonicalPath
   });
 
   const render = () => {
     const current = isOwner ? (getCollection(col.id) || col) : col;
-    const shareUrl = isOwner ? collectionShareUrl(current) : window.location.href;
+    const shareUrl = isOwner
+      ? cleanShareUrl(collectionShareUrl(current), current.id)
+      : cleanShareUrl(window.location.href, current.id);
     root.innerHTML = `
     <style>${PAGE_CSS}</style>
     <section class="lvc-hero">
@@ -339,7 +373,7 @@ export function renderCollectionPage({ root, params, query, navigate }) {
       const saved = importSharedCollection(current);
       if (saved) {
         showToast(`Saved “${saved.name}” to your collections`);
-        navigate(`/collection/${encodeURIComponent(saved.id)}`);
+        navigate(collectionPath(saved.id));
       } else showToast('Could not save this collection');
     });
     root.querySelector('[data-lvc-edit]')?.addEventListener('submit', (e) => {

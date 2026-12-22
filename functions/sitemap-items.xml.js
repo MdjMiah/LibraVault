@@ -57,6 +57,19 @@
  * The bare URL (mode 2) serves only the index of filter files, so
  * there is no cross-file item overlap anywhere.
  *
+ * CLEAN TAXONOMY SLUGS: static facet files (creators/tags/
+ * collections/languages/years/publishers, and uploaders if a list
+ * ever exists) emit ONLY clean slug URLs
+ * /<route>/<taxonomySlug(kind, value)> — config staticPaths are
+ * already slugified + deduped in functions/_sitemapConfig.js, and
+ * this handler re-normalises them on the way out (decode segment →
+ * taxonomySlug → dedupe, drop empty/dirty) so even a stale or
+ * settings-merged config can never make the sitemap emit a %2C/%20
+ * taxonomy URL or a post-slugify duplicate; partition chunk counts
+ * are re-derived from the deduped length. Item URLs are the
+ * opposite: the segment stays the ORIGINAL archive.org identifier,
+ * canonical and never slugified.
+ *
  * SAFE MODE (functions/_safeMode.js switch): every query additionally
  * requires a Creative Commons / public-domain licenseurl, returned
  * docs are re-checked with isLicensedLicense(), and any fallback
@@ -75,6 +88,7 @@ import {
   ADULT_CLAUSE, partitionClause,
   getSitemapType, disjointClauses, belongsToHigherPriorityType
 } from './_sitemapConfig.js';
+import { taxonomySlug } from './_slug.js';
 import { resolveSitemapConfig } from './_sitemapSettings.js';
 import { buildSitemapIndexXml } from './sitemap-index.xml.js';
 import {
@@ -128,6 +142,80 @@ const FALLBACK = [
 
 const IDENTIFIER_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const ROUTE_RE = /^[A-Za-z0-9][A-Za-z0-9/_-]*$/;
+
+/* ── clean taxonomy slugs (static facet files) ────────────────────── */
+
+// Sitemap type key → taxonomy kind for taxonomySlug(kind, value).
+// `collections` is the archive-collection facet; `uploaders` has no
+// static list today but is mapped so a future list is slug-clean
+// (and Safe-Mode hub-fallback) from day one.
+const TAXONOMY_KIND_BY_TYPE = {
+  creators: 'creator',
+  tags: 'tag',
+  collections: 'collection',
+  languages: 'language',
+  years: 'year',
+  publishers: 'publisher',
+  uploaders: 'uploader'
+};
+// Same cleanliness bar as _sitemapConfig.js: no percent-encoding,
+// whitespace, comma, or segment-breaking character in the slug.
+const DIRTY_SLUG_RE = /[\s%,/?#\\]/;
+
+/**
+ * Normalise one static facet type's paths to clean, deduped slug
+ * paths (exported for tests). Config paths are already slugs, and
+ * taxonomySlug is idempotent on its own output, so for the built-in
+ * config this is a no-op; its job is to guarantee the emitted
+ * sitemap stays clean even if a settings-merged/stale config hands
+ * us raw percent-encoded values (/creator/Dickens%2C%20Charles →
+ * /creator/charles-dickens). Collisions after slugify keep the
+ * first path; empty/dirty slugs are dropped. Unknown (non-taxonomy)
+ * static types keep their paths, deduped, minus any %2C/%20 path.
+ */
+export function normalizeStaticTaxonomyPaths(typeKey, route, staticPaths) {
+  if (!Array.isArray(staticPaths)) return null;
+  const kind = TAXONOMY_KIND_BY_TYPE[String(typeKey || '').toLowerCase()];
+  const cleanRoute = String(route || '').trim().replace(/^\/+|\/+$/g, '');
+  const seen = new Set();
+  const out = [];
+  for (const rawPath of staticPaths) {
+    const path = String(rawPath || '');
+    let cleanPath = null;
+    if (kind && cleanRoute && path.startsWith(`/${cleanRoute}/`)) {
+      const segment = path.slice(cleanRoute.length + 2).replace(/\/+$/, '');
+      let value = segment;
+      try { value = decodeURIComponent(segment); } catch { /* keep raw */ }
+      const slug = taxonomySlug(kind, value);
+      if (typeof slug === 'string' && slug && !DIRTY_SLUG_RE.test(slug)) {
+        cleanPath = `/${cleanRoute}/${slug}`;
+      }
+    } else if (path && !/%2c|%20|[\s,]/i.test(path)) {
+      cleanPath = path;
+    }
+    if (!cleanPath || seen.has(cleanPath)) continue;
+    seen.add(cleanPath);
+    out.push(cleanPath);
+  }
+  return out;
+}
+
+/**
+ * Chunk partitions for a deduped static path list (≤9,500/file),
+ * capped at `maxChunks` so an admin partitions cap already applied
+ * to the config is never undone — counts only ever shrink with
+ * dedupe, they never grow past the cap.
+ */
+function staticChunkPartitions(pathCount, maxChunks) {
+  const needed = Math.max(1, Math.ceil(pathCount / MAX_PARTITION_COUNT));
+  const chunks = Math.max(1, Math.min(needed, maxChunks || needed));
+  return Array.from({ length: chunks }, (_, i) => ({
+    minDownloads: 0,
+    maxDownloads: null,
+    estimatedCount: Math.max(0, Math.min(
+      MAX_PARTITION_COUNT, pathCount - i * MAX_PARTITION_COUNT))
+  }));
+}
 
 /* ── config normalisation ─────────────────────────────────────────── */
 
@@ -183,8 +271,18 @@ export function sitemapTypes(source = SITEMAP_TYPES) {
     const key = String(entry.key || '').trim().toLowerCase();
     const route = String(entry.route || '').trim().replace(/^\/+|\/+$/g, '');
     const query = String(entry.query || entry.q || '').trim();
-    const partitions = normalisePartitions(entry, Array.isArray(entry.staticPaths));
+    let partitions = normalisePartitions(entry, Array.isArray(entry.staticPaths));
     if (!key || !query || !partitions.length || !ROUTE_RE.test(route)) continue;
+    // Static taxonomy paths: clean slugs only, deduped after
+    // slugify; chunk partitions/estimatedCount re-derived from the
+    // deduped length (capped at the config's chunk count, so an
+    // admin cap survives and counts only shrink with dedupe).
+    const staticPaths = Array.isArray(entry.staticPaths)
+      ? normalizeStaticTaxonomyPaths(key, route, entry.staticPaths)
+      : null;
+    if (staticPaths) {
+      partitions = staticChunkPartitions(staticPaths.length, partitions.length);
+    }
     // Disjointness metadata must survive normalisation (and a
     // settings merge that dropped it): fall back to the built-in
     // definition for known keys so NOT-exclusions can never be lost.
@@ -206,8 +304,9 @@ export function sitemapTypes(source = SITEMAP_TYPES) {
       excludes,
       excludeCollections: entry.excludeCollections || builtin?.excludeCollections || [],
       excludeLanguages: entry.excludeLanguages || builtin?.excludeLanguages || [],
-      staticPaths: Array.isArray(entry.staticPaths) ? entry.staticPaths : null,
+      staticPaths,
       partitions,
+      estimatedCount: partitions.reduce((sum, p) => sum + p.estimatedCount, 0),
       files: partitions.length,
       pages: partitions.length
     });
@@ -353,6 +452,9 @@ function docsToEntries(docs, route, safeMode, filters = null, { type = null, par
         || (partition.maxDownloads != null && rangeValue > partition.maxDownloads))) continue;
     const id = String(doc?.identifier || '').trim();
     if (!IDENTIFIER_RE.test(id)) continue;
+    // Original archive.org identifier, canonical — item URLs are
+    // never slugified (only taxonomy URLs are). encodeURIComponent
+    // is a no-op for IDENTIFIER_RE-valid ids.
     const loc = `${SITE}/${route}/${encodeURIComponent(id)}`;
     if (seen.has(loc)) continue;
     seen.add(loc);
@@ -436,22 +538,30 @@ export async function buildPagedSitemapXml(
 ) {
   const partNo = Math.floor(Number(page ?? part)) || 1;
   // Static facet types (creators/tags/collections/languages/years/
-  // publishers): URLs from measured static lists, no archive fetch.
-  // Safe Mode: creators/tags/collections bot SEO is generic-only, so
-  // serve hub fallback rather than listing unverified facet pages.
+  // publishers/uploaders): URLs from measured static lists, no
+  // archive fetch. Safe Mode: creators/tags/collections/uploaders
+  // bot SEO is generic-only, so serve hub fallback rather than
+  // listing unverified facet pages.
   if (type?.staticPaths?.length) {
-    if (safeMode && ['creators', 'tags', 'collections'].includes(type.key)) {
+    if (safeMode && ['creators', 'tags', 'collections', 'uploaders'].includes(type.key)) {
       return { ...buildHubFallbackXml(), safeMode, type: type.key, part: partNo, page: partNo };
     }
-    // Dedupe defensively: a facet path must appear once in its file
-    // (config already guarantees global uniqueness across files).
-    // Chunk by part so the 9,500 hard cap holds even if a facet
-    // list outgrows one file (part 2 = next 9,500 paths, disjoint).
-    const uniquePaths = [...new Set(type.staticPaths)];
+    // Clean slugs only, deduped after slugify — re-normalised here
+    // too so a direct caller with raw/dirty paths still cannot make
+    // this file emit %2C/%20 or a duplicate facet URL. Chunk by
+    // part so the 9,500 hard cap holds even if a facet list
+    // outgrows one file (part 2 = next 9,500 paths, disjoint).
+    const uniquePaths = normalizeStaticTaxonomyPaths(
+      type.key, type.route, type.staticPaths) || [];
     const start = (partNo - 1) * MAX_PARTITION_COUNT;
     const entries = uniquePaths
       .slice(start, start + MAX_PARTITION_COUNT)
       .map((path) => `${SITE}${path}`);
+    if (entries.length === 0) {
+      // Every path dropped as empty/dirty, or part beyond the
+      // deduped list: hub fallback, never an empty urlset.
+      return { ...buildHubFallbackXml(), safeMode, type: type.key, part: partNo, page: partNo };
+    }
     return {
       xml: buildXml(entries, '0.6'), count: entries.length,
       isFallback: false, safeMode, type: type.key, part: partNo, page: partNo

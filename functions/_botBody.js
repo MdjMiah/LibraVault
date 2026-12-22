@@ -30,6 +30,105 @@
  */
 
 import { SAFE_LICENSE_CLAUSE, isLicensedLicense } from './_safeMode.js';
+import { taxonomySlug, humanizeSlug, isCleanSlug } from './_slug.js';
+
+/* ── clean taxonomy slugs ────────────────────────────────────────
+ * Canonical taxonomy segment = taxonomySlug(kind, value), inserted
+ * into URLs AS-IS (the non-Latin fallback is already percent-
+ * encoded; re-encoding would double-encode). Canonical is not
+ * always isCleanSlug()-clean: collection/uploader ids keep their
+ * underscores/'@' and non-Latin slugs stay percent-encoded, by
+ * _slug.js design — those forms are still the one canonical URL.
+ */
+export const TAXONOMY_KINDS = [
+  'creator', 'tag', 'language', 'year', 'publisher', 'uploader',
+  'archive-collection'
+];
+
+/** Canonical slug segment for a taxonomy value, or '' if none. */
+export function cleanTaxonomySlug(kind, value) {
+  let slug = '';
+  try { slug = taxonomySlug(kind, value) || ''; } catch { slug = ''; }
+  slug = String(slug).trim();
+  // A slug is one ready-to-insert path segment: never a slash,
+  // query, fragment or raw space (percent-encoded fallback is fine).
+  return /^[A-Za-z0-9._%+@-]+$/.test(slug) ? slug : '';
+}
+
+/** Human display form of a canonical slug (Salomone Trismosin). */
+export function humanizeTaxonomySlug(kind, slug) {
+  let display = '';
+  try { display = humanizeSlug(slug, kind) || ''; } catch { display = ''; }
+  display = String(display).replace(/\s+/g, ' ').trim();
+  if (display) return display;
+  try { return decodeURIComponent(String(slug || '')).trim(); }
+  catch { return String(slug || '').trim(); }
+}
+
+/**
+ * Resolve one raw URL segment to its canonical taxonomy slug.
+ * Returns { kind, slug, decoded, display, isClean } or null when
+ * the segment is malformed / slugs to nothing (caller serves the
+ * generic bot body or the human shell — never a dead end, and
+ * never a redirect that could loop: the slug must reproduce
+ * itself from its decoded form).
+ */
+export function taxonomySlugTarget(kind, rawSegment) {
+  const raw = String(rawSegment || '');
+  if (!raw || raw.length > 512) return null;
+  let decoded;
+  try { decoded = decodeURIComponent(raw).replace(/\s+/g, ' ').trim(); }
+  catch { return null; }
+  if (!decoded || decoded.length > 255) return null;
+  const slug = cleanTaxonomySlug(kind, decoded);
+  if (!slug || slug.length > 255) return null;
+  let slugDecoded = slug;
+  try { slugDecoded = decodeURIComponent(slug); } catch { /* keep slug */ }
+  if (cleanTaxonomySlug(kind, slugDecoded) !== slug && raw !== slug) {
+    return null;
+  }
+  return {
+    kind, slug, decoded,
+    display: humanizeTaxonomySlug(kind, slug),
+    isClean: isCleanSlug(slug)
+  };
+}
+
+/** Clean internal href for a taxonomy value ('' value -> hub-safe). */
+export function taxonomyHref(kind, value) {
+  const slug = cleanTaxonomySlug(kind, value);
+  return slug ? `/${kind}/${slug}` : `/${kind}/${encodeURIComponent(String(value || ''))}`;
+}
+
+/**
+ * Rewrite any taxonomy href (old encoded form included) to its
+ * clean canonical form, dropping its query. Non-taxonomy hrefs
+ * pass through untouched. Applied centrally in linkList() so no
+ * bot body can emit an encoded/non-canonical taxonomy link.
+ */
+export function cleanTaxonomyHref(href) {
+  const m = /^\/(creator|tag|language|year|publisher|uploader|archive-collection)\/([^/?#]+)\/?(?:[?#].*)?$/i
+    .exec(String(href || ''));
+  if (!m) return href;
+  const kind = m[1].toLowerCase();
+  const target = taxonomySlugTarget(kind, m[2]);
+  return target ? `/${kind}/${target.slug}` : href;
+}
+
+/** Display label for a taxonomy value: humanized, email-safe. */
+export function taxonomyDisplay(kind, value) {
+  const slug = cleanTaxonomySlug(kind, value);
+  if (!slug) return String(value || '').trim();
+  if (kind === 'uploader' && slug.includes('@')) {
+    // Never headline a raw email (mirrors client uploaderDisplayName).
+    const local = slug.split('@')[0].replace(/[._+-]+/g, ' ').trim();
+    return local.length >= 2 && /\p{L}/u.test(local)
+      ? humanizeTaxonomySlug(kind, local.replace(/\s+/g, '-'))
+      : 'Archive contributor';
+  }
+  return humanizeTaxonomySlug(kind, slug);
+}
+
 
 /* Same list as _sitemapConfig.js ADULT_TERMS / adultContent.js. */
 export const BOT_ADULT_TERMS = [
@@ -162,7 +261,7 @@ export const SECTION_LINKS = [
 
 function linkList(links) {
   return `<ul>${links.map(([href, label]) =>
-    `<li><a href="${escHtml(href)}">${escHtml(label)}</a></li>`).join('')}</ul>`;
+    `<li><a href="${escHtml(cleanTaxonomyHref(href))}">${escHtml(label)}</a></li>`).join('')}</ul>`;
 }
 
 function sectionNav() {
@@ -235,28 +334,53 @@ export function sanitizeSolrClause(input) {
     .trim();
 }
 
-/** Solr clause for one facet page, or '' when not queryable. */
+/** Token-AND clause: order-free, so a humanized slug display
+ *  ('Salomone Trismosin') still matches the catalogue form
+ *  ('Trismosin, Salomone'). Exact comma forms keep phrase search. */
+function phraseOrTokenClause(field, value) {
+  const clean = sanitizeSolrClause(value);
+  if (!clean) return '';
+  if (String(value).includes(',')) return `${field}:("${clean}")`;
+  const tokens = [...new Set(clean.toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+    .filter((t) => !['and', 'or', 'not'].includes(t)))];
+  if (tokens.length <= 1) return `${field}:("${clean}")`;
+  return `${field}:(${tokens.join(' AND ')})`;
+}
+
+/** Solr clause for one facet page, or '' when not queryable.
+ *  Callers pass the humanized display for creator/tag/publisher
+ *  and the canonical slug/id/code for the exact kinds. */
 export function facetQueryFor(kind, value) {
   const clean = sanitizeSolrClause(value);
   switch (kind) {
-    case 'creator': return clean ? `creator:("${clean}")` : '';
-    case 'tag': return clean ? `subject:("${clean}")` : '';
+    case 'creator': return phraseOrTokenClause('creator', value);
+    case 'tag': return phraseOrTokenClause('subject', value);
     case 'uploader': return clean ? `uploader:("${clean}")` : '';
-    case 'publisher': return clean ? `publisher:("${clean}")` : '';
+    case 'publisher': return phraseOrTokenClause('publisher', value);
     case 'language': return clean ? `language:("${clean}")` : '';
     case 'bengali': return 'language:("ben")';
-    case 'archive-collection':
-      return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value)
-        ? `collection:${value}`
-        : (clean ? `collection:("${clean}")` : '');
+    case 'archive-collection': {
+      const id = String(value || '').trim();
+      if (/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id)) {
+        // A hyphenated slug may be the display form of an
+        // underscore collection id (feature-films/feature_films).
+        return id.includes('-')
+          ? `collection:(${id} OR ${id.replace(/-/g, '_')})`
+          : `collection:${id}`;
+      }
+      return clean ? `collection:("${clean}")` : '';
+    }
     case 'year': {
-      const decade = /^(\d{3,4})s$/i.exec(String(value).trim());
+      const text = String(value).trim();
+      const decade = /^(\d{3,4})s$/i.exec(text);
       if (decade) {
         const start = Math.floor(Number(decade[1]) / 10) * 10;
         return `year:[${start} TO ${start + 9}]`;
       }
-      return /^\d{3,4}$/.test(String(value).trim())
-        ? `year:${String(value).trim()}` : '';
+      const range = /^(\d{3,4})-(\d{3,4})$/.exec(text);
+      if (range) return `year:[${range[1]} TO ${range[2]}]`;
+      return /^\d{3,4}$/.test(text) ? `year:${text}` : '';
     }
     default: return '';
   }
@@ -351,21 +475,28 @@ function relatedLinksHtml(docs, ownKind, ownValue) {
     return [...map.values()].sort((a, b) => b.count - a.count);
   };
   const own = String(ownValue || '').toLowerCase();
+  const ownSlug = cleanTaxonomySlug(ownKind, ownValue);
   const groups = [];
   const creators = tally(docs.flatMap((d) => toList(d.creator)))
     .filter(({ value }) => value.length <= 120 && !value.includes('/')
       && !BOT_PLACEHOLDERS.has(value.toLowerCase())
-      && !(ownKind === 'creator' && value.toLowerCase() === own))
+      && !(ownKind === 'creator'
+        && (value.toLowerCase() === own
+          || cleanTaxonomySlug('creator', value) === ownSlug)))
     .slice(0, 6)
-    .map(({ value }) => [`/creator/${encodeURIComponent(value)}`, value]);
+    .map(({ value }) => [taxonomyHref('creator', value),
+      taxonomyDisplay('creator', value)]);
   if (creators.length) groups.push(['Creators', creators]);
   const tags = tally(docs.flatMap((d) => toList(d.subject)))
     .filter(({ value }) => value.length >= 2 && value.length <= 80
       && !value.includes('/') && !JUNK_SUBJECTS.has(value.toLowerCase())
       && !ADULT_RE.test(value)
-      && !(ownKind === 'tag' && value.toLowerCase() === own))
+      && !(ownKind === 'tag'
+        && (value.toLowerCase() === own
+          || cleanTaxonomySlug('tag', value) === ownSlug)))
     .slice(0, 8)
-    .map(({ value }) => [`/tag/${encodeURIComponent(value)}`, value]);
+    .map(({ value }) => [taxonomyHref('tag', value),
+      taxonomyDisplay('tag', value)]);
   if (tags.length) groups.push(['Related tags', tags]);
   const languages = tally(docs.flatMap((d) =>
     toList(d.language).map((v) => v.toLowerCase())))
@@ -375,13 +506,13 @@ function relatedLinksHtml(docs, ownKind, ownValue) {
     .slice(0, 6)
     .map(({ value }) => value === 'ben'
       ? ['/bengali', 'Bengali (বাংলা)']
-      : [`/language/${encodeURIComponent(value)}`, value]);
+      : [taxonomyHref('language', value), value]);
   if (languages.length) groups.push(['Languages', languages]);
   const years = tally(docs.map((d) => String(d.year || '').trim())
     .filter((y) => /^\d{3,4}$/.test(y)))
     .filter(({ value }) => !(ownKind === 'year' && value === own))
     .slice(0, 6)
-    .map(({ value }) => [`/year/${value}`, value]);
+    .map(({ value }) => [taxonomyHref('year', value), value]);
   if (years.length) groups.push(['Years', years]);
   if (!groups.length) return '';
   return groups.map(([label, links]) =>
@@ -409,7 +540,7 @@ function languageLinks(raw) {
     if (!code) continue;
     links.push(code === 'ben'
       ? ['/bengali', 'Bengali (বাংলা)']
-      : [`/language/${encodeURIComponent(code)}`, value]);
+      : [taxonomyHref('language', code), value]);
   }
   return links.slice(0, 4);
 }
@@ -476,7 +607,7 @@ export function buildItemBody({ identifier, metadata, stats = null, faqs = [], r
   const facetGroups = [];
   if (creators.length) {
     facetGroups.push(['Creator', creators.map((c) =>
-      [`/creator/${encodeURIComponent(c)}`, c])]);
+      [taxonomyHref('creator', c), taxonomyDisplay('creator', c)])]);
   }
   const tags = toList(m.subject)
     .filter((t) => t.length >= 2 && t.length <= 80 && !t.includes('/')
@@ -484,30 +615,32 @@ export function buildItemBody({ identifier, metadata, stats = null, faqs = [], r
     .slice(0, 10);
   if (tags.length) {
     facetGroups.push(['Tags', tags.map((t) =>
-      [`/tag/${encodeURIComponent(t)}`, t])]);
+      [taxonomyHref('tag', t), taxonomyDisplay('tag', t)])]);
   }
   const langs = languageLinks(m.language);
   if (langs.length) facetGroups.push(['Language', langs]);
-  if (year) facetGroups.push(['Year', [[`/year/${year}`, year]]]);
+  if (year) facetGroups.push(['Year', [[taxonomyHref('year', year), year]]]);
   const publishers = toList(m.publisher)
     .filter((p) => p.length >= 2 && p.length <= 120 && !p.includes('/')
       && !BOT_PLACEHOLDERS.has(p.toLowerCase()))
     .slice(0, 2);
   if (publishers.length) {
     facetGroups.push(['Publisher', publishers.map((p) =>
-      [`/publisher/${encodeURIComponent(p)}`, p])]);
+      [taxonomyHref('publisher', p), taxonomyDisplay('publisher', p)])]);
   }
   const collections = toList(m.collection)
     .filter((c) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(c))
     .slice(0, 5);
   if (collections.length) {
     facetGroups.push(['Archive collections', collections.map((c) =>
-      [`/archive-collection/${encodeURIComponent(c)}`, c])]);
+      [taxonomyHref('archive-collection', c),
+        taxonomyDisplay('archive-collection', c)])]);
   }
   const uploader = firstValue(m.uploader);
   if (uploader.length >= 3 && uploader.length <= 120 && !uploader.includes('/')) {
     facetGroups.push(['Uploaded by',
-      [[`/uploader/${encodeURIComponent(uploader)}`, uploader]]]);
+      [[taxonomyHref('uploader', uploader),
+        taxonomyDisplay('uploader', uploader)]]]);
   }
 
   const actions = [[typedPath, TYPE_ACTION[route]]];
