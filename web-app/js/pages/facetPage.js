@@ -43,14 +43,14 @@
  * variants (1913s, 01915) replace-redirect to the canonical label.
  * Canonical is always the clean slug path.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222b';
-import { escapeHtml, getInitials, icon, formatCount } from '../utils/format.js?v=20261222b';
-import { updatePageSeo } from '../utils/seo.js?v=20261222b';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261222b';
-import { taxonomySlug, isCleanSlug, slugTokens } from '../services/slug.js?v=20261222b';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222c';
+import { escapeHtml, getInitials, icon, formatCount } from '../utils/format.js?v=20261222c';
+import { updatePageSeo } from '../utils/seo.js?v=20261222c';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261222c';
+import { taxonomySlug, isCleanSlug, slugTokens } from '../services/slug.js?v=20261222c';
 import {
   replaceUrlPath, provisionalSlugName, slugTokenClause, resolveTaxonomySlug
-} from './taxonomyPage.js?v=20261222b';
+} from './taxonomyPage.js?v=20261222c';
 
 const TYPE_TABS = [
   { id: 'all', label: 'All Works', icon: 'explore' },

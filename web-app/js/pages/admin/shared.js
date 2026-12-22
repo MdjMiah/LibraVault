@@ -3,9 +3,9 @@
  * per-tab modules (./<tab>.js). Pure formatting/settings helpers plus the
  * demo/error banners every tab renders.
  */
-import { escapeHtml, icon } from '../../utils/format.js?v=20261222b';
-import { sanitizeSeoOverrides } from '../../utils/seo.js?v=20261222b';
-import { getSettings } from '../../services/dataService.js?v=20261222b';
+import { escapeHtml, icon } from '../../utils/format.js?v=20261222c';
+import { sanitizeSeoOverrides } from '../../utils/seo.js?v=20261222c';
+import { getSettings, DEFAULT_AMAZON_AFFILIATE_TAG } from '../../services/dataService.js?v=20261222c';
 
 export const esc = escapeHtml;
 export { icon };
@@ -33,7 +33,7 @@ export function readSettings() {
     safeMode: s.safeMode === true,
     adultFilter: s.adultFilter !== false,
     announcement: s.announcement || '',
-    amazonAffiliateTag: s.amazonAffiliateTag || '',
+    amazonAffiliateTag: s.amazonAffiliateTag || DEFAULT_AMAZON_AFFILIATE_TAG,
     donationAmounts: Array.isArray(s.donationAmounts) && s.donationAmounts.length
       ? s.donationAmounts : [51, 101, 251, 501],
     razorpayKeyId: s.razorpayKeyId || '',

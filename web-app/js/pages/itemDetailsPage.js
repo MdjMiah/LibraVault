@@ -5,15 +5,15 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222b';
-import { getSettings } from '../services/dataService.js?v=20261222b';
-import { taxonomySlug } from '../services/slug.js?v=20261222b';
-import { trackEvent } from '../services/analytics.js?v=20261222b';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261222b';
-import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261222b';
-import { libraryStore } from '../store/libraryStore.js?v=20261222b';
-import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta, cleanSubjectTags, uploaderDisplayName } from '../utils/format.js?v=20261222b';
-import { updatePageSeo, reviewJsonLd } from '../utils/seo.js?v=20261222b';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222c';
+import { getSettings, DEFAULT_AMAZON_AFFILIATE_TAG } from '../services/dataService.js?v=20261222c';
+import { taxonomySlug } from '../services/slug.js?v=20261222c';
+import { trackEvent } from '../services/analytics.js?v=20261222c';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261222c';
+import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261222c';
+import { libraryStore } from '../store/libraryStore.js?v=20261222c';
+import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta, cleanSubjectTags, uploaderDisplayName } from '../utils/format.js?v=20261222c';
+import { updatePageSeo, reviewJsonLd } from '../utils/seo.js?v=20261222c';
 import {
   getItemRoute,
   renderMediaCard,
@@ -22,12 +22,12 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261222b';
-import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261222b';
-import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261222b';
-import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261222b';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261222b';
-import { itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261222b';
+} from '../components/ui.js?v=20261222c';
+import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261222c';
+import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261222c';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261222c';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261222c';
+import { itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261222c';
 
 /** Safe Mode from settings, guarded — any failure means Full mode. */
 function safeModeOn() {
@@ -92,9 +92,8 @@ function bindEagerMainCover(root) {
 
 /**
  * "Buy on Amazon" search link (title + creator). The admin-set
- * Associates tag (Settings → Amazon affiliate tag) is appended only
- * when it looks like a real tag; empty/invalid means a plain,
- * untagged Amazon search link. Returns null for media Amazon does
+ * Associates tag (Settings → Amazon affiliate tag, default
+ * 228309-21) is appended when it looks like a real tag. Returns null for media Amazon does
  * not sell this way (images, software).
  */
 function amazonBuyUrl(item) {
@@ -106,6 +105,7 @@ function amazonBuyUrl(item) {
   const params = new URLSearchParams({ k: q });
   let tag = '';
   try { tag = String(getSettings()?.amazonAffiliateTag || '').trim(); } catch { tag = ''; }
+  if (!tag) tag = DEFAULT_AMAZON_AFFILIATE_TAG;
   if (/^[A-Za-z0-9._-]{1,64}$/.test(tag)) params.set('tag', tag);
   return `https://www.amazon.in/s?${params.toString()}`;
 }

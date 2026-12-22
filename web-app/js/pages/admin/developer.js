@@ -27,9 +27,9 @@
  * unknown keys; other tabs' saves merge over the settings cache).
  * Legacy saved {pages} values are still read as partitions.
  */
-import { esc, icon } from './shared.js?v=20261222b';
-import { showToast } from '../../components/ui.js?v=20261222b';
-import { getSettings } from '../../services/dataService.js?v=20261222b';
+import { esc, icon } from './shared.js?v=20261222c';
+import { showToast } from '../../components/ui.js?v=20261222c';
+import { getSettings } from '../../services/dataService.js?v=20261222c';
 
 const SITE = 'https://ebookmela.co.in';
 const INDEX_URL = `${SITE}/sitemap-index.xml`;
@@ -629,7 +629,7 @@ const HELP = [
     { icon: 'like', title: 'Donation + Affiliate (Amazon tag)',
       kw: 'donation donate affiliate amazon tag commission',
       body: `<p><b>কী করে:</b> Donation page থেকে visitor সাহায্য পাঠাতে পারে (Admin → Donations-এ হিসাব দেখা যায়)। Affiliate মানে বইয়ের পাশে Amazon link — কেউ কিনলে ছোট commission আসে।</p>
-      <p><b>কোথায় control:</b> Admin settings-এ <b>Amazon affiliate tag</b> বসালে সব Amazon link-এ নিজে থেকেই tag যোগ হয়। Tag না বসালে link সাধারণ থাকে, commission আসে না।</p>
+      <p><b>কোথায় control:</b> Default tag <b>228309-21</b> code-এ বসানো আছে, সব Buy on Amazon link-এ <code>tag=228309-21</code> যায়। Admin → Settings → <b>Amazon affiliate tag</b> থেকে বদলানো যায়; field খালি করে save করলে default 228309-21 ফিরে আসে।</p>
       ${warn('নিজের affiliate link নিজে click করে কেনাকাটা কোরো না — <b>Amazon account বন্ধ করে দিতে পারে</b>।')}` },
     { icon: 'bell', title: 'Push notification + PWA install',
       kw: 'push notification pwa install app home screen',

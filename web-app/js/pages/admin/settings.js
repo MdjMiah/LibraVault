@@ -4,9 +4,9 @@
  * ctx: { state, me, panel, alive, renderPanel, goto, confirmBox,
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
-import { esc, icon, num, activeRazorpayKey } from './shared.js?v=20261222b';
-import { showToast } from '../../components/ui.js?v=20261222b';
-import { photoUploadHtml, bindPhotoUpload } from '../../components/avatar.js?v=20261222b';
+import { esc, icon, num, activeRazorpayKey } from './shared.js?v=20261222c';
+import { showToast } from '../../components/ui.js?v=20261222c';
+import { photoUploadHtml, bindPhotoUpload } from '../../components/avatar.js?v=20261222c';
 
 /* Responsive fixes scoped to this tab (shell CSS lives in adminPage.js).
    The photo "Remove" button comes from avatar.js with class dash-btn,
@@ -48,9 +48,9 @@ export function view(ctx) {
       <div class="adm-field"><label for="sf-yearly">Pro price — yearly (₹)</label>
         <input id="sf-yearly" type="number" inputmode="numeric" min="0" step="1" value="${esc(s.proYearly)}" /></div>
       <div class="adm-field full"><label for="sf-amazon-tag">Amazon affiliate tag</label>
-        <input id="sf-amazon-tag" maxlength="64" placeholder="e.g. yourtag-21" autocomplete="off" spellcheck="false" value="${esc(s.amazonAffiliateTag)}" />
+        <input id="sf-amazon-tag" maxlength="64" placeholder="e.g. 228309-21" autocomplete="off" spellcheck="false" value="${esc(s.amazonAffiliateTag)}" />
         <div class="hint">Your Amazon Associates tracking ID, added to the “Buy on Amazon” button on book/item pages.
-        Leave empty to show a plain Amazon search link with no affiliate tag.</div></div>
+        Default is <code>228309-21</code>; clear the field and save to restore the default.</div></div>
       <div class="adm-form-actions full"><button type="submit" class="adm-btn gold">Save settings</button></div>
     </form></section>
   <section class="adm-card"><h2><span class="ic">${icon('lock', 19)}</span>Payments — Razorpay</h2>

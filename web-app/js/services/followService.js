@@ -21,10 +21,10 @@
  * { name, followedAt, alerts } and { id, author, title, identifier,
  * href, createdAt, demo }.
  */
-import { libraryStore } from '../store/libraryStore.js?v=20261222b';
-import { searchArchive, sanitizeSolrClause } from './archiveApi.js?v=20261222b';
-import { sendLocalNotification } from './notificationService.js?v=20261222b';
-import { taxonomySlug } from './slug.js?v=20261222b';
+import { libraryStore } from '../store/libraryStore.js?v=20261222c';
+import { searchArchive, sanitizeSolrClause } from './archiveApi.js?v=20261222c';
+import { sendLocalNotification } from './notificationService.js?v=20261222c';
+import { taxonomySlug } from './slug.js?v=20261222c';
 
 const STORAGE_KEY = 'libravault_follow_alerts_v1';
 const MAX_ALERTS = 50;

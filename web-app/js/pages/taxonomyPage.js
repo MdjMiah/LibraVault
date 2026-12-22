@@ -54,11 +54,11 @@
  * data-lv-uploader-noindex, the 404 pattern in app.js: removed on
  * every route change there, and by this page's own cleanup).
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222b';
-import { escapeHtml, getInitials, stripHtml, icon, formatCount, uploaderDisplayName, cleanSubjectTags } from '../utils/format.js?v=20261222b';
-import { updatePageSeo } from '../utils/seo.js?v=20261222b';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261222b';
-import { taxonomySlug, humanizeSlug, isCleanSlug, slugTokens } from '../services/slug.js?v=20261222b';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222c';
+import { escapeHtml, getInitials, stripHtml, icon, formatCount, uploaderDisplayName, cleanSubjectTags } from '../utils/format.js?v=20261222c';
+import { updatePageSeo } from '../utils/seo.js?v=20261222c';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261222c';
+import { taxonomySlug, humanizeSlug, isCleanSlug, slugTokens } from '../services/slug.js?v=20261222c';
 
 const TYPE_OPTS = [
   { id: 'texts', label: 'Books', icon: 'books' },

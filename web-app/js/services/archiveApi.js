@@ -3,14 +3,14 @@
  * Includes in-memory + sessionStorage 10-minute TTL caching,
  * Solr clause sanitization, and 4-tier related video discovery.
  */
-import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261222b';
-import { getSettings } from './dataService.js?v=20261222b';
+import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261222c';
+import { getSettings } from './dataService.js?v=20261222c';
 import {
   sanitizeItemFilters, applyItemFilters, itemFiltersFingerprint
-} from './itemFilters.js?v=20261222b';
+} from './itemFilters.js?v=20261222c';
 import {
   ADULT_TERMS, isAdultMetadata, resolveAdultMode
-} from './adultContent.js?v=20261222b';
+} from './adultContent.js?v=20261222c';
 
 // Re-exported for existing importers; the definitions live in
 // adultContent.js (detection + mode rules in one place).
@@ -350,7 +350,7 @@ export async function getItemMetadata(identifier) {
   // fileGrouper is only needed for item metadata (never on home/hub
   // first paint), so it lazy-loads in parallel with the fetch below
   // instead of shipping in the initial graph.
-  const fileGrouperReady = import('../utils/fileGrouper.js?v=20261222b');
+  const fileGrouperReady = import('../utils/fileGrouper.js?v=20261222c');
   fileGrouperReady.catch(() => {}); // awaited below; avoid unhandled if fetch throws first
   const fetchMeta = async (opts) => {
     const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(cleanId)}`, opts);

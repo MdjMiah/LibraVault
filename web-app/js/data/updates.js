@@ -13,10 +13,19 @@
  *      version lives in its own tiny module so the shell does not
  *      download this whole history file on first paint.
  */
-import { APP_VERSION } from '../config/version.js?v=20261222b';
+import { APP_VERSION } from '../config/version.js?v=20261222c';
 export { APP_VERSION };
 
 export const UPDATES = [
+  {
+    version: '1.11.5',
+    date: '2026-12-22',
+    time: 'Night IST',
+    title: 'Amazon affiliate links active',
+    items: [
+      { tag: 'New', text: 'Buy on Amazon links now carry the LibraVault affiliate tag.' },
+    ],
+  },
   {
     version: '1.11.4',
     date: '2026-12-22',

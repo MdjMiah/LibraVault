@@ -33,9 +33,9 @@
  * payments need a server that creates the order and verifies the
  * payment signature; the browser checkout alone is not proof of payment.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from '../config/firebase.js?v=20261222b';
-import { SAFE_MODE_DEFAULT, resolveSafeMode } from '../config/siteMode.js?v=20261222b';
-import { sanitizeItemFilters } from './itemFilters.js?v=20261222b';
+import { FIREBASE_CONFIG, isFirebaseConfigured } from '../config/firebase.js?v=20261222c';
+import { SAFE_MODE_DEFAULT, resolveSafeMode } from '../config/siteMode.js?v=20261222c';
+import { sanitizeItemFilters } from './itemFilters.js?v=20261222c';
 
 const DB_KEY = 'libravault_db_v1';
 const SETTINGS_CACHE_KEY = 'libravault_settings_cache_v1';
@@ -50,6 +50,12 @@ const FIREBASE_SDK_VERSION = '10.12.2';
 // quiz has no fixed value: its points are the day's best quiz score,
 // passed as `points` to recordActivity and stored as extraPoints.
 export const ACTIVITY_POINTS = { visit: 2, read: 10, play: 8, download: 6, quiz: 0 };
+
+// Owner's Amazon Associates tracking ID (Store ID = Tracking ID).
+// Default for every "Buy on Amazon" link; admin can override it in
+// Admin → Settings → Amazon affiliate tag. Clearing the field (or an
+// invalid stored value) restores this default.
+export const DEFAULT_AMAZON_AFFILIATE_TAG = '228309-21';
 
 export const DEFAULT_SETTINGS = {
   siteName: 'LibraVault',
@@ -71,7 +77,7 @@ export const DEFAULT_SETTINGS = {
   // archiveApi still apply).
   filters: { blockIdentifiers: [], blockCollections: [], featuredIdentifiers: [], minDownloads: 0 },
   announcement: '',
-  amazonAffiliateTag: '', // Amazon Associates tag for "Buy on Amazon" ('' = plain search link)
+  amazonAffiliateTag: DEFAULT_AMAZON_AFFILIATE_TAG, // Amazon Associates tag for "Buy on Amazon" (admin-editable)
   donationAmounts: [51, 101, 251, 501],
   razorpayKeyId: '', // legacy single key — still honoured as fallback
   razorpayMode: 'demo', // 'demo' | 'test' | 'live'
@@ -154,7 +160,7 @@ function mergeSettings(patch) {
   // Affiliate tag is interpolated into an Amazon URL — keep only the
   // characters a real Associates tag uses, anything else means "no tag".
   merged.amazonAffiliateTag = /^[A-Za-z0-9._-]{1,64}$/.test(String(merged.amazonAffiliateTag || '').trim())
-    ? String(merged.amazonAffiliateTag).trim() : '';
+    ? String(merged.amazonAffiliateTag).trim() : DEFAULT_AMAZON_AFFILIATE_TAG;
   if (!['demo', 'test', 'live'].includes(merged.razorpayMode)) merged.razorpayMode = 'demo';
   // Adult mode: only the three known values survive (default
   // 'warning'); the legacy boolean mirrors it.
