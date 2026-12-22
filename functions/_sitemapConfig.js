@@ -83,8 +83,17 @@
  * /<route>/<taxonomySlug(kind, value)> from functions/_slug.js,
  * never the raw value percent-encoded (no %2C / %20 taxonomy URLs:
  * "Dickens, Charles" lists as /creator/charles-dickens, not
- * /creator/Dickens%2C%20Charles). Values whose slug is empty or
- * still dirty are dropped, and collisions AFTER slugify are
+ * /creator/Dickens%2C%20Charles). One approved exception
+ * (2026-12-22): a creator/publisher name written ONLY in a
+ * non-Latin script (Bengali, Arabic, Cyrillic, …) has no Latin
+ * slug, so taxonomySlug returns its native-script hyphen slug
+ * percent-encoded (encodeURIComponent form, e.g.
+ * /creator/%E0%A6%B0…-…); those pages ARE listed, with the slug
+ * inserted into <loc> exactly as returned — never re-encoded
+ * (no %2520 double-encoding), never raw unencoded native bytes,
+ * and still no %20/%2C (word breaks are hyphens). Every other
+ * kind keeps the no-percent-encoding bar. Values whose slug is
+ * empty or still dirty are dropped, and collisions AFTER slugify are
  * deduped (first/most-popular value wins), so partition counts and
  * estimatedCount below always describe the deduped slug list, not
  * the raw source list. There is no static uploader list, so no
@@ -168,20 +177,75 @@ export const TAXONOMY_SITEMAP_ROUTES = Object.freeze({
 // A slug segment is sitemap-clean only if it needs no percent-
 // encoding and cannot break out of its one path segment. Anything
 // else is dropped rather than listed dirty — a missing facet URL
-// is recoverable, a dirty/duplicate canonical is not. That
-// includes taxonomySlug's non-Latin fallback (the percent-encoded
-// original value, e.g. a Bengali-only creator name, whose slug
-// contains %XX and often %20): reversible for internal links, but
-// not a clean slug, so the sitemap does not list those pages.
+// is recoverable, a dirty/duplicate canonical is not.
 // Collection/uploader canonical ids keep their underscores/@
 // (feature_films, foo@bar.com) — that is their slug form.
+//
+// Approved exception (2026-12-22): creator/publisher names that
+// are non-Latin-only (Bengali/Arabic/Cyrillic/…) list under
+// taxonomySlug's native-script hyphen slug, percent-encoded
+// (encodeURIComponent form). isNativeScriptSitemapSlug() below is
+// the exact bar for that form: canonical uppercase %XX only, no
+// %20/%2C (hyphens separate words), no raw native bytes, no
+// double-encoding (%2520…), nothing that breaks the one segment.
+// The slug is inserted into <loc> AS-IS — re-encoding it would
+// double-encode. All other kinds stay percent-free.
 const DIRTY_SLUG_RE = /[\s%,/?#\\]/;
+const NATIVE_SCRIPT_SITEMAP_KINDS = new Set(['creator', 'publisher']);
+// encodeURIComponent leaves A-Za-z0-9 - _ . ! ~ * ' ( ) unescaped;
+// everything else in a native slug must be a canonical %XX triplet.
+const ENCODED_SLUG_RE = /^(?:[A-Za-z0-9\-_.!~*'()]|%[0-9A-F]{2})+$/;
+
+/**
+ * True only for taxonomySlug's non-Latin form: the native-script
+ * hyphen slug percent-encoded exactly as encodeURIComponent emits
+ * it. Rejects raw unencoded native text, %20/%2C (raw-value
+ * encoding, not a slug), lowercase/non-canonical %xx, segment
+ * breakers, and double-encoding (the decoded form of a
+ * double-encoded slug still contains '%', e.g. %2520 → %20).
+ */
+export function isNativeScriptSitemapSlug(slug) {
+  if (typeof slug !== 'string' || !slug.includes('%')) return false;
+  if (!ENCODED_SLUG_RE.test(slug)) return false;
+  if (/%20|%2c/i.test(slug)) return false;
+  let decoded;
+  try { decoded = decodeURIComponent(slug); } catch { return false; }
+  // Decoded form must be a native-script hyphen slug: it carries a
+  // non-ASCII letter, and no whitespace/comma/segment breaker/'%'
+  // (a '%' here means the input was encoded twice). Re-encoding
+  // must reproduce the slug byte-for-byte (canonical form only).
+  if (![...decoded].some((ch) => ch.codePointAt(0) > 127 && /\p{L}/u.test(ch))) return false;
+  if (/[\s%,/?#\\&<>"]/.test(decoded)) return false;
+  try { return encodeURIComponent(decoded) === slug; } catch { return false; }
+}
+
+/**
+ * May this taxonomySlug() result be listed in the sitemap for
+ * `kind`? Clean ASCII slugs always; the percent-encoded native
+ * form only for creator/publisher (see above). Exported so
+ * functions/sitemap-items.xml.js applies the identical bar when
+ * it re-normalises static paths on the way out.
+ */
+export function isSitemapTaxonomySlug(kind, slug) {
+  if (typeof slug !== 'string' || !slug) return false;
+  // Hard guard: an email-bearing slug (uploader address) must never
+  // enter a sitemap, even if an uploader list is added later — those
+  // pages are noindex by design.
+  if (slug.includes('@') || /%40/i.test(slug)) return false;
+  if (!DIRTY_SLUG_RE.test(slug)) return true;
+  return NATIVE_SCRIPT_SITEMAP_KINDS.has(kind)
+    && isNativeScriptSitemapSlug(slug);
+}
 
 /**
  * Raw taxonomy values → deduped clean slug paths for one kind:
  * ['/<route>/<taxonomySlug(kind, value)>', …] in input order.
+ * Non-Latin-only creator/publisher values keep taxonomySlug's
+ * percent-encoded native hyphen slug as-is (isSitemapTaxonomySlug
+ * is the bar); every other dirty/empty slug is dropped.
  * Collisions after slugify (e.g. "Charlotte Brontë" vs
- * "Charlotte Bronte", "Maktab E Ashraf" vs "Maktab_e_Ashraf")
+ * "Charlotte Bronte", "Maktab E Ashraf" vs "Maktab_e_Ashraf",
+ * "ঠাকুর, রবীন্দ্রনাথ" vs "রবীন্দ্রনাথ ঠাকুর")
  * keep the FIRST value only — source lists are popularity-ordered,
  * so the surviving URL is the most-downloaded variant's slug, and
  * every later variant resolves to that same canonical page.
@@ -194,7 +258,7 @@ export function taxonomySitemapPaths(kind, values) {
   const paths = [];
   for (const value of values) {
     const slug = taxonomySlug(kind, value);
-    if (typeof slug !== 'string' || !slug || DIRTY_SLUG_RE.test(slug)) continue;
+    if (!isSitemapTaxonomySlug(kind, slug)) continue;
     const path = `${route}${slug}`;
     if (seen.has(path)) continue;
     seen.add(path);
@@ -574,8 +638,10 @@ function buildFilterTypes() {
 const FILTER_TYPES = buildFilterTypes();
 
 /**
- * Static taxonomy facet paths — clean slugs only, deduped after
- * slugify (see taxonomySitemapPaths). Lengths here, NOT the raw
+ * Static taxonomy facet paths — clean slugs only (plus the
+ * approved percent-encoded native-script creator/publisher
+ * slugs), deduped after slugify (see taxonomySitemapPaths).
+ * Lengths here, NOT the raw
  * source-list lengths, are the counts the static types below
  * declare: slug collisions and empty-slug values have already
  * been removed. No uploader list exists, so no uploader type is
@@ -816,7 +882,9 @@ const TYPE_DEFS = [
   // (_creators.js / _tags.js / _publishers.js) or fixed ranges,
   // slugified + deduped above (CREATOR_PATHS &c.) — counts are the
   // deduped slug counts, never the raw list lengths, and no path
-  // carries %2C/%20. Safe Mode: creators/tags/collections bot SEO
+  // carries %2C/%20 (non-Latin creator/publisher paths carry the
+  // percent-encoded native hyphen slug instead). Safe Mode:
+  // creators/tags/collections bot SEO
   // is generic-only, so the item sitemap serves hub fallback for
   // them in Safe Mode.
   defineType({
@@ -1015,8 +1083,17 @@ export function disjointConfigProblems(types = SITEMAP_TYPES) {
       if (seenStatic.has(path)) problems.push(`duplicate static path ${path}`);
       seenStatic.add(path);
       // Taxonomy paths are clean slugs only: a %2C/%20 (or raw
-      // comma/space) means a raw value leaked past taxonomySlug.
-      if (/%2c|%20|[\s,]/i.test(path)) {
+      // comma/space/native bytes) means a raw value leaked past
+      // taxonomySlug. Sole exception: a creator/publisher path
+      // whose segment is the approved percent-encoded native
+      // hyphen slug (isNativeScriptSitemapSlug) — inserted as-is,
+      // never re-encoded, so %2520 double-encoding still flags.
+      const segment = String(path).split('/').filter(Boolean).pop() || '';
+      const nativeOk = (path.startsWith('/creator/')
+        || path.startsWith('/publisher/'))
+        && isNativeScriptSitemapSlug(segment);
+      if (!nativeOk
+        && (/%|[\s,]|[^\x00-\x7F]/.test(path))) {
         problems.push(`${type.key}: dirty taxonomy path ${path}`);
       }
     }

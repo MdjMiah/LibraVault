@@ -7,14 +7,14 @@
  * account (nothing leaves the browser). Facebook/GitHub are UI only
  * (coming-soon toast) — never fake auth.
  */
-import { authStore } from '../store/authStore.js?v=20261222a';
+import { authStore } from '../store/authStore.js?v=20261222b';
 import {
   isDemoMode, getSettings, findReferrerByCode, applyReferral, normalizeReferralCode
-} from '../services/dataService.js?v=20261222a';
-import { icon, escapeHtml } from '../utils/format.js?v=20261222a';
-import { updatePageSeo } from '../utils/seo.js?v=20261222a';
-import { showToast } from '../components/ui.js?v=20261222a';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261222a';
+} from '../services/dataService.js?v=20261222b';
+import { icon, escapeHtml } from '../utils/format.js?v=20261222b';
+import { updatePageSeo } from '../utils/seo.js?v=20261222b';
+import { showToast } from '../components/ui.js?v=20261222b';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261222b';
 
 const REMEMBER_KEY = 'libravault_remember_email_v1';
 
@@ -31,8 +31,8 @@ function trackEvent(name, params = {}) {
       return;
     }
     if (!analyticsPromise) {
-      analyticsPromise = import('../services/analyticsService.js?v=20261222a')
-        .catch(() => import('../services/analytics.js?v=20261222a'))
+      analyticsPromise = import('../services/analyticsService.js?v=20261222b')
+        .catch(() => import('../services/analytics.js?v=20261222b'))
         .catch(() => null);
     }
     analyticsPromise.then((mod) => {

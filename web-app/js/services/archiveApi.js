@@ -3,14 +3,14 @@
  * Includes in-memory + sessionStorage 10-minute TTL caching,
  * Solr clause sanitization, and 4-tier related video discovery.
  */
-import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261222a';
-import { getSettings } from './dataService.js?v=20261222a';
+import { normalizeField, normalizeArray, stripHtml } from '../utils/format.js?v=20261222b';
+import { getSettings } from './dataService.js?v=20261222b';
 import {
   sanitizeItemFilters, applyItemFilters, itemFiltersFingerprint
-} from './itemFilters.js?v=20261222a';
+} from './itemFilters.js?v=20261222b';
 import {
   ADULT_TERMS, isAdultMetadata, resolveAdultMode
-} from './adultContent.js?v=20261222a';
+} from './adultContent.js?v=20261222b';
 
 // Re-exported for existing importers; the definitions live in
 // adultContent.js (detection + mode rules in one place).
@@ -350,7 +350,7 @@ export async function getItemMetadata(identifier) {
   // fileGrouper is only needed for item metadata (never on home/hub
   // first paint), so it lazy-loads in parallel with the fetch below
   // instead of shipping in the initial graph.
-  const fileGrouperReady = import('../utils/fileGrouper.js?v=20261222a');
+  const fileGrouperReady = import('../utils/fileGrouper.js?v=20261222b');
   fileGrouperReady.catch(() => {}); // awaited below; avoid unhandled if fetch throws first
   const fetchMeta = async (opts) => {
     const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(cleanId)}`, opts);
@@ -412,8 +412,9 @@ export async function getItemMetadata(identifier) {
     downloads: Number(m.downloads || 0),
     subjects: normalizeArray(m.subject),
     collections: normalizeArray(m.collection),
-    // Archive account that uploaded the item (often an email) — powers
-    // the /uploader/:name internal link on the details page.
+    // Archive account that uploaded the item (often an email) — the
+    // details page shows it masked; only a username uploader links
+    // to /uploader/:name (an email href would expose the address).
     uploader: normalizeField(m.uploader, ''),
     thumbnail: getThumbnailUrl(cleanId),
     // Adult-tagged? (title/subject/description) — the 18+ gate and

@@ -10,14 +10,14 @@
  *   VIEWS.comments = () => adminCommentsTabHtml()
  *   bindAdminCommentsTab(panel, { confirmBox, rerender })
  */
-import { escapeHtml, getInitials, icon } from '../utils/format.js?v=20261222a';
-import { authStore } from '../store/authStore.js?v=20261222a';
-import { showToast } from './ui.js?v=20261222a';
+import { escapeHtml, getInitials, icon } from '../utils/format.js?v=20261222b';
+import { authStore } from '../store/authStore.js?v=20261222b';
+import { showToast } from './ui.js?v=20261222b';
 import {
   commentThreadKey, registerCommentThread, listComments, addComment,
   deleteOwnComment, isOwnComment, moderateComment,
   listAllCommentsForAdmin, COMMENT_MAX_BODY, COMMENT_MAX_NAME
-} from '../services/commentService.js?v=20261222a';
+} from '../services/commentService.js?v=20261222b';
 
 const fmtDate = (ts) => {
   const d = new Date(Number(ts) || 0);

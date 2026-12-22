@@ -45,12 +45,20 @@
  * exact catalogue value whose slug reproduces it; unresolved slugs
  * fall back to a token-AND clause under a humanized heading, never
  * a dead end. Canonical is always the canonical slug path.
+ *
+ * Email uploaders (user-approved): the page still opens direct and
+ * searches by the exact address internally, but the address is
+ * never shown — heading/title/description use the masked display
+ * name (uploaderDisplayName: name part, or titled local part) and
+ * the page carries a client-side robots noindex (tagged
+ * data-lv-uploader-noindex, the 404 pattern in app.js: removed on
+ * every route change there, and by this page's own cleanup).
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222a';
-import { escapeHtml, getInitials, stripHtml, icon, formatCount, uploaderDisplayName, cleanSubjectTags } from '../utils/format.js?v=20261222a';
-import { updatePageSeo } from '../utils/seo.js?v=20261222a';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261222a';
-import { taxonomySlug, humanizeSlug, isCleanSlug, slugTokens } from '../services/slug.js?v=20261222a';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222b';
+import { escapeHtml, getInitials, stripHtml, icon, formatCount, uploaderDisplayName, cleanSubjectTags } from '../utils/format.js?v=20261222b';
+import { updatePageSeo } from '../utils/seo.js?v=20261222b';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261222b';
+import { taxonomySlug, humanizeSlug, isCleanSlug, slugTokens } from '../services/slug.js?v=20261222b';
 
 const TYPE_OPTS = [
   { id: 'texts', label: 'Books', icon: 'books' },
@@ -280,6 +288,48 @@ export async function resolveTaxonomySlug({ kind, field, slug }) {
   return { ...fallback, docs };
 }
 
+/* ------------------------------------------------------------------ */
+/* Email-uploader privacy: masked display + client-side noindex       */
+/* ------------------------------------------------------------------ */
+
+/** Plain address or the catalogue 'Name <address>' spelling. A
+ *  leading-'@' profile username ('@john.doe') is NOT an email. */
+const EMAIL_VALUE_RE = /^(?:[^<>]+<\s*)?[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+(?:\s*>)?$/;
+const isEmailValue = (value) => EMAIL_VALUE_RE.test(String(value || '').trim());
+/** The address inside a 'Name <address>' value, else ''. */
+const namedEmailAddress = (value) =>
+  (/^[^<>]+<\s*([^<>\s@]+@[^<>\s@]+\.[^<>\s@]+)\s*>$/
+    .exec(String(value || '').trim())?.[1] || '').toLowerCase();
+/** Hand-typed email slug ('john-doe-gmail-com') before resolution:
+ *  returns the local-part slug so the provisional heading/title can
+ *  stay masked (no domain words) until the exact value resolves. */
+const EMAIL_SLUG_RE = /^(.+)-(?:gmail|googlemail|yahoo|hotmail|outlook|live|msn|icloud|aol|protonmail|proton|rediffmail|yandex|gmx|zoho|mail)-(?:com|net|org|in|co-in|co-uk|com-au|de|ru)$/;
+const emailSlugLocalPart = (slug) => EMAIL_SLUG_RE.exec(String(slug || ''))?.[1] || '';
+
+/* Ownership token for the tagged robots meta: each taxonomy render
+ * claims a fresh token, so a slow page resolving after the visitor
+ * has moved on can never set/remove the meta under the new page
+ * (the router also drops the tagged meta on every route change —
+ * app.js, beside the 404 tag — and the page cleanup removes it). */
+let uploaderRobotsSeq = 0;
+const syncUploaderRobots = (token, noindex) => {
+  if (token !== uploaderRobotsSeq) return; // a newer page owns the head
+  try {
+    if (!noindex) {
+      document.querySelector('meta[name="robots"][data-lv-uploader-noindex]')?.remove();
+      return;
+    }
+    let robots = document.querySelector('meta[name="robots"]');
+    if (!robots) {
+      robots = document.createElement('meta');
+      robots.name = 'robots';
+      document.head.appendChild(robots);
+    }
+    robots.content = 'noindex,follow';
+    robots.dataset.lvUploaderNoindex = '1';
+  } catch { /* meta cosmetics must never break the page */ }
+};
+
 const KIND = {
   tag: {
     route: 'tag',
@@ -350,7 +400,7 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
     rawName.toLowerCase().replace(/[_+]+/g, '-') === slug;
   // A legacy collection phrase ("Feature Films") is not an id, so it
   // resolves from its slug exactly like a clean slug does.
-  const needsResolve = Boolean(slug) && slugTokens(slug).length > 1 &&
+  let needsResolve = Boolean(slug) && slugTokens(slug).length > 1 &&
     (isCleanSlug(rawName) || slugVariant ||
       (kind === 'archive-collection' && isCleanSlug(slug)));
   let queryValue = rawName;
@@ -358,11 +408,36 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
   // Display text only: an email uploader shows as a name, never the
   // raw address; a clean slug shows humanized until exact resolution.
   let displayName = '';
-  if (!rawName || !slug) {
-    displayName = rawName;
+  // Email-uploader privacy state (masked display + noindex below).
+  // Claimed for every taxonomy render so a stale uploader page can
+  // never touch the robots meta under a newer page.
+  const robotsToken = ++uploaderRobotsSeq;
+  let emailUploader = false;
+  const namedEmail = kind === 'uploader' ? namedEmailAddress(rawName) : '';
+  if (namedEmail) {
+    // 'Name <address>' catalogue spelling: query the exact address
+    // internally, display only the name part, canonicalise the URL
+    // to the plain email-uploader form like every other address.
+    needsResolve = false;
+    emailUploader = true;
+    queryValue = namedEmail;
+    displayName = uploaderDisplayName(rawName);
+    baseClause = cfg.query(namedEmail);
+    slug = namedEmail;
+    canonicalPath = `/${cfg.route}/${slug}`;
+    replaceUrlPath(canonicalPath);
+  } else if (!rawName || !slug) {
+    displayName = kind === 'uploader' && isEmailValue(rawName)
+      ? uploaderDisplayName(rawName) : rawName;
     baseClause = cfg.query(rawName);
   } else if (needsResolve) {
-    displayName = provisionalSlugName(slug, slugKind);
+    // A hand-typed email slug (john-doe-gmail-com) is masked from
+    // the first paint — local part only, no domain words in the
+    // heading/title — and noindexed until resolution proves the
+    // exact value is not an address.
+    const emailLocal = kind === 'uploader' ? emailSlugLocalPart(slug) : '';
+    emailUploader = Boolean(emailLocal);
+    displayName = provisionalSlugName(emailLocal || slug, slugKind);
     baseClause = slugTokenClause(field, slug, 'AND');
     queryValue = displayName;
   } else if (isCleanSlug(rawName) || slugVariant) {
@@ -384,6 +459,15 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
         : rawName;
     baseClause = cfg.query(queryValue);
   }
+  // Plain-address uploader (canonical /uploader/<address> or a legacy
+  // encoded spelling): displayName above is already the masked name;
+  // add the client-side noindex before SEO/paint so a JS-rendered
+  // read sees masked title + noindex together. The exact address
+  // stays only in the internal query clause (and the URL itself).
+  if (kind === 'uploader' && !emailUploader) {
+    emailUploader = isEmailValue(rawName) || isEmailValue(queryValue);
+  }
+  if (kind === 'uploader') syncUploaderRobots(robotsToken, emailUploader);
   const q = query || new URLSearchParams();
 
   // Uploader avatar: archive.org serves a real profile picture at
@@ -740,6 +824,14 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
                 ? resolved.exactName.toLowerCase() : '';
             }
           }
+          if (kind === 'uploader' && resolved.resolved) {
+            // Exact value known now: an address keeps masked display
+            // (above) + noindex; a proven non-address drops the
+            // provisional email-slug noindex. Unresolved keeps the
+            // provisional state — masked and noindexed, never shown.
+            emailUploader = isEmailValue(resolved.exactName);
+            syncUploaderRobots(robotsToken, emailUploader);
+          }
           const headingEl = root.querySelector('#taxonomy-heading');
           if (headingEl) headingEl.textContent = cfg.heading(displayName);
           const subtitleEl = root.querySelector('#taxonomy-subtitle');
@@ -1031,6 +1123,10 @@ export async function renderTaxonomyPage({ root, params, query, kind }) {
   return () => {
     document.removeEventListener('keydown', onDrawerKey);
     document.body.style.overflow = '';
+    // Leaving an email-uploader page: drop its noindex (app.js also
+    // drops the tagged meta on every route change, covering the
+    // navigate-away-before-this-cleanup-registered race).
+    if (kind === 'uploader') syncUploaderRobots(robotsToken, false);
   };
 }
 

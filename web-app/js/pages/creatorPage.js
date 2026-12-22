@@ -22,18 +22,18 @@
  * &from=&to=&tag=) so filtered views are shareable, while the canonical
  * always points at the plain /creator/<slug> page.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222a';
-import { libraryStore } from '../store/libraryStore.js?v=20261222a';
-import { escapeHtml, getInitials, deterministicFollowerCount, icon, cleanSubjectTags } from '../utils/format.js?v=20261222a';
-import { updatePageSeo } from '../utils/seo.js?v=20261222a';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261222a';
-import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261222a';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222b';
+import { libraryStore } from '../store/libraryStore.js?v=20261222b';
+import { escapeHtml, getInitials, deterministicFollowerCount, icon, cleanSubjectTags } from '../utils/format.js?v=20261222b';
+import { updatePageSeo } from '../utils/seo.js?v=20261222b';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261222b';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261222b';
 import {
   aggregateFacetValues, facetCheckboxListHtml, bindFacetExpand, readFacetSelection,
   facetClause, parseMultiParam, withCustomValue, renderCollectionStats
-} from '../components/facetFilter.js?v=20261222a';
-import { languageName } from './languagePage.js?v=20261222a';
-import { taxonomySlug, humanizeSlug, isCleanSlug, slugTokens } from '../services/slug.js?v=20261222a';
+} from '../components/facetFilter.js?v=20261222b';
+import { languageName } from './languagePage.js?v=20261222b';
+import { taxonomySlug, humanizeSlug, isCleanSlug, slugTokens } from '../services/slug.js?v=20261222b';
 
 const CREATOR_TABS = [
   { id: 'all', label: 'All Works', icon: 'explore' },
@@ -245,7 +245,10 @@ export async function renderCreatorPage({ root, params, query }) {
   let loadedDocs = [];
 
   if (isSlugRoute) {
-    creatorSlug = slugLike;
+    // Normalise through taxonomySlug so a native-script slug is the
+    // percent-encoded canonical form (matching internal links,
+    // sitemap loc and bot canonical), never raw UTF-8 in canonical.
+    creatorSlug = taxonomySlug('creator', slugLike) || slugLike;
     if (rawParam !== creatorSlug) replaceUrlPath(`/creator/${creatorSlug}`);
     creatorName = provisionalName(creatorSlug);
     // Provisional SEO + loading shell while the exact name resolves,
@@ -271,7 +274,9 @@ export async function renderCreatorPage({ root, params, query }) {
       : window.location.hash.replace(/^#/, '').split('?')[0];
     let nowSegment = nowPath.replace(/^\/creator\//, '').replace(/\/$/, '');
     try { nowSegment = decodeURIComponent(nowSegment); } catch { /* keep raw */ }
-    if (!nowPath.startsWith('/creator/') || (nowSegment !== creatorSlug && nowSegment !== rawParam)) {
+    let creatorSlugDecoded = creatorSlug;
+    try { creatorSlugDecoded = decodeURIComponent(creatorSlug); } catch { /* keep */ }
+    if (!nowPath.startsWith('/creator/') || (nowSegment !== creatorSlug && nowSegment !== creatorSlugDecoded && nowSegment !== rawParam)) {
       return () => {};
     }
     creatorName = resolved.exactName;

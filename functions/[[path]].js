@@ -34,7 +34,13 @@
  *   friendly browse-by-decade page instead).
  * - Bots hitting /tag/:name, /archive-collection/:id and
  *   /uploader/:name get the same CollectionPage treatment; filter
- *   query strings canonicalise to the bare taxonomy page.
+ *   query strings canonicalise to the bare taxonomy page. An
+ *   email-shaped /uploader/<value> (contains '@' after decoding)
+ *   still opens direct with 200 for bots and humans alike, but
+ *   both responses carry X-Robots-Tag: noindex plus a robots
+ *   noindex meta (canonical stays the self slug) so a raw email
+ *   address is never invited into the index; username uploaders
+ *   stay indexable exactly as before.
  * - Every bot response above ALSO carries server-rendered visible
  *   body content inside <main id="page-root"> (h1, description,
  *   facet links, popular-item lists — functions/_botBody.js), so a
@@ -127,6 +133,47 @@ function botSafeModeOn(env) {
 const BOT_CACHE = 'public, max-age=3600, s-maxage=86400';
 const BOT_CACHE_SHORT = 'public, max-age=300, s-maxage=3600';
 
+// Email-uploader privacy (user-approved): /uploader/<value> whose
+// decoded value contains '@' is an email address, not a public
+// username. The page itself stays live and direct (200, canonical
+// = self slug, display masked client/bot-side), but neither the
+// bot nor the human server response may invite indexing it:
+// X-Robots-Tag: noindex header + robots noindex meta in <head>.
+// Detection is on the raw route segment decoded once, so the
+// plain (a@b.com), encoded (a%40b.com) and malformed-encoding
+// forms are all caught before any slug/301 logic runs.
+const UPLOADER_EMAIL_ROBOTS = 'noindex,follow';
+function isEmailUploaderValue(kind, rawSegment) {
+  if (kind !== 'uploader') return false;
+  const raw = String(rawSegment || '');
+  try {
+    return decodeURIComponent(raw).includes('@');
+  } catch {
+    // Malformed percent-encoding: a literal '@' or an encoded
+    // '%40' still marks the value as email-shaped — noindex is
+    // the safe side for a value we cannot fully decode.
+    return raw.includes('@') || /%40/i.test(raw);
+  }
+}
+
+/**
+ * Set exactly one robots meta in <head>: replace any robots tag
+ * the shell already carries (its value must never override the
+ * per-page decision — e.g. an index,follow shell default would
+ * silently re-index an email uploader), else insert before
+ * </head>. No </head> -> HTML returned untouched.
+ */
+function withRobotsMeta(html, robots) {
+  const tag = `<meta name="robots" content="${robots}" />`;
+  if (/<meta\b[^>]*\bname=["']robots["'][^>]*>/i.test(html)) {
+    return html.replace(/<meta\b[^>]*\bname=["']robots["'][^>]*>/i, tag);
+  }
+  if (/<\/head>/i.test(html)) {
+    return html.replace(/<\/head>/i, `  ${tag}\n</head>`);
+  }
+  return html;
+}
+
 /**
  * Final head extras for every bot response, derived from the
  * canonical already in the HTML:
@@ -145,14 +192,14 @@ function finalizeBotHead(html, robots) {
   let out = html.replace(
     /<meta name="twitter:card" content="[^"]*"\s*\/?>/i,
     '<meta name="twitter:card" content="summary_large_image" />');
+  // Exactly one robots meta, always the per-page value: an
+  // existing shell tag is replaced, never left to contradict it
+  // (email-uploader / Safe Mode / adult noindex must win).
+  out = withRobotsMeta(out, robots);
   const canonical = /<link rel="canonical" href="([^"]*)"/i.exec(out)?.[1] || '';
-  // Idempotent: never duplicate a robots/hreflang tag the shell (or
-  // a previous pass) already carries — duplicate head tags are
-  // exactly what this finalizer must not introduce.
+  // Idempotent: never duplicate a hreflang tag the shell (or a
+  // previous pass) already carries.
   const extras = [];
-  if (!/<meta name="robots"/i.test(out)) {
-    extras.push(`<meta name="robots" content="${robots}" />`);
-  }
   if (canonical && !/hreflang="x-default"/i.test(out)) {
     extras.push(`<link rel="alternate" hreflang="x-default" href="${canonical}" />`);
     if (/\/bengali\/?$/.test(canonical) && !/hreflang="bn"/i.test(out)) {
@@ -166,21 +213,24 @@ function finalizeBotHead(html, robots) {
 }
 
 function botHtmlResponse(html, cacheControl = BOT_CACHE, { robots = 'index,follow,max-image-preview:large' } = {}) {
-  return new Response(finalizeBotHead(html, robots), {
-    headers: {
-      'content-type': 'text/html; charset=UTF-8',
-      'cache-control': cacheControl,
-      'x-content-type-options': 'nosniff',
-      'referrer-policy': 'strict-origin-when-cross-origin',
-      // Agent discovery only — no preload/preconnect here: the
-      // shell already carries exactly 4 preconnects and its CSS
-      // preloads; repeating hints in the header duplicates them.
-      link: '</.well-known/ard.json>; rel="ard"; type="application/json", ' +
-        '</.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"',
-      // Bot HTML differs from the human shell at the same URL.
-      vary: 'User-Agent'
-    }
-  });
+  const headers = {
+    'content-type': 'text/html; charset=UTF-8',
+    'cache-control': cacheControl,
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'strict-origin-when-cross-origin',
+    // Agent discovery only — no preload/preconnect here: the
+    // shell already carries exactly 4 preconnects and its CSS
+    // preloads; repeating hints in the header duplicates them.
+    link: '</.well-known/ard.json>; rel="ard"; type="application/json", ' +
+      '</.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"',
+    // Bot HTML differs from the human shell at the same URL.
+    vary: 'User-Agent'
+  };
+  // A noindex page says so in the header too, not only the meta:
+  // header + meta agree even if a crawler reads just one of them
+  // (email uploaders, Safe Mode generic, adult, thin fallbacks).
+  if (/\bnoindex\b/i.test(robots)) headers['x-robots-tag'] = 'noindex';
+  return new Response(finalizeBotHead(html, robots), { headers });
 }
 
 async function shellHtml(env, url) {
@@ -207,6 +257,54 @@ async function shellResponse(env, url, next) {
     if (res && res.ok) return res;
   } catch { /* fall through */ }
   return next();
+}
+
+/**
+ * Human email-uploader shell: the plain SPA shell (the page opens
+ * direct, 200, client renders/masks as usual) with the privacy
+ * signals a crawler that fetches as a human would still see —
+ * X-Robots-Tag: noindex header, robots noindex meta in <head>,
+ * and the canonical pointed at this page itself instead of the
+ * shell's home canonical. Asset headers are preserved; only the
+ * stale body validators (content-length/etag) are dropped.
+ * Any failure still falls back to next() — never a dead end —
+ * with the noindex header/meta applied to that response too.
+ */
+async function noindexShellResponse(env, url, next) {
+  const canonicalUrl = `${url.origin}${url.pathname}`;
+  const applyNoindex = (html) => withRobotsMeta(html, UPLOADER_EMAIL_ROBOTS)
+    .replace(/<link rel="canonical" href="[^"]*" id="canonical-link"\s*\/?>/i,
+      `<link rel="canonical" href="${escAttr(canonicalUrl)}" id="canonical-link" />`)
+    .replace(/<meta property="og:url" content="[^"]*"\s*\/?>/i,
+      `<meta property="og:url" content="${escAttr(canonicalUrl)}" />`);
+  try {
+    const res = await env.ASSETS.fetch(new URL('/index.html', url.origin));
+    if (res && res.ok) {
+      const headers = new Headers(res.headers);
+      headers.delete('content-length');
+      headers.delete('etag');
+      if (!headers.has('content-type')) {
+        headers.set('content-type', 'text/html; charset=UTF-8');
+      }
+      headers.set('x-robots-tag', 'noindex');
+      headers.set('vary', 'User-Agent');
+      return new Response(applyNoindex(await res.text()),
+        { status: 200, headers });
+    }
+  } catch { /* fall through to next() below */ }
+  const fallback = await next();
+  try {
+    const headers = new Headers(fallback.headers);
+    headers.delete('content-length');
+    headers.delete('etag');
+    headers.set('x-robots-tag', 'noindex');
+    const isHtml = /text\/html/i.test(headers.get('content-type') || '');
+    return new Response(
+      isHtml ? applyNoindex(await fallback.text()) : fallback.body,
+      { status: fallback.status, headers });
+  } catch {
+    return fallback;
+  }
 }
 
 async function notFoundResponse(env, url) {
@@ -348,7 +446,7 @@ async function humanItemPreloadResponse({ url, env, next }, rawId) {
         // preconnect hints on item pages (>4). Cover/CSS preloads
         // stay: starting them from headers/103 is their purpose,
         // and the matching <link> tags are deduped by the browser.
-        link: `<${cover}>; rel=preload; as=image; fetchpriority=high, </css/tokens.css?v=20261222a>; rel=preload; as=style, </css/layout.css?v=20261222a>; rel=preload; as=style, </css/components.css?v=20261222a>; rel=preload; as=style, </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"`,
+        link: `<${cover}>; rel=preload; as=image; fetchpriority=high, </css/tokens.css?v=20261222b>; rel=preload; as=style, </css/layout.css?v=20261222b>; rel=preload; as=style, </css/components.css?v=20261222b>; rel=preload; as=style, </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"`,
         vary: 'User-Agent'
       }
     });
@@ -673,9 +771,15 @@ async function facetSeoResponse({ url, env, next }, kind, target) {
  * Safe Mode: generic body only, same as /creator/:name and
  * unlicensed items — a taxonomy page is not licence-checked as a
  * whole, so Safe Mode does not invite indexing it.
+ * Email uploader (slug/decoded value contains '@'): same 200 page
+ * and self canonical, but noindex header + meta — the raw email
+ * in the URL must never be indexed. Username uploader: indexable
+ * exactly as before.
  */
 async function taxonomySeoResponse({ url, env, next }, kind, target) {
   const slug = target.slug;
+  const emailUploader = kind === 'uploader'
+    && (slug.includes('@') || String(target.decoded || '').includes('@'));
   // Display: humanized slug for tag/collection; uploader keeps its
   // exact id in the slug/query and shows a humanized, email-safe
   // label (taxonomyDisplay) in title/heading.
@@ -780,9 +884,13 @@ async function taxonomySeoResponse({ url, env, next }, kind, target) {
     html = injectBotBody(html, buildFacetBody({
       kind, value: queryValue, heading, intro, numFound, docs
     }));
-    return botHtmlResponse(html, docs.length ? BOT_CACHE : BOT_CACHE_SHORT);
+    return botHtmlResponse(html, docs.length ? BOT_CACHE : BOT_CACHE_SHORT,
+      emailUploader ? { robots: UPLOADER_EMAIL_ROBOTS } : {});
   } catch {
-    return shellResponse(env, url, next);
+    // Even the degraded shell keeps the email-uploader noindex.
+    return emailUploader
+      ? noindexShellResponse(env, url, next)
+      : shellResponse(env, url, next);
   }
 }
 
@@ -1018,6 +1126,12 @@ export async function onRequest(context) {
       // load/refresh/share would 301/302 away without this guard).
       const kind = taxonomyMatch[1].toLowerCase();
       const target = taxonomySlugTarget(kind, taxonomyMatch[2]);
+      // Email-shaped uploader value (decoded segment contains
+      // '@'): page stays direct/200 at its canonical slug, but
+      // every response below — slug 301, bot SEO, human shell —
+      // carries the noindex signal. Username uploaders: false,
+      // completely unchanged.
+      const emailUploader = isEmailUploaderValue(kind, taxonomyMatch[2]);
       if (target && kind === 'language') {
         // Canonical language URL is the NAME slug (/language/english,
         // /language/bengali) — matching client, internal links and
@@ -1059,6 +1173,18 @@ export async function onRequest(context) {
         // one 301 to the clean slug. Query is dropped entirely:
         // tracking params must not survive, and the canonical page
         // is the bare slug (filtered views canonicalise to it).
+        // An email uploader's 301 also carries X-Robots-Tag:
+        // noindex (a redirect has no head for the meta; the 200
+        // canonical page it lands on carries both).
+        if (emailUploader) {
+          return new Response(null, {
+            status: 301,
+            headers: {
+              location: `${url.origin}/${kind}/${target.slug}`,
+              'x-robots-tag': 'noindex'
+            }
+          });
+        }
         return Response.redirect(
           `${url.origin}/${kind}/${target.slug}`, 301);
       }
@@ -1081,8 +1207,12 @@ export async function onRequest(context) {
         return taxonomySeoResponse({ url, env, next }, kind, target);
       }
       // Human clean-slug URL: plain SPA shell (client resolves the
-      // slug). Human non-canonical forms were 301'd above.
-      return shellResponse(env, url, next);
+      // slug). Human non-canonical forms were 301'd above. An
+      // email uploader gets the same shell direct (200) plus the
+      // noindex header/meta — never blocked, never redirected.
+      return emailUploader
+        ? noindexShellResponse(env, url, next)
+        : shellResponse(env, url, next);
     }
     if (BOT_UA_REGEX.test(ua)) {
       const hubPath = url.pathname === '/'

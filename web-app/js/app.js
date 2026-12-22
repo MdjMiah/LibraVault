@@ -3,23 +3,23 @@
  * Wires together Theme, Responsive Shell (Desktop Sidebar, Sticky Topbar, Mobile 5-Tab Nav,
  * Luxury Footer), Persistent Audio Engine, and Clean History API Routes.
  */
-import { Router } from './router.js?v=20261222a';
-import { libraryStore } from './store/libraryStore.js?v=20261222a';
-import { authStore } from './store/authStore.js?v=20261222a';
-import { renderGlobalFooter, showToast } from './components/ui.js?v=20261222a';
-import { icon, getInitials, escapeHtml, downloadWaitHref, isArchiveDownloadUrl } from './utils/format.js?v=20261222a';
-import { APP_VERSION } from './config/version.js?v=20261222a';
-import { mountUserMenu } from './components/userMenu.js?v=20261222a';
-import { avatarHtml } from './components/avatar.js?v=20261222a';
-import { initMobileDrawer } from './components/mobileDrawer.js?v=20261222a';
-import { recordRouteActivity, recordReaderActivity, getCachedStreak } from './services/activityService.js?v=20261222a';
-import { trackEvent } from './services/analytics.js?v=20261222a';
-import { checkAnnouncementNotification } from './services/notificationService.js?v=20261222a';
-import { t, initI18n, onLangChange } from './i18n.js?v=20261222a';
-import { languageTopButtonHtml, languageSidebarButtonHtml, languageCategoryItems } from './components/languageTriggers.js?v=20261222a';
-import { applyRouteSeo, setSeoOverrides } from './utils/seo.js?v=20261222a';
+import { Router } from './router.js?v=20261222b';
+import { libraryStore } from './store/libraryStore.js?v=20261222b';
+import { authStore } from './store/authStore.js?v=20261222b';
+import { renderGlobalFooter, showToast } from './components/ui.js?v=20261222b';
+import { icon, getInitials, escapeHtml, downloadWaitHref, isArchiveDownloadUrl } from './utils/format.js?v=20261222b';
+import { APP_VERSION } from './config/version.js?v=20261222b';
+import { mountUserMenu } from './components/userMenu.js?v=20261222b';
+import { avatarHtml } from './components/avatar.js?v=20261222b';
+import { initMobileDrawer } from './components/mobileDrawer.js?v=20261222b';
+import { recordRouteActivity, recordReaderActivity, getCachedStreak } from './services/activityService.js?v=20261222b';
+import { trackEvent } from './services/analytics.js?v=20261222b';
+import { checkAnnouncementNotification } from './services/notificationService.js?v=20261222b';
+import { t, initI18n, onLangChange } from './i18n.js?v=20261222b';
+import { languageTopButtonHtml, languageSidebarButtonHtml, languageCategoryItems } from './components/languageTriggers.js?v=20261222b';
+import { applyRouteSeo, setSeoOverrides } from './utils/seo.js?v=20261222b';
 
-import { renderExplorePage } from './pages/explorePage.js?v=20261222a';
+import { renderExplorePage } from './pages/explorePage.js?v=20261222b';
 // Non-home pages load on demand (dynamic import) so first paint ships
 // ~110KB less JS; the router awaits handlers and keeps their cleanup.
 const lazyPage = (path, name) => async (ctx) => (await import(path))[name](ctx);
@@ -30,50 +30,50 @@ const lazyPlayerPage = (path, name) => async (ctx) => {
   await (window.__lvEnsurePlayersCss ? window.__lvEnsurePlayersCss() : Promise.resolve()).catch(() => {});
   return (await import(path))[name](ctx);
 };
-const renderHubPage = lazyPage('./pages/hubPage.js?v=20261222a', 'renderHubPage');
-const renderBengaliPage = lazyPage('./pages/bengaliPage.js?v=20261222a', 'renderBengaliPage');
-const renderLanguagePage = lazyPage('./pages/languagePage.js?v=20261222a', 'renderLanguagePage');
-const renderSearchPage = lazyPage('./pages/searchPage.js?v=20261222a', 'renderSearchPage');
-const renderItemDetailsPage = lazyPlayerPage('./pages/itemDetailsPage.js?v=20261222a', 'renderItemDetailsPage');
-const renderBookReaderPage = lazyPlayerPage('./pages/bookReaderPage.js?v=20261222a', 'renderBookReaderPage');
-const renderImageLightboxPage = lazyPlayerPage('./pages/imageLightboxPage.js?v=20261222a', 'renderImageLightboxPage');
-const renderVideoWatchPage = lazyPlayerPage('./pages/videoWatchPage.js?v=20261222a', 'renderVideoWatchPage');
-const renderAudioPlayerPage = lazyPlayerPage('./pages/audioPlayerPage.js?v=20261222a', 'renderAudioPlayerPage');
-const renderCreatorPage = lazyPlayerPage('./pages/creatorPage.js?v=20261222a', 'renderCreatorPage');
-const renderTagPage = lazyPage('./pages/taxonomyPage.js?v=20261222a', 'renderTagPage');
-const renderArchiveCollectionPage = lazyPage('./pages/taxonomyPage.js?v=20261222a', 'renderArchiveCollectionPage');
-const renderUploaderPage = lazyPage('./pages/taxonomyPage.js?v=20261222a', 'renderUploaderPage');
-const renderYearPage = lazyPage('./pages/facetPage.js?v=20261222a', 'renderYearPage');
-const renderPublisherPage = lazyPage('./pages/facetPage.js?v=20261222a', 'renderPublisherPage');
-const renderUpdatesPage = lazyPage('./pages/updatesPage.js?v=20261222a', 'renderUpdatesPage');
-const renderFeaturesPage = lazyPage('./pages/featuresPage.js?v=20261222a', 'renderFeaturesPage');
-const renderLoginPage = lazyPage('./pages/authPages.js?v=20261222a', 'renderLoginPage');
-const renderSignupPage = lazyPage('./pages/authPages.js?v=20261222a', 'renderSignupPage');
-const renderDashboardPage = lazyPlayerPage('./pages/dashboardPage.js?v=20261222a', 'renderDashboardPage');
-const renderAdminPage = lazyPage('./pages/adminPage.js?v=20261222a', 'renderAdminPage');
-const renderProPage = lazyPage('./pages/proPage.js?v=20261222a', 'renderProPage');
-const renderDonatePage = lazyPage('./pages/donatePage.js?v=20261222a', 'renderDonatePage');
-const renderProductsPage = lazyPage('./pages/productsPage.js?v=20261222a', 'renderProductsPage');
-const renderProductDetailPage = lazyPage('./pages/productsPage.js?v=20261222a', 'renderProductDetailPage');
-const renderBlogPage = lazyPage('./pages/blogPage.js?v=20261222a', 'renderBlogPage');
-const renderBlogPostPage = lazyPage('./pages/blogPage.js?v=20261222a', 'renderBlogPostPage');
-const renderAboutPage = lazyPage('./pages/staticPages.js?v=20261222a', 'renderAboutPage');
-const renderContactPage = lazyPage('./pages/staticPages.js?v=20261222a', 'renderContactPage');
-const renderPrivacyPage = lazyPage('./pages/staticPages.js?v=20261222a', 'renderPrivacyPage');
-const renderTermsPage = lazyPage('./pages/staticPages.js?v=20261222a', 'renderTermsPage');
-const renderDmcaPage = lazyPage('./pages/staticPages.js?v=20261222a', 'renderDmcaPage');
-const renderFaqPage = lazyPage('./pages/staticPages.js?v=20261222a', 'renderFaqPage');
-const renderDownloadPage = lazyPage('./pages/downloadPage.js?v=20261222a', 'renderDownloadPage');
-const renderLeaderboardPage = lazyPage('./pages/leaderboardPage.js?v=20261222a', 'renderLeaderboardPage');
-const renderLibraryPage = lazyPage('./pages/libraryToolsPage.js?v=20261222a', 'renderLibraryPage');
-const renderOfflineListPage = lazyPage('./pages/offlinePage.js?v=20261222a', 'renderOfflineListPage');
-const renderOfflineReaderPage = lazyPage('./pages/offlinePage.js?v=20261222a', 'renderOfflineReaderPage');
-const renderToolsSettingsPage = lazyPage('./pages/libraryToolsPage.js?v=20261222a', 'renderToolsSettingsPage');
-const renderWishlistPage = lazyPage('./pages/commercePages.js?v=20261222a', 'renderWishlistPage');
-const renderQuizPage = lazyPage('./pages/commercePages.js?v=20261222a', 'renderQuizPage');
-const renderRedeemPage = lazyPage('./pages/commercePages.js?v=20261222a', 'renderRedeemPage');
-const renderCollectionsPage = lazyPage('./pages/collectionsPage.js?v=20261222a', 'renderCollectionsPage');
-const renderCollectionPage = lazyPage('./pages/collectionsPage.js?v=20261222a', 'renderCollectionPage');
+const renderHubPage = lazyPage('./pages/hubPage.js?v=20261222b', 'renderHubPage');
+const renderBengaliPage = lazyPage('./pages/bengaliPage.js?v=20261222b', 'renderBengaliPage');
+const renderLanguagePage = lazyPage('./pages/languagePage.js?v=20261222b', 'renderLanguagePage');
+const renderSearchPage = lazyPage('./pages/searchPage.js?v=20261222b', 'renderSearchPage');
+const renderItemDetailsPage = lazyPlayerPage('./pages/itemDetailsPage.js?v=20261222b', 'renderItemDetailsPage');
+const renderBookReaderPage = lazyPlayerPage('./pages/bookReaderPage.js?v=20261222b', 'renderBookReaderPage');
+const renderImageLightboxPage = lazyPlayerPage('./pages/imageLightboxPage.js?v=20261222b', 'renderImageLightboxPage');
+const renderVideoWatchPage = lazyPlayerPage('./pages/videoWatchPage.js?v=20261222b', 'renderVideoWatchPage');
+const renderAudioPlayerPage = lazyPlayerPage('./pages/audioPlayerPage.js?v=20261222b', 'renderAudioPlayerPage');
+const renderCreatorPage = lazyPlayerPage('./pages/creatorPage.js?v=20261222b', 'renderCreatorPage');
+const renderTagPage = lazyPage('./pages/taxonomyPage.js?v=20261222b', 'renderTagPage');
+const renderArchiveCollectionPage = lazyPage('./pages/taxonomyPage.js?v=20261222b', 'renderArchiveCollectionPage');
+const renderUploaderPage = lazyPage('./pages/taxonomyPage.js?v=20261222b', 'renderUploaderPage');
+const renderYearPage = lazyPage('./pages/facetPage.js?v=20261222b', 'renderYearPage');
+const renderPublisherPage = lazyPage('./pages/facetPage.js?v=20261222b', 'renderPublisherPage');
+const renderUpdatesPage = lazyPage('./pages/updatesPage.js?v=20261222b', 'renderUpdatesPage');
+const renderFeaturesPage = lazyPage('./pages/featuresPage.js?v=20261222b', 'renderFeaturesPage');
+const renderLoginPage = lazyPage('./pages/authPages.js?v=20261222b', 'renderLoginPage');
+const renderSignupPage = lazyPage('./pages/authPages.js?v=20261222b', 'renderSignupPage');
+const renderDashboardPage = lazyPlayerPage('./pages/dashboardPage.js?v=20261222b', 'renderDashboardPage');
+const renderAdminPage = lazyPage('./pages/adminPage.js?v=20261222b', 'renderAdminPage');
+const renderProPage = lazyPage('./pages/proPage.js?v=20261222b', 'renderProPage');
+const renderDonatePage = lazyPage('./pages/donatePage.js?v=20261222b', 'renderDonatePage');
+const renderProductsPage = lazyPage('./pages/productsPage.js?v=20261222b', 'renderProductsPage');
+const renderProductDetailPage = lazyPage('./pages/productsPage.js?v=20261222b', 'renderProductDetailPage');
+const renderBlogPage = lazyPage('./pages/blogPage.js?v=20261222b', 'renderBlogPage');
+const renderBlogPostPage = lazyPage('./pages/blogPage.js?v=20261222b', 'renderBlogPostPage');
+const renderAboutPage = lazyPage('./pages/staticPages.js?v=20261222b', 'renderAboutPage');
+const renderContactPage = lazyPage('./pages/staticPages.js?v=20261222b', 'renderContactPage');
+const renderPrivacyPage = lazyPage('./pages/staticPages.js?v=20261222b', 'renderPrivacyPage');
+const renderTermsPage = lazyPage('./pages/staticPages.js?v=20261222b', 'renderTermsPage');
+const renderDmcaPage = lazyPage('./pages/staticPages.js?v=20261222b', 'renderDmcaPage');
+const renderFaqPage = lazyPage('./pages/staticPages.js?v=20261222b', 'renderFaqPage');
+const renderDownloadPage = lazyPage('./pages/downloadPage.js?v=20261222b', 'renderDownloadPage');
+const renderLeaderboardPage = lazyPage('./pages/leaderboardPage.js?v=20261222b', 'renderLeaderboardPage');
+const renderLibraryPage = lazyPage('./pages/libraryToolsPage.js?v=20261222b', 'renderLibraryPage');
+const renderOfflineListPage = lazyPage('./pages/offlinePage.js?v=20261222b', 'renderOfflineListPage');
+const renderOfflineReaderPage = lazyPage('./pages/offlinePage.js?v=20261222b', 'renderOfflineReaderPage');
+const renderToolsSettingsPage = lazyPage('./pages/libraryToolsPage.js?v=20261222b', 'renderToolsSettingsPage');
+const renderWishlistPage = lazyPage('./pages/commercePages.js?v=20261222b', 'renderWishlistPage');
+const renderQuizPage = lazyPage('./pages/commercePages.js?v=20261222b', 'renderQuizPage');
+const renderRedeemPage = lazyPage('./pages/commercePages.js?v=20261222b', 'renderRedeemPage');
+const renderCollectionsPage = lazyPage('./pages/collectionsPage.js?v=20261222b', 'renderCollectionsPage');
+const renderCollectionPage = lazyPage('./pages/collectionsPage.js?v=20261222b', 'renderCollectionPage');
 
 const PRIMARY_NAV = [
   { href: '/', labelKey: 'explore', icon: 'explore', match: (p) => p === '/' },
@@ -142,14 +142,14 @@ const scheduleLazy = (fn, timeout = 2500) => {
 // Item-route gates load with the item routes they guard, not at boot.
 // The router awaits handlers, so the async wrapper keeps cleanup.
 const withAdultGate = (handler, kind = 'item') => async (ctx) =>
-  (await import('./pages/adultGate.js?v=20261222a')).withAdultGate(handler, kind)(ctx);
+  (await import('./pages/adultGate.js?v=20261222b')).withAdultGate(handler, kind)(ctx);
 const withSafeModeGuard = (handler, kind) => async (ctx) =>
-  (await import('./pages/safeModeGuard.js?v=20261222a')).withSafeModeGuard(handler, kind)(ctx);
+  (await import('./pages/safeModeGuard.js?v=20261222b')).withSafeModeGuard(handler, kind)(ctx);
 
 let audioEngineRef = null;
 const ensureAudioEngine = () => {
   if (audioEngineRef) return Promise.resolve(audioEngineRef);
-  return import('./components/audioEngine.js?v=20261222a')
+  return import('./components/audioEngine.js?v=20261222b')
     .then((m) => {
       audioEngineRef = m.audioEngine;
       audioEngineRef.init((path) => router.navigate(path));
@@ -168,7 +168,7 @@ function mountDevicePreviewLazy(slot) {
   if (devicePreviewWanted) return;
   devicePreviewWanted = true;
   scheduleLazy(() => {
-    import('./components/devicePreview.js?v=20261222a')
+    import('./components/devicePreview.js?v=20261222b')
       .then((m) => {
         devicePreviewMod = m;
         m.mountDevicePreview(document.getElementById('device-preview-slot'));
@@ -725,7 +725,7 @@ observeAdded(enhanceDownloadCopyButtons);
 // Collection ＋ button on every media card (lazy-loaded widget,
 // idle/interaction — cards are fully usable before it lands).
 scheduleLazy(() => {
-  import('./components/collectionWidgets.js?v=20261222a').then(({ enhanceCardCollectionButtons }) => {
+  import('./components/collectionWidgets.js?v=20261222b').then(({ enhanceCardCollectionButtons }) => {
     enhanceCardCollectionButtons();
     observeAdded(enhanceCardCollectionButtons);
   }).catch(() => {});
@@ -787,7 +787,7 @@ router.setNotFound(({ root, pathname, navigate }) => {
 // Opted-in readers also get it as a local notification when it changes
 // (checked on load, and live when another tab saves a new announcement).
 function applyAnnouncement(refresh = false) {
-  return import('./services/dataService.js?v=20261222a').then(async ({ getSettings, refreshSettings }) => {
+  return import('./services/dataService.js?v=20261222b').then(async ({ getSettings, refreshSettings }) => {
     // Boot paints from the settings cache (same copy index.html
     // pre-painted); the Firestore refresh — which pulls the whole
     // Firebase SDK — waits for idle/interaction (scheduleLazy below)
@@ -881,7 +881,7 @@ window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', ()
 // module arrives are queued here and replayed in order.
 let analyticsMod = null;
 const pendingPageViews = [];
-import('./services/analytics.js?v=20261222a')
+import('./services/analytics.js?v=20261222b')
   .then((m) => {
     analyticsMod = m;
     m.initAnalytics();
@@ -893,6 +893,10 @@ router.start((pathname) => {
   // Leaving a 404: drop its client-side noindex so the next real page
   // is never mistaken for noindex in a JS-rendered read.
   document.querySelector('meta[name="robots"][data-lv404]')?.remove();
+  // Same for an email-uploader page (taxonomyPage tags its noindex
+  // data-lv-uploader-noindex): drop it before the next handler runs;
+  // an email-uploader handler re-sets it for its own page.
+  document.querySelector('meta[name="robots"][data-lv-uploader-noindex]')?.remove();
   applyDashboardRouteClass(pathname); // dashboard shell vs site chrome
   applyRouteSeo(pathname); // Admin SEO title/description for main routes
   if (analyticsMod) analyticsMod.trackPageView(pathname);
@@ -922,7 +926,7 @@ window.addEventListener('appinstalled', () => { window.__lvDeferredInstallPrompt
 
 scheduleLazy(() => {
   ensureAudioEngine();
-  import('./components/installPrompt.js?v=20261222a')
+  import('./components/installPrompt.js?v=20261222b')
     .then((m) => { installPromptLoaded = true; m.initInstallPrompt(); })
     .catch(() => {});
 });

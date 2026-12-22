@@ -15,16 +15,16 @@
  * gate first (once per session), show mode downloads directly.
  * PRO PERK: a Pro user skips the countdown (instant download).
  */
-import { escapeHtml, formatBytes, icon, isArchiveDownloadUrl } from '../utils/format.js?v=20261222a';
-import { updatePageSeo } from '../utils/seo.js?v=20261222a';
-import { getItemMetadata, isLicensedMetadata } from '../services/archiveApi.js?v=20261222a';
-import { getSettings, recordDownloadEvent } from '../services/dataService.js?v=20261222a';
-import { authStore } from '../store/authStore.js?v=20261222a';
-import { libraryStore } from '../store/libraryStore.js?v=20261222a';
+import { escapeHtml, formatBytes, icon, isArchiveDownloadUrl } from '../utils/format.js?v=20261222b';
+import { updatePageSeo } from '../utils/seo.js?v=20261222b';
+import { getItemMetadata, isLicensedMetadata } from '../services/archiveApi.js?v=20261222b';
+import { getSettings, recordDownloadEvent } from '../services/dataService.js?v=20261222b';
+import { authStore } from '../store/authStore.js?v=20261222b';
+import { libraryStore } from '../store/libraryStore.js?v=20261222b';
 import {
   isAdultMetadata, resolveAdultMode, hasAdultConfirmation
-} from '../services/adultContent.js?v=20261222a';
-import { renderAdultGate, renderAdultHidden } from './adultGate.js?v=20261222a';
+} from '../services/adultContent.js?v=20261222b';
+import { renderAdultGate, renderAdultHidden } from './adultGate.js?v=20261222b';
 
 const WAIT_SECONDS = 10;
 const RING_C = 2 * Math.PI * 54;

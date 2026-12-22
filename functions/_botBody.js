@@ -94,8 +94,23 @@ export function taxonomySlugTarget(kind, rawSegment) {
   };
 }
 
-/** Clean internal href for a taxonomy value ('' value -> hub-safe). */
+/**
+ * True when an uploader value carries an email address (plain
+ * "name@host" or "Name <name@host>"). Email uploader pages stay
+ * reachable by direct URL, but no internal link may expose the
+ * address in an /uploader/<email> href — render the masked name
+ * as plain text instead. Username uploaders keep their link.
+ */
+export function isEmailUploader(value) {
+  return String(value || '').includes('@');
+}
+
+/**
+ * Clean internal href for a taxonomy value ('' value -> hub-safe).
+ * Returns '' for an email uploader: callers render plain text.
+ */
 export function taxonomyHref(kind, value) {
+  if (kind === 'uploader' && isEmailUploader(value)) return '';
   const slug = cleanTaxonomySlug(kind, value);
   return slug ? `/${kind}/${slug}` : `/${kind}/${encodeURIComponent(String(value || ''))}`;
 }
@@ -111,21 +126,38 @@ export function cleanTaxonomyHref(href) {
     .exec(String(href || ''));
   if (!m) return href;
   const kind = m[1].toLowerCase();
+  if (kind === 'uploader') {
+    // Never emit an /uploader/<email> href (raw or %40-encoded):
+    // '' tells linkList() to render the label as plain text.
+    let segment = m[2];
+    try { segment = decodeURIComponent(segment); } catch { /* keep raw */ }
+    if (isEmailUploader(segment)) return '';
+  }
   const target = taxonomySlugTarget(kind, m[2]);
   return target ? `/${kind}/${target.slug}` : href;
 }
 
 /** Display label for a taxonomy value: humanized, email-safe. */
 export function taxonomyDisplay(kind, value) {
-  const slug = cleanTaxonomySlug(kind, value);
-  if (!slug) return String(value || '').trim();
-  if (kind === 'uploader' && slug.includes('@')) {
-    // Never headline a raw email (mirrors client uploaderDisplayName).
-    const local = slug.split('@')[0].replace(/[._+-]+/g, ' ').trim();
+  if (kind === 'uploader' && isEmailUploader(value)) {
+    // Never headline a raw email (mirrors client uploaderDisplayName):
+    // "Name <mail@…>" -> "Name"; "john.doe@…" -> "John Doe". Checked
+    // on the raw value, not the slug, so the named form cannot leak
+    // the domain through a slugified label either.
+    const raw = String(value || '').trim();
+    const named = /^(.+?)\s*<[^<>@\s]+@[^<>\s]+>$/.exec(raw);
+    if (named && named[1].trim().length >= 2) return named[1].trim().slice(0, 48);
+    const local = (raw.split('@')[0] || '')
+      .replace(/[<>\s]+/g, ' ')
+      .replace(/[._+-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
     return local.length >= 2 && /\p{L}/u.test(local)
       ? humanizeTaxonomySlug(kind, local.replace(/\s+/g, '-'))
       : 'Archive contributor';
   }
+  const slug = cleanTaxonomySlug(kind, value);
+  if (!slug) return String(value || '').trim();
   return humanizeTaxonomySlug(kind, slug);
 }
 
@@ -260,8 +292,15 @@ export const SECTION_LINKS = [
 ];
 
 function linkList(links) {
-  return `<ul>${links.map(([href, label]) =>
-    `<li><a href="${escHtml(cleanTaxonomyHref(href))}">${escHtml(label)}</a></li>`).join('')}</ul>`;
+  // A falsy href (or one cleanTaxonomyHref suppresses, e.g. an
+  // /uploader/<email> link) renders the label as plain text —
+  // visible, but exposing no URL.
+  return `<ul>${links.map(([href, label]) => {
+    const clean = href ? cleanTaxonomyHref(href) : '';
+    return clean
+      ? `<li><a href="${escHtml(clean)}">${escHtml(label)}</a></li>`
+      : `<li>${escHtml(label)}</li>`;
+  }).join('')}</ul>`;
 }
 
 function sectionNav() {
@@ -342,7 +381,7 @@ function phraseOrTokenClause(field, value) {
   if (!clean) return '';
   if (String(value).includes(',')) return `${field}:("${clean}")`;
   const tokens = [...new Set(clean.toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+    .split(/[^\p{L}\p{N}\p{M}]+/u).filter(Boolean)
     .filter((t) => !['and', 'or', 'not'].includes(t)))];
   if (tokens.length <= 1) return `${field}:("${clean}")`;
   return `${field}:(${tokens.join(' AND ')})`;
@@ -638,8 +677,16 @@ export function buildItemBody({ identifier, metadata, stats = null, faqs = [], r
   }
   const uploader = firstValue(m.uploader);
   if (uploader.length >= 3 && uploader.length <= 120 && !uploader.includes('/')) {
+    // Email uploader: masked name as plain text, no href — an
+    // /uploader/<email> link would publish the address to crawlers.
+    // Username uploader: keep the internal link. The raw metadata
+    // value is checked too: firstValue() strips "<mail@…>" as a
+    // tag, so the named form would otherwise look like a username.
+    const rawUploader = Array.isArray(m.uploader)
+      ? String(m.uploader[0] ?? '') : String(m.uploader ?? '');
     facetGroups.push(['Uploaded by',
-      [[taxonomyHref('uploader', uploader),
+      [[isEmailUploader(uploader) || isEmailUploader(rawUploader)
+        ? null : taxonomyHref('uploader', uploader),
         taxonomyDisplay('uploader', uploader)]]]);
   }
 

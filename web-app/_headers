@@ -39,7 +39,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Cache-Control: no-cache
-  Link: </css/tokens.css?v=20261222a>; rel=preload; as=style, </css/layout.css?v=20261222a>; rel=preload; as=style, </css/components.css?v=20261222a>; rel=preload; as=style, </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"
+  Link: </css/tokens.css?v=20261222b>; rel=preload; as=style, </css/layout.css?v=20261222b>; rel=preload; as=style, </css/components.css?v=20261222b>; rel=preload; as=style, </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"
 
 # Local images/fonts (present or future): 30 days = the PageSpeed
 # efficient-cache threshold, plus stale-while-revalidate so a repeat

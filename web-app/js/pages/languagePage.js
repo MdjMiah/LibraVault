@@ -24,16 +24,16 @@
  * — humanized display, token/code query, empty result links into
  * search, so no /language/<anything> URL is ever a dead end.
  */
-import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222a';
-import { escapeHtml, icon, cleanSubjectTags } from '../utils/format.js?v=20261222a';
-import { updatePageSeo } from '../utils/seo.js?v=20261222a';
-import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261222a';
-import { taxonomySlug, slugTokens } from '../services/slug.js?v=20261222a';
-import { replaceUrlPath, provisionalSlugName, slugTokenClause } from './taxonomyPage.js?v=20261222a';
+import { searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222b';
+import { escapeHtml, icon, cleanSubjectTags } from '../utils/format.js?v=20261222b';
+import { updatePageSeo } from '../utils/seo.js?v=20261222b';
+import { renderMediaCard, renderSkeletonCards, bindImageFallbacks } from '../components/ui.js?v=20261222b';
+import { taxonomySlug, slugTokens } from '../services/slug.js?v=20261222b';
+import { replaceUrlPath, provisionalSlugName, slugTokenClause } from './taxonomyPage.js?v=20261222b';
 import {
   aggregateFacetValues, facetCheckboxListHtml, bindFacetExpand, readFacetSelection,
   facetClause, parseMultiParam, withCustomValue, renderCollectionStats
-} from '../components/facetFilter.js?v=20261222a';
+} from '../components/facetFilter.js?v=20261222b';
 
 /** archive.org / ISO 639 language codes → display names. */
 export const LANGUAGE_NAMES = {

@@ -26,7 +26,10 @@
  * clean slug /creator/<taxonomySlug('creator', name)> (functions/
  * _slug.js via taxonomySitemapPaths in functions/_sitemapConfig.js),
  * never /creator/<encodeURIComponent(name)> — so no %2C/%20 creator
- * URLs. Names that slugify to the same slug collide into ONE sitemap
+ * URLs. Non-Latin-only names (Bengali/Arabic/Cyrillic/…) ARE
+ * listed (approved 2026-12-22): taxonomySlug returns their
+ * native-script hyphen slug percent-encoded, inserted as-is.
+ * Names that slugify to the same slug collide into ONE sitemap
  * URL (first/most-downloaded wins) and names with an empty slug are
  * dropped, so the emitted creator count is <= CREATOR_COUNT below;
  * _sitemapConfig.js derives its partition/estimated counts from the

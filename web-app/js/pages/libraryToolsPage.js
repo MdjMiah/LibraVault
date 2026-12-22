@@ -4,17 +4,17 @@
  * - Studio Tools: Daily Reading Goal Ring & Streak, Quick Citation Builder,
  *   API Cache Manager, Zero-Cloud JSON Backup Export/Import, Theme & Auto-Play Settings.
  */
-import { libraryStore } from '../store/libraryStore.js?v=20261222a';
-import { clearApiCache } from '../services/archiveApi.js?v=20261222a';
-import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon, formatBytes, downloadWaitHref, isArchiveDownloadUrl } from '../utils/format.js?v=20261222a';
-import { updatePageSeo } from '../utils/seo.js?v=20261222a';
-import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261222a';
-import { notificationCardHtml, bindNotificationCard } from '../components/notificationCard.js?v=20261222a';
-import { getCachedStreak } from '../services/activityService.js?v=20261222a';
-import { listOfflineBooks, deleteOfflineBook, offlineStorageBytes } from '../services/offlineService.js?v=20261222a';
-import { authStore } from '../store/authStore.js?v=20261222a';
-import { listWishlist, demoPriceFor } from '../services/commerceService.js?v=20261222a';
-import { taxonomySlug } from '../services/slug.js?v=20261222a';
+import { libraryStore } from '../store/libraryStore.js?v=20261222b';
+import { clearApiCache } from '../services/archiveApi.js?v=20261222b';
+import { escapeHtml, getInitials, deterministicFollowerCount, buildCitations, icon, formatBytes, downloadWaitHref, isArchiveDownloadUrl } from '../utils/format.js?v=20261222b';
+import { updatePageSeo } from '../utils/seo.js?v=20261222b';
+import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261222b';
+import { notificationCardHtml, bindNotificationCard } from '../components/notificationCard.js?v=20261222b';
+import { getCachedStreak } from '../services/activityService.js?v=20261222b';
+import { listOfflineBooks, deleteOfflineBook, offlineStorageBytes } from '../services/offlineService.js?v=20261222b';
+import { authStore } from '../store/authStore.js?v=20261222b';
+import { listWishlist, demoPriceFor } from '../services/commerceService.js?v=20261222b';
+import { taxonomySlug } from '../services/slug.js?v=20261222b';
 
 export function renderLibraryPage({ root, query }) {
   let activeTab = query.get('tab') || 'bookmarks';

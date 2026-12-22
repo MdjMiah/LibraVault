@@ -91,7 +91,16 @@ export function uploaderDisplayName(raw) {
   const named = /^(.+?)\s*<[^<>@\s]+@[^<>\s]+>$/.exec(value);
   if (named && named[1].trim().length >= 2) return named[1].trim().slice(0, 48);
   const email = /^([^@\s]+)@[^\s@]+\.[^\s@]+$/.exec(value);
-  if (!email) return value.slice(0, 48);
+  if (!email) {
+    // Malformed email-ish value (foo@bar, foo@bar.com (extra)): mask
+    // to local part rather than leaking the raw address-like text.
+    if (value.includes('@') && !value.startsWith('@')) {
+      const local = value.split('@')[0].replace(/[._+-]+/g, ' ').trim();
+      if (local.length >= 2 && /\p{L}/u.test(local)) return local.slice(0, 48);
+      return 'Archive contributor';
+    }
+    return value.slice(0, 48);
+  }
   const local = email[1]
     .replace(/[._+-]+/g, ' ')
     .replace(/\s+/g, ' ')

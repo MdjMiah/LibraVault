@@ -25,6 +25,18 @@
  *   spaces/commas -> the id's own underscore), uploader, publisher,
  *   language, year. Item legacy is the exception: the typed canonical
  *   (/book/, /watch/…) keeps the ORIGINAL archive identifier byte-exact.
+ * Native-script slugs (2026-12-22): pure non-Latin values now slug to
+ *   an encoded native hyphen segment (রবীন্দ্রনাথ-ঠাকুর), so every
+ *   legacy target above lands on that form in one hop, and a current
+ *   taxonomy URL still carrying the old encoded form
+ *   (/creator/encodeURIComponent('রবীন্দ্রনাথ ঠাকুর') — %20 spaces,
+ *   encoded commas/punctuation, uppercase native) 301s to the hyphen
+ *   canonical here too. functions/[[path]].js normally intercepts
+ *   taxonomy routes before this module and does the same 301 for
+ *   human + bot (bot canonical = the hyphen segment); this is the
+ *   same rule in the legacy layer so the redirect holds whichever
+ *   layer sees the URL first. The canonical hyphen form itself, and
+ *   every Latin/current route, passes through untouched.
  * Plausible old/bookmarked routes (2026-12-20): /recent, /latest,
  *   /popular, /trending, /signin … -> 301 live equivalent (alias
  *   tables below; most also static rules in web-app/_redirects).
@@ -295,6 +307,33 @@ function safeDecode(raw) {
   catch { return String(raw || ''); }
 }
 
+// Current taxonomy routes and the taxonomySlug kind each carries.
+const TAXONOMY_ROUTES = {
+  creator: 'creator', tag: 'tag', publisher: 'publisher',
+  uploader: 'uploader', language: 'language', year: 'year',
+  'archive-collection': 'collection'
+};
+
+/**
+ * Canonical native hyphen slug for a pure non-Latin taxonomy
+ * segment in a non-canonical form (old %20 spaces, encoded
+ * comma/punctuation, uppercase native, decoded native), or ''
+ * when the segment is already canonical or is not pure
+ * non-Latin (any [A-Za-z0-9] present — Latin/mixed slugs and
+ * exact collection/uploader ids are [[path]].js territory and
+ * must pass through untouched here). Purely syntactic, no fetch.
+ */
+export function nativeTaxonomyCanonical(kind, segment) {
+  const taxKind = TAXONOMY_ROUTES[String(kind || '').toLowerCase()] || kind;
+  let decoded;
+  try { decoded = decodeURIComponent(String(segment || '')).trim(); }
+  catch { return ''; }
+  if (!decoded || /[A-Za-z0-9]/.test(decoded) ||
+      !/[\p{L}\p{N}]/u.test(decoded)) return '';
+  const slug = taxonomySlug(taxKind, decoded);
+  return slug && slug !== segment ? slug : '';
+}
+
 /**
  * Clean a legacy collection slug to the exact archive collection id:
  * decode, drop a file extension, and turn separator runs a legacy URL
@@ -342,6 +381,17 @@ export function legacyCandidate(url) {
   if (coll && coll[1]) return { collection: coll[1] };
   const dl = /^\/download\/([^/]+)\/(.+)$/.exec(path);
   if (dl) return { dl: `/dl/${dl[1]}/${dl[2]}` };
+  // Current taxonomy route still carrying the old native encoded
+  // form (/creator/<name with %20 spaces>): 301 to the native
+  // hyphen canonical. [[path]].js normally intercepts taxonomy
+  // routes first and does this itself (human + bot); keeping the
+  // rule here too means the old form can never dead-end or stay
+  // indexed whichever layer sees it. Canonical/Latin forms pass.
+  const routeSegments = path.split('/').filter(Boolean);
+  if (routeSegments.length === 2 && TAXONOMY_ROUTES[first]) {
+    const slug = nativeTaxonomyCanonical(first, routeSegments[1]);
+    if (slug) return { taxonomy: first, slug };
+  }
   // Plausible old/bookmarked aliases (/recent, /popular, /signin…).
   // Most are also static rules in web-app/_redirects (zero Function
   // quota); this is the second layer for paths the Function does see
@@ -388,6 +438,13 @@ export async function legacyRedirect(url, fetchFn = fetch) {
   const keep = new URLSearchParams(url.search);
   ['id', 'identifier', 'item'].forEach((k) => keep.delete(k));
   const qs = keep.toString() ? `?${keep}` : '';
+  if (cand.taxonomy !== undefined) {
+    // Old native encoded taxonomy URL -> hyphen canonical, one
+    // hop; filter params (?type=&lang=…) carry over, as on the
+    // legacy topic/author redirects below.
+    return Response.redirect(
+      `${url.origin}/${cand.taxonomy}/${cand.slug}${qs}`, 301);
+  }
   if (cand.collection !== undefined) {
     // Exact archive id (feature_films), one hop: encoded spaces/commas
     // become the id's underscore first, then the shared slug API emits
@@ -434,7 +491,14 @@ export async function legacyRedirect(url, fetchFn = fetch) {
     }
     const slug = facetValue && taxonomySlug(cand.facet, facetValue);
     if (slug) {
-      return Response.redirect(`${url.origin}/${cand.facet}/${slug}${qs}`, 301);
+      const target = `${url.origin}/${cand.facet}/${slug}${qs}`;
+      // Email-uploader target is noindex by design: say so on the
+      // redirect itself, mirroring the main taxonomy 301.
+      if (cand.facet === 'uploader' && slug.includes('@')) {
+        return new Response(null, { status: 301, headers: {
+          location: target, 'x-robots-tag': 'noindex' } });
+      }
+      return Response.redirect(target, 301);
     }
     keep.set('q', value.replace(/[-_+/\\]+/g, ' ').slice(0, 120));
     return Response.redirect(`${url.origin}/search?${keep}`, 302);

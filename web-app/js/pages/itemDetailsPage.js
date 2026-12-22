@@ -5,15 +5,15 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222a';
-import { getSettings } from '../services/dataService.js?v=20261222a';
-import { taxonomySlug } from '../services/slug.js?v=20261222a';
-import { trackEvent } from '../services/analytics.js?v=20261222a';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261222a';
-import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261222a';
-import { libraryStore } from '../store/libraryStore.js?v=20261222a';
-import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta, cleanSubjectTags, uploaderDisplayName } from '../utils/format.js?v=20261222a';
-import { updatePageSeo, reviewJsonLd } from '../utils/seo.js?v=20261222a';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222b';
+import { getSettings } from '../services/dataService.js?v=20261222b';
+import { taxonomySlug } from '../services/slug.js?v=20261222b';
+import { trackEvent } from '../services/analytics.js?v=20261222b';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261222b';
+import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261222b';
+import { libraryStore } from '../store/libraryStore.js?v=20261222b';
+import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta, cleanSubjectTags, uploaderDisplayName } from '../utils/format.js?v=20261222b';
+import { updatePageSeo, reviewJsonLd } from '../utils/seo.js?v=20261222b';
 import {
   getItemRoute,
   renderMediaCard,
@@ -22,12 +22,12 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261222a';
-import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261222a';
-import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261222a';
-import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261222a';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261222a';
-import { itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261222a';
+} from '../components/ui.js?v=20261222b';
+import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261222b';
+import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261222b';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261222b';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261222b';
+import { itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261222b';
 
 /** Safe Mode from settings, guarded — any failure means Full mode. */
 function safeModeOn() {
@@ -366,10 +366,15 @@ export async function renderItemDetailsPage({ root, params, navigate, pathname }
     .map((x) => x.trim())
     .filter((v) => v.length >= 3 && !v.toLowerCase().startsWith('fav-') && !JUNK_COLLECTIONS.has(v.toLowerCase()))
     .map((v) => [v.toLowerCase(), v])).values()];
-  // Href/query keep the original uploader value; the chip shows a
-  // name only — a raw email address is never displayed.
+  // The chip shows a name only — a raw email address is never
+  // displayed. An email uploader gets NO internal link either: an
+  // /uploader/<email> href would expose the address in the URL to
+  // every visitor and crawler (the page itself still opens when
+  // visited directly, and is noindex). Username uploaders keep
+  // their /uploader/<username> link.
   const uploaderName = String(item.uploader || '').trim();
   const uploaderLabel = uploaderDisplayName(uploaderName);
+  const uploaderIsEmail = uploaderName.includes('@');
   const desc = String(item.description || '').trim();
   const descIsJunk = desc.length < 40 || JUNK.has(desc.toLowerCase()) || desc.split(/\s+/).length < 5;
   const aboutText = descIsJunk
@@ -604,7 +609,9 @@ export async function renderItemDetailsPage({ root, params, navigate, pathname }
       ${uploaderName.length >= 3 ? `
         <div class="pill-strip detail-chip-row" style="margin-top:10px" aria-label="Uploader">
           <span class="chip-row-label">Uploaded by</span>
-          <a href="/uploader/${taxonomySlug('uploader', uploaderName)}" class="chip-pill" style="font-size:0.78rem" data-nav title="More works uploaded by ${escapeHtml(uploaderLabel)}">${icon('users', 13)} ${escapeHtml(uploaderLabel)}</a>
+          ${uploaderIsEmail
+            ? `<span class="chip-pill" style="font-size:0.78rem">${icon('users', 13)} ${escapeHtml(uploaderLabel)}</span>`
+            : `<a href="/uploader/${taxonomySlug('uploader', uploaderName)}" class="chip-pill" style="font-size:0.78rem" data-nav title="More works uploaded by ${escapeHtml(uploaderLabel)}">${icon('users', 13)} ${escapeHtml(uploaderLabel)}</a>`}
         </div>
       ` : ''}
     </section>

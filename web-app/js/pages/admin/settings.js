@@ -4,9 +4,9 @@
  * ctx: { state, me, panel, alive, renderPanel, goto, confirmBox,
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
-import { esc, icon, num, activeRazorpayKey } from './shared.js?v=20261222a';
-import { showToast } from '../../components/ui.js?v=20261222a';
-import { photoUploadHtml, bindPhotoUpload } from '../../components/avatar.js?v=20261222a';
+import { esc, icon, num, activeRazorpayKey } from './shared.js?v=20261222b';
+import { showToast } from '../../components/ui.js?v=20261222b';
+import { photoUploadHtml, bindPhotoUpload } from '../../components/avatar.js?v=20261222b';
 
 /* Responsive fixes scoped to this tab (shell CSS lives in adminPage.js).
    The photo "Remove" button comes from avatar.js with class dash-btn,

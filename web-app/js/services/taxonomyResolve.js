@@ -78,8 +78,25 @@
  *    or name) therefore resolves locally to code + display name
  *    and an OR query covering both spellings. Year slugs are
  *    likewise local (year:[1900 TO 1950]).
- *  • Percent-encoded non-Latin slugs (slug.js fallback) decode
- *    back to the original search value — exact by construction.
+ *  • Pure non-Latin values slug to a native-script hyphen slug
+ *    (slug.js fallback: 'রবীন্দ্রনাথ ঠাকুর' →
+ *    encodeURIComponent('রবীন্দ্রনাথ-ঠাকুর')). That form is lossy
+ *    like any hyphen slug — spaces/punctuation and creator
+ *    'Last, First' order are gone — so it resolves exactly like a
+ *    Latin slug: decode the segment, hyphens are token
+ *    separators, token search (creator AND / tag+publisher
+ *    phrase-then-AND) plus candidate verification (a returned
+ *    field value whose taxonomySlug() reproduces the canonical
+ *    slug is the exact name; otherwise the heading is the
+ *    humanised native words, never the percent-encoded segment
+ *    or the hyphen-joined form). The old percent-encoded form
+ *    with %20 spaces (encodeURIComponent('রবীন্দ্রনাথ ঠাকুর')),
+ *    the decoded native hyphen form a router hands back
+ *    ('রবীন্দ্রনাথ-ঠাকুর') and the decoded space form all
+ *    normalise to the one canonical encoded hyphen slug, which
+ *    is returned as canonicalSlug so the caller can redirect
+ *    the old form to it. slugTokens() keeps \p{M} marks, so
+ *    Bengali vowel signs survive tokenising intact.
  *
  * Return shape (null only for an empty slug / unknown kind /
  * a collection slug that resolves to a non-collection item):
@@ -241,7 +258,10 @@ function levenshtein(a, b) {
  *              ("london-macmillan-and-co-limited" ⊃ slug) —
  *              the query works, the heading stays humanised
  *  near        edit distance ≤ 2 or token Jaccard ≥ 0.5 —
- *              a spelling variant worth redirecting to
+ *              a spelling variant worth redirecting to (for
+ *              percent-encoded native slugs the edit distance
+ *              is inflated by %XX triplets, so the token
+ *              Jaccard is what carries native near matches)
  */
 function matchValues(kind, slug, values) {
   const slugToks = slugTokens(slug);
@@ -474,6 +494,81 @@ function resolveYear(slug) {
 }
 
 /**
+ * Pure non-Latin slug in any inbound form — canonical encoded
+ * hyphen segment, old %20-spaces segment, or the decoded native
+ * form (hyphen- or space-joined) a router hands back — →
+ * { decoded, canonicalSlug, display }, or null when the slug is
+ * not pure non-Latin (any [A-Za-z0-9] present: Latin/mixed slugs
+ * and exact ids keep their existing routes) or is malformed.
+ * canonicalSlug is taxonomySlug(kind, decoded): the encoded
+ * native hyphen slug, creator comma order already reordered.
+ * display is the humanised native words ('রবীন্দ্রনাথ ঠাকুর').
+ */
+function nativeSlugInfo(kind, slug) {
+  let decoded;
+  try { decoded = decodeURIComponent(slug); } catch { return null; }
+  decoded = decoded.trim();
+  if (!decoded || /[A-Za-z0-9]/.test(decoded) ||
+      !/[\p{L}\p{N}]/u.test(decoded)) return null;
+  const canonicalSlug = taxonomySlug(kind, decoded);
+  if (!canonicalSlug) return null;
+  return {
+    decoded,
+    canonicalSlug,
+    display: humanizeSlug(canonicalSlug, kind) || decoded.replace(/-+/g, ' ')
+  };
+}
+
+/* Native-script uploader slug: no id to reconstruct, so the
+   humanised native name is the search value, verified by count
+   (uploader values are never returned in docs). exact stays
+   false — hyphens→spaces cannot recover original punctuation. */
+async function resolveNativeUploader(slug, native, fetchFn) {
+  const out = base('uploader', slug);
+  out.name = native.display;
+  out.canonicalSlug = native.canonicalSlug;
+  out.query = `uploader:("${sanitize(native.display)}")`;
+  try {
+    const { numFound } = await search(fetchFn, out.query, ['identifier'], 0);
+    out.numFound = numFound;
+    if (numFound > 0) out.matchedValue = native.display;
+  } catch { /* best-effort query, numFound null */ }
+  return out;
+}
+
+/* Native-script collection slug: it came from a collection
+   TITLE (ids are ASCII), so recover the id by title search +
+   candidate verification (title slugifies back to the canonical
+   native slug, mediatype collection). The canonical slug then
+   becomes the exact archive id, for the caller to redirect to.
+   Unverified: humanised heading + best-effort clause, no throw. */
+async function resolveNativeCollection(slug, native, fetchFn) {
+  const out = base('collection', slug);
+  out.name = native.display;
+  out.canonicalSlug = native.canonicalSlug;
+  out.query = `collection:("${sanitize(native.display)}")`;
+  try {
+    const { docs } = await search(
+      fetchFn,
+      `title:("${sanitize(native.display)}") AND mediatype:(collection)`,
+      ['identifier', 'title', 'mediatype'], 50);
+    const hit = docs.find((d) => d && d.identifier &&
+      String(d.mediatype || '').toLowerCase() === 'collection' &&
+      taxonomySlug('collection', String(d.title || '')) === native.canonicalSlug);
+    if (hit) {
+      out.identifier = hit.identifier;
+      out.matchedValue = hit.identifier;
+      out.name = String(hit.title || '').trim() || native.display;
+      out.exact = true;
+      out.canonicalSlug = taxonomySlug('collection', hit.identifier);
+      out.query = `collection:${hit.identifier}`;
+      out.numFound = 1;
+    }
+  } catch { /* best-effort clause, numFound null */ }
+  return out;
+}
+
+/**
  * Resolve a clean taxonomy slug back to its catalogue value.
  * See the header for the return shape and per-kind evidence.
  */
@@ -486,7 +581,37 @@ export async function resolveTaxonomyName(kind, slug, fetchFn) {
     ? fetchFn
     : (...args) => globalThis.fetch(...args);
 
-  /* Percent-encoded non-Latin slug: reversible by construction. */
+  /* Pure non-Latin slug (native hyphen canonical, old %20 form,
+     or decoded native form): normalise to the canonical encoded
+     hyphen slug first, then resolve that — token search +
+     candidate verification for creator/tag/publisher, so the
+     heading is the exact catalogue value when one verifies and
+     the humanised native words otherwise. out.slug keeps the
+     inbound form, so canonicalSlug !== slug tells the caller to
+     redirect the old/decoded form to the canonical segment. */
+  const native = nativeSlugInfo(k, s);
+  if (native) {
+    if (FIELD[k]) {
+      const out = await resolveFieldKind(k, native.canonicalSlug, doFetch);
+      out.slug = s;
+      return out;
+    }
+    if (k === 'uploader') return resolveNativeUploader(s, native, doFetch);
+    if (k === 'collection') return resolveNativeCollection(s, native, doFetch);
+    /* language/year/item: resolve the canonical segment
+       (display humanises from it, never gibberish). */
+    const out = ITEM_KINDS.has(k)
+      ? await resolveIdentifierKind(k, native.canonicalSlug, doFetch)
+      : k === 'language'
+        ? resolveLanguage(native.canonicalSlug.toLowerCase())
+        : resolveYear(native.canonicalSlug);
+    if (out) out.slug = s;
+    return out;
+  }
+
+  /* Percent-encoded Latin/mixed legacy value: the decoded form
+     IS the exact search value; canonicalSlug is its clean slug,
+     so an old encoded URL still redirects to the canonical. */
   if (/%[0-9A-Fa-f]{2}/.test(s) && FIELD[k]) {
     try {
       const name = decodeURIComponent(s);
@@ -494,6 +619,7 @@ export async function resolveTaxonomyName(kind, slug, fetchFn) {
       out.name = name;
       out.matchedValue = name;
       out.exact = true;
+      out.canonicalSlug = taxonomySlug(k, name) || s;
       out.query = `${FIELD[k]}:("${sanitize(name)}")`;
       return out;
     } catch { /* fall through to token search */ }

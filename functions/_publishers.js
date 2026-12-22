@@ -18,19 +18,24 @@
  *
  * Names are cleaned for the /publisher/:name route: MARC-style
  * "Place : Publisher, year" is reduced to the publisher part (so
- * "London : Macmillan" merges into /publisher/Macmillan, whose quoted
- * publisher:("Macmillan") query still matches every variant), trimmed,
+ * "London : Macmillan" merges into /publisher/macmillan), trimmed,
  * 2–80 chars, must contain a letter, placeholders and URL-breaking
- * characters dropped. Every name round-trips through
- * encodeURIComponent → decodeURIComponent, exactly how the SPA builds
- * links and web-app/js/router.js decodes the :name param.
+ * characters dropped. These are SOURCE values, not URL segments:
+ * the sitemap emits the clean slug
+ * /publisher/<taxonomySlug('publisher', name)> (functions/_slug.js
+ * via taxonomySitemapPaths in functions/_sitemapConfig.js), never
+ * /publisher/<encodeURIComponent(name)> — so no %2C/%20 publisher
+ * URLs. Non-Latin-only names (Arabic/Bengali/…) ARE listed
+ * (approved 2026-12-22): taxonomySlug returns their native-script
+ * hyphen slug percent-encoded, inserted as-is. Names that slugify
+ * to the same slug collide into ONE sitemap URL (first wins).
  *
  * REFRESH: node team/publishers-gen.mjs functions/_publishers.js
  * Order = aggregate downloads desc; sitemap order does not matter.
  * Files in functions/ starting with "_" are helpers, not routes.
  */
 
-/** Publisher display names, most-downloaded first. URL = /publisher/<encodeURIComponent(name)>. */
+/** Publisher source names, most-downloaded first. Sitemap URL = /publisher/<taxonomySlug('publisher', name)>, deduped after slugify. */
 export const PUBLISHER_NAMES = Object.freeze([
   "U.S. Govt. Print. Off",
   "مجمع الفقه الإسلامي جدة",

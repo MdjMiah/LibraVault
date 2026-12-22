@@ -57,13 +57,24 @@
  * Non-Latin scripts: transliteration is impossible without a
  * dictionary, and a hash fallback ('item-<hash>') could never be
  * resolved back to a search value. So when a value has letters or
- * digits but NO Latin letter/digit survives slugifying, the slug
- * is the percent-encoded (encodeURIComponent) lowercased value —
- * deterministic and reversible: decodeURIComponent(slug) is the
- * original search value. Callers must insert this slug into a URL
- * AS-IS; running encodeURIComponent on it again double-encodes
- * (%25…). Plain ASCII slugs are unaffected either way, but treat
- * every returned slug as a ready URL path segment.
+ * digits but NO [a-z0-9] survives slugifying, it gets a
+ * native-script hyphen slug: lowercase the value, remove
+ * apostrophes, replace every run of characters that are not a
+ * Unicode letter/number/mark (\p{L}\p{N}\p{M} — marks MUST
+ * survive, they are Bengali vowel signs) with one hyphen, trim
+ * hyphens — then percent-encode the whole thing
+ * (encodeURIComponent). E.g. 'রবীন্দ্রনাথ ঠাকুর' →
+ * encodeURIComponent('রবীন্দ্রনাথ-ঠাকুর'); Arabic names hyphenate
+ * the same way. decodeURIComponent(slug) is that native hyphen
+ * form (the original spaces/punctuation are NOT recoverable —
+ * resolve by token search, like any hyphen slug). Callers must
+ * insert this slug into a URL AS-IS (sitemap <loc> included);
+ * running encodeURIComponent on it again double-encodes (%25…).
+ * Plain ASCII slugs are unaffected either way, but treat every
+ * returned slug as a ready URL path segment. isCleanSlug()
+ * counts the native hyphen slug — percent-encoded as returned,
+ * or decoded — as clean / sitemap-eligible; the old
+ * percent-encoded-with-%20-spaces form is NOT clean.
  * Mixed values keep only their Latin part ('রবীন্দ্রনাথ Tagore' →
  * 'tagore') — lossy, collisions possible, resolvable by token
  * search. A value with no letters/digits at all ('!!!', emoji)
@@ -131,13 +142,19 @@ function slugifyText(value) {
 }
 
 /**
- * Non-Latin fallback: percent-encoded lowercased value, reversible
- * via decodeURIComponent. '' when the value has no letter/digit.
+ * Non-Latin fallback: native-script hyphen slug, percent-encoded
+ * ready to insert into a URL as-is (see header). Lowercase,
+ * apostrophes removed, every run of non-\p{L}\p{N}\p{M} becomes
+ * one hyphen (marks survive: Bengali vowel signs), hyphens
+ * trimmed. '' when the value has no letter/digit.
  */
 function fallbackSlug(value) {
-  const v = String(value).trim().replace(/\s+/g, ' ').toLowerCase();
+  const v = String(value).toLowerCase().replace(APOSTROPHES, '');
   if (!/[\p{L}\p{N}]/u.test(v)) return '';
-  try { return encodeURIComponent(v); } catch { return ''; }
+  const native = v.replace(/[^\p{L}\p{N}\p{M}]+/gu, '-')
+    .replace(/^-+|-+$/g, '');
+  if (!native) return '';
+  try { return encodeURIComponent(native); } catch { return ''; }
 }
 
 /** archive.org identifier shape (collection ids, item ids). */
@@ -170,6 +187,8 @@ function reorderCreator(value) {
  * taxonomySlug('tag', 'Science & Nature')        → 'science-and-nature'
  * taxonomySlug('collection', 'feature_films')    → 'feature_films'
  * taxonomySlug('book', 'Foo_Bar-1')              → 'Foo_Bar-1' (canonical id)
+ * taxonomySlug('creator', 'রবীন্দ্রনাথ ঠাকুর')
+ *   → encodeURIComponent('রবীন্দ্রনাথ-ঠাকুর') (native-script slug)
  *
  * null/undefined/blank → ''. Unknown kind → generic slug rule.
  * Insert the result into a URL as-is (see the non-Latin note).
@@ -206,15 +225,33 @@ export function taxonomySlug(kind, value) {
 }
 
 /**
- * True only for a plain lowercase hyphen slug:
- * 'salomone-trismosin', '1915'. False for '', uppercase,
- * underscores, spaces, '@', percent-encoded fallbacks and
- * non-strings. Canonical collection/uploader/item ids are often
- * NOT clean — clean is a URL-shape check, not a validity check.
+ * True for a clean hyphen slug: plain lowercase ASCII
+ * ('salomone-trismosin', '1915') OR a native-script hyphen slug
+ * (see header) in either form callers actually hold — the
+ * percent-encoded segment taxonomySlug() returns
+ * (encodeURIComponent('রবীন্দ্রনাথ-ঠাকুর'), sitemap-eligible
+ * as-is) or its decoded native form ('রবীন্দ্রনাথ-ঠাকুর', as
+ * routers hand back an incoming segment). The percent-encoded
+ * form must be exactly encodeURIComponent(decoded): the old
+ * %20-spaces fallback, double-encoding and encoded ASCII
+ * ('%68ello') are NOT clean. False also for '', uppercase,
+ * underscores, spaces, '@' and non-strings. Canonical
+ * collection/uploader/item ids are often NOT clean — clean is a
+ * URL-shape check, not a validity check.
  */
 export function isCleanSlug(slug) {
-  return typeof slug === 'string' &&
-    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+  if (typeof slug !== 'string' || !slug) return false;
+  if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return true;
+  let decoded = slug;
+  if (slug.includes('%')) {
+    try {
+      decoded = decodeURIComponent(slug);
+      if (encodeURIComponent(decoded) !== slug) return false;
+    } catch { return false; }
+  }
+  return decoded === decoded.toLowerCase() &&
+    /[\p{L}\p{N}]/u.test(decoded) &&
+    /^[\p{L}\p{N}\p{M}]+(?:-[\p{L}\p{N}\p{M}]+)*$/u.test(decoded);
 }
 
 const SMALL_WORDS = new Set([
@@ -235,8 +272,8 @@ function titleWord(word, isFirst) {
 /**
  * Display form of a slug: 'salomone-trismosin' → 'Salomone
  * Trismosin', 'fish-and-chips' → 'Fish and Chips',
- * 'feature_films' → 'Feature Films', percent-encoded fallback →
- * the decoded original. Optional kind refines two cases:
+ * 'feature_films' → 'Feature Films', native-script slug → the
+ * decoded native words ('রবীন্দ্রনাথ-ঠাকুর' → 'রবীন্দ্রনাথ ঠাকুর'). Optional kind refines two cases:
  * humanizeSlug('eng', 'language') → 'ENG'; a year slug is returned
  * unchanged ('1900-1950'). An uploader email is returned as-is.
  * Lossy by nature: acronyms ('usa' → 'Usa'), apostrophes and
@@ -265,8 +302,8 @@ export function humanizeSlug(slug, kind) {
  * same normalisation as taxonomySlug applies first:
  * slugTokens('Trismosin, Salomone', 'creator') →
  * ['salomone', 'trismosin']; slugTokens('feature_films',
- * 'collection') → ['feature', 'films']. Percent-encoded fallback
- * slugs decode back to their original-script tokens.
+ * 'collection') → ['feature', 'films']. Native-script slugs
+ * decode back to their original-script tokens.
  */
 export function slugTokens(input, kind) {
   if (input === null || input === undefined) return [];

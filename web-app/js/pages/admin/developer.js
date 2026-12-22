@@ -27,9 +27,9 @@
  * unknown keys; other tabs' saves merge over the settings cache).
  * Legacy saved {pages} values are still read as partitions.
  */
-import { esc, icon } from './shared.js?v=20261222a';
-import { showToast } from '../../components/ui.js?v=20261222a';
-import { getSettings } from '../../services/dataService.js?v=20261222a';
+import { esc, icon } from './shared.js?v=20261222b';
+import { showToast } from '../../components/ui.js?v=20261222b';
+import { getSettings } from '../../services/dataService.js?v=20261222b';
 
 const SITE = 'https://ebookmela.co.in';
 const INDEX_URL = `${SITE}/sitemap-index.xml`;
@@ -472,7 +472,7 @@ const HELP = [
       ${warn('Share করার সময় সবসময় <b>typed link</b> (book/watch/audio/image/software) ব্যবহার করো। Link-এর গঠন নিজে বদলিও না — বদলালে পুরোনো indexed page হারিয়ে যাবে।')}` },
     { icon: 'search', title: 'Single page SEO — bot body, schema, OG (Google যা দেখে)',
       kw: 'seo schema json-ld book movie audiobook breadcrumb faq aggregate rating og twitter hreflang robots bot googlebot body',
-      body: `<p><b>কী করে:</b> Googlebot (বা Facebook/WhatsApp preview bot) page খুললে server শুধু head meta নয়, <b>body-তেও আসল content</b> পাঠায় — h1 title, description, cover ছবি (alt text সহ), creator/tag/language/year/publisher/collection/uploader link, downloads/rating, read/download link। আসল visitor JS app-ই দেখে, দ্বিগুণ কিছু নয়।</p>
+      body: `<p><b>কী করে:</b> Googlebot (বা Facebook/WhatsApp preview bot) page খুললে server শুধু head meta নয়, <b>body-তেও আসল content</b> পাঠায় — h1 title, description, cover ছবি (alt text সহ), creator/tag/language/year/publisher/collection link, uploader-এর masked নাম (username হলে link, email হলে link ছাড়া plain text — email URL-এ প্রকাশ হয় না), downloads/rating, read/download link। আসল visitor JS app-ই দেখে, দ্বিগুণ কিছু নয়।</p>
       <p><b>যা যা বসানো আছে:</b></p>
       <ul>
         <li><b>Schema (JSON-LD):</b> type অনুযায়ী Book / Movie / Audiobook / MusicRecording / SoftwareApplication / ImageObject + BreadcrumbList + FAQPage; facet page-এ CollectionPage + ItemList। Author, publisher, datePublished, inLanguage, genre, isbn, pages, duration — metadata-তে থাকলেই, ভুয়া data নয়।</li>
@@ -506,7 +506,7 @@ const HELP = [
       ${warn('এটা পুরোনো Google-indexed link বাঁচানোর ব্যবস্থা — <b>বন্ধ বা বদল কোরো না</b>, তাহলে পুরোনো traffic হারাবে।')}` },
     { icon: 'explore', title: 'Facet page — creator / tag / collection / uploader / language / year / publisher',
       kw: 'creator tag collection uploader language year publisher facet page filter stats',
-      body: `<p><b>কী করে:</b> প্রতিটা metadata-র নিজস্ব page আছে — <code>/creator/&lt;name&gt;</code>, <code>/tag/&lt;subject&gt;</code>, <code>/archive-collection/&lt;id&gt;</code>, <code>/uploader/&lt;name&gt;</code> (আসল avatar সহ), <code>/language/&lt;code&gt;</code>, <code>/year/&lt;yyyy&gt;</code> ও <code>/year/1910s</code>, <code>/publisher/&lt;name&gt;</code>। প্রতিটায় item grid, মোট item count, ≈download (approx label সহ), checkbox filter (media type / year / language / tag, count সহ), sort — mobile-এ drawer। Item page থেকে tag/collection/uploader/language/year/publisher link যায় (internal linking)।</p>
+      body: `<p><b>কী করে:</b> প্রতিটা metadata-র নিজস্ব page আছে — <code>/creator/&lt;name&gt;</code>, <code>/tag/&lt;subject&gt;</code>, <code>/archive-collection/&lt;id&gt;</code>, <code>/uploader/&lt;name&gt;</code> (আসল avatar সহ), <code>/language/&lt;code&gt;</code>, <code>/year/&lt;yyyy&gt;</code> ও <code>/year/1910s</code>, <code>/publisher/&lt;name&gt;</code>। প্রতিটায় item grid, মোট item count, ≈download (approx label সহ), checkbox filter (media type / year / language / tag, count সহ), sort — mobile-এ drawer। Item page থেকে tag/collection/language/year/publisher link যায় (internal linking); uploader username হলে তার page-এও link যায়, কিন্তু email uploader-এর ক্ষেত্রে masked নাম plain text হিসেবে থাকে — /uploader/&lt;email&gt; link দেওয়া হয় না (page সরাসরি খুললে খোলে, কিন্তু noindex)।</p>
       <p><b>SEO:</b> প্রতিটার bot title/description/canonical আছে; filter query (?type=…&amp;tag=…) canonical মূল page-এই যায়, duplicate index হয় না। Sitemap-এ creators/tags/collections/languages/years/publishers type হিসেবে আছে — উপরের control থেকে on/off করা যায়। <code>/language/bengali</code>-এর canonical <code>/bengali</code>; সব taxonomy URL clean slug (<code>/creator/salomone-trismosin</code>, <code>/tag/science-fiction</code>, <code>/language/english</code>), পুরনো encoded URL 301 হয়ে clean slug-এ যায়, item/collection ID অপরিবর্তিত।</p>
       ${warn('License/format-এর আলাদা page <b>ইচ্ছে করে বানানো হয়নি</b> (thin/duplicate) — ওগুলো শুধু filter হিসেবে আছে।')}`,
       fix: `<ul>

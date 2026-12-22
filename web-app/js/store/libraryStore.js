@@ -5,7 +5,7 @@
  * with instant JSON Export/Import Backup.
  */
 
-import { isAdultMetadata } from '../services/adultContent.js?v=20261222a';
+import { isAdultMetadata } from '../services/adultContent.js?v=20261222b';
 
 const STORAGE_KEY = 'libravault_web_store_v1';
 const THEME_KEY = 'libravault_theme_mode';

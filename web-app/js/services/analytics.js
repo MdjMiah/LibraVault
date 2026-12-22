@@ -50,7 +50,7 @@
  * ad-blocker, offline) the queue is simply discarded — analytics
  * must never break or block the page.
  */
-import { FIREBASE_CONFIG } from '../config/firebase.js?v=20261222a';
+import { FIREBASE_CONFIG } from '../config/firebase.js?v=20261222b';
 
 const CONSENT_KEY = 'libravault_analytics_consent_v1';
 const QUEUE_CAP = 50;
@@ -115,6 +115,9 @@ function cleanPath(path) {
     p = p.split(/[?#]/)[0] || '/';
   }
   if (!p.startsWith('/')) p = `/${p}`;
+  // Never send an email-bearing path (e.g. /uploader/<email>) to GA:
+  // redact any segment containing '@' (raw or %40-encoded).
+  p = p.split('/').map((seg) => (/@|%40/i.test(seg) ? '[email]' : seg)).join('/');
   return p.slice(0, 300);
 }
 
