@@ -22,3 +22,18 @@ Disallow: /search?*
 Sitemap: https://ebookmela.co.in/sitemap-index.xml
 # Bare /sitemap-items.xml is NOT listed: it only repeats the index
 # above, and pointing crawlers at both doubles sitemap crawl cost.
+
+# Duplicate universal/reader views canonicalise to typed page (sitemap).
+Disallow: /item/
+Disallow: /read/
+# Filter/tracking query variants canonicalise to bare page.
+Disallow: /creator/*?*
+Disallow: /tag/*?*
+Disallow: /language/*?*
+Disallow: /year/*?*
+Disallow: /publisher/*?*
+Disallow: /uploader/*?*
+Disallow: /archive-collection/*?*
+Disallow: /*?utm_
+Disallow: /*?fbclid=
+Disallow: /*?gclid=

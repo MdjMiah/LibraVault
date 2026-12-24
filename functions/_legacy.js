@@ -431,10 +431,21 @@ export function legacyCandidate(url) {
   return { slug: safeDecode(slug).replace(/\.(html?|php)$/i, '') };
 }
 
+// Quota: deterministic legacy 301s are edge-cacheable (zone Cache
+// Rule respect-origin then serves repeats without invoking us);
+// junk 302-to-search stays short so a bad slug is not locked in.
+function legacyRedirectResponse(location, status) {
+  return new Response(null, { status, headers: {
+    location,
+    'cache-control': status === 301
+      ? 'public, max-age=86400, s-maxage=604800'
+      : 'public, max-age=300, s-maxage=3600'
+  } });
+}
 export async function legacyRedirect(url, fetchFn = fetch) {
   const cand = legacyCandidate(url);
   if (!cand) return null;
-  if (cand.dl) return Response.redirect(`${url.origin}${cand.dl}${url.search}`, 301);
+  if (cand.dl) return legacyRedirectResponse(`${url.origin}${cand.dl}${url.search}`, 301);
   const keep = new URLSearchParams(url.search);
   ['id', 'identifier', 'item'].forEach((k) => keep.delete(k));
   const qs = keep.toString() ? `?${keep}` : '';
@@ -442,7 +453,7 @@ export async function legacyRedirect(url, fetchFn = fetch) {
     // Old native encoded taxonomy URL -> hyphen canonical, one
     // hop; filter params (?type=&lang=…) carry over, as on the
     // legacy topic/author redirects below.
-    return Response.redirect(
+    return legacyRedirectResponse(
       `${url.origin}/${cand.taxonomy}/${cand.slug}${qs}`, 301);
   }
   if (cand.collection !== undefined) {
@@ -452,12 +463,12 @@ export async function legacyRedirect(url, fetchFn = fetch) {
     const id = collectionId(cand.collection);
     const slug = id && taxonomySlug('archive-collection', id);
     if (slug) {
-      return Response.redirect(`${url.origin}/archive-collection/${slug}${qs}`, 301);
+      return legacyRedirectResponse(`${url.origin}/archive-collection/${slug}${qs}`, 301);
     }
     keep.set('q', safeDecode(cand.collection)
       .replace(/\.(html?|php|json|xml|rss|amp)$/i, '')
       .replace(/[-_+,;\s]+/g, ' ').trim().slice(0, 120));
-    return Response.redirect(`${url.origin}/search?${keep}`, 302);
+    return legacyRedirectResponse(`${url.origin}/search?${keep}`, 302);
   }
   if (cand.alias !== undefined) {
     const [targetPath, targetQs = ''] = cand.alias.split('?');
@@ -465,7 +476,7 @@ export async function legacyRedirect(url, fetchFn = fetch) {
     // Visitor's own params win over the alias default (?sort=/?q=…).
     for (const [k, v] of keep) merged.set(k, v);
     const suffix = merged.toString() ? `?${merged}` : '';
-    return Response.redirect(`${url.origin}${targetPath}${suffix}`, 301);
+    return legacyRedirectResponse(`${url.origin}${targetPath}${suffix}`, 301);
   }
   if (cand.facet !== undefined) {
     // /publishers/<name> /uploaders/<name> /languages/<code|name>
@@ -498,10 +509,10 @@ export async function legacyRedirect(url, fetchFn = fetch) {
         return new Response(null, { status: 301, headers: {
           location: target, 'x-robots-tag': 'noindex' } });
       }
-      return Response.redirect(target, 301);
+      return legacyRedirectResponse(target, 301);
     }
     keep.set('q', value.replace(/[-_+/\\]+/g, ' ').slice(0, 120));
-    return Response.redirect(`${url.origin}/search?${keep}`, 302);
+    return legacyRedirectResponse(`${url.origin}/search?${keep}`, 302);
   }
   if (cand.topic !== undefined || cand.author !== undefined) {
     const rawSlug = cand.topic !== undefined ? cand.topic : cand.author;
@@ -515,9 +526,9 @@ export async function legacyRedirect(url, fetchFn = fetch) {
     if (target) {
       // Filter params (?type=&lang=&sort=…) carry over — /tag/:name
       // honours the same spellings; unknown params are ignored there.
-      return Response.redirect(`${url.origin}${target}${qs}`, 301);
+      return legacyRedirectResponse(`${url.origin}${target}${qs}`, 301);
     }
-    if (!rawSlug) return Response.redirect(`${url.origin}/search${qs}`, 301);
+    if (!rawSlug) return legacyRedirectResponse(`${url.origin}/search${qs}`, 301);
     // Invalid/junk slug: useful search landing, 302 (not a permanent
     // claim that this junk URL *is* that search).
     let words = '';
@@ -525,9 +536,9 @@ export async function legacyRedirect(url, fetchFn = fetch) {
     words = words.replace(/\.(html?|php|json|xml|rss|amp)$/i, '')
       .replace(/%[0-9A-Fa-f]{0,2}/g, ' ')
       .replace(/[-_+/\\]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
-    if (!words) return Response.redirect(`${url.origin}/search${qs}`, 301);
+    if (!words) return legacyRedirectResponse(`${url.origin}/search${qs}`, 301);
     keep.set('q', words);
-    return Response.redirect(`${url.origin}/search?${keep}`, 302);
+    return legacyRedirectResponse(`${url.origin}/search?${keep}`, 302);
   }
   const idLike = cand.id || (/^[A-Za-z0-9][A-Za-z0-9._-]{2,}$/.test(cand.slug || '') ? cand.slug : null);
   if (idLike) {
@@ -548,12 +559,12 @@ export async function legacyRedirect(url, fetchFn = fetch) {
             : mt === 'software' ? 'software'
             : mt === 'texts' ? 'book'
             : 'item';
-          return Response.redirect(`${url.origin}/${primary}/${encodeURIComponent(idLike)}${qs}`, 301);
+          return legacyRedirectResponse(`${url.origin}/${primary}/${encodeURIComponent(idLike)}${qs}`, 301);
         }
       }
     } catch { /* fall through to search */ }
   }
   const words = (cand.slug || cand.id || '').replace(/[-_]+/g, ' ').trim();
   if (!words) return null;
-  return Response.redirect(`${url.origin}/search?q=${encodeURIComponent(words)}`, 302);
+  return legacyRedirectResponse(`${url.origin}/search?q=${encodeURIComponent(words)}`, 302);
 }

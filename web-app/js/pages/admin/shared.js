@@ -3,9 +3,9 @@
  * per-tab modules (./<tab>.js). Pure formatting/settings helpers plus the
  * demo/error banners every tab renders.
  */
-import { escapeHtml, icon } from '../../utils/format.js?v=20261222c';
-import { sanitizeSeoOverrides } from '../../utils/seo.js?v=20261222c';
-import { getSettings, DEFAULT_AMAZON_AFFILIATE_TAG } from '../../services/dataService.js?v=20261222c';
+import { escapeHtml, icon } from '../../utils/format.js?v=20261224a';
+import { sanitizeSeoOverrides } from '../../utils/seo.js?v=20261224a';
+import { getSettings, DEFAULT_AMAZON_AFFILIATE_TAG } from '../../services/dataService.js?v=20261224a';
 
 export const esc = escapeHtml;
 export { icon };

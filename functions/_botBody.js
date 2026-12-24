@@ -690,10 +690,10 @@ export function buildItemBody({ identifier, metadata, stats = null, faqs = [], r
         taxonomyDisplay('uploader', uploader)]]]);
   }
 
-  const actions = [[typedPath, TYPE_ACTION[route]]];
-  if (route === 'book') actions.push([`/read/${encodeURIComponent(identifier)}`, 'Read in the LibraVault reader']);
-  if (route !== 'item') actions.push([`/item/${encodeURIComponent(identifier)}`, 'Item details & all files']);
-  actions.push([hubPath, `Browse more ${hubLabel}`]);
+  // Quota: do NOT link /read/<id> or /item/<id> to bots — duplicate
+  // URLs canonicalising back here waste crawl + Function quota.
+  const actions = [[typedPath, TYPE_ACTION[route]],
+    [hubPath, `Browse more ${hubLabel}`]];
 
   return `${crumbs}<h1>${escHtml(title)}</h1>` +
     `<p>${escHtml(metaBits.join(' · '))}</p>` +
@@ -725,7 +725,6 @@ export function buildItemFallbackBody({ identifier, routeKind = 'item' }) {
     'images and software.</p>' +
     linkList([
       [`/${route}/${encodeURIComponent(identifier)}`, TYPE_ACTION[route]],
-      [`/item/${encodeURIComponent(identifier)}`, 'Item details & all files'],
       [hubPath, `Browse ${hubLabel}`]
     ]) + sectionNav();
 }

@@ -5,15 +5,15 @@
  * (Download, Save, Share, Files), Compact 3-Dot Overflow Menu (Save, Share, Archive, Copy, Cite),
  * Grouped Files & Formats, Real Community Reviews, and Similar Classics.
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261222c';
-import { getSettings, DEFAULT_AMAZON_AFFILIATE_TAG } from '../services/dataService.js?v=20261222c';
-import { taxonomySlug } from '../services/slug.js?v=20261222c';
-import { trackEvent } from '../services/analytics.js?v=20261222c';
-import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261222c';
-import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261222c';
-import { libraryStore } from '../store/libraryStore.js?v=20261222c';
-import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta, cleanSubjectTags, uploaderDisplayName } from '../utils/format.js?v=20261222c';
-import { updatePageSeo, reviewJsonLd } from '../utils/seo.js?v=20261222c';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl, isLicensedMetadata, searchArchive, sanitizeSolrClause } from '../services/archiveApi.js?v=20261224a';
+import { getSettings, DEFAULT_AMAZON_AFFILIATE_TAG } from '../services/dataService.js?v=20261224a';
+import { taxonomySlug } from '../services/slug.js?v=20261224a';
+import { trackEvent } from '../services/analytics.js?v=20261224a';
+import { getCleanFormatLabel } from '../utils/fileGrouper.js?v=20261224a';
+import { classifyItemFiles, sortBookFiles, fileExtension, cleanFileDisplayName } from '../utils/fileFormatFilter.js?v=20261224a';
+import { libraryStore } from '../store/libraryStore.js?v=20261224a';
+import { licenseLabel, escapeHtml, formatBytes, formatCount, getInitials, icon, limitCreatorName, mediaTypeMeta, cleanSubjectTags, uploaderDisplayName } from '../utils/format.js?v=20261224a';
+import { updatePageSeo, reviewJsonLd } from '../utils/seo.js?v=20261224a';
 import {
   getItemRoute,
   renderMediaCard,
@@ -22,12 +22,12 @@ import {
   openCitationModal,
   shareItem,
   showToast
-} from '../components/ui.js?v=20261222c';
-import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261222c';
-import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261222c';
-import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261222c';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261222c';
-import { itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261222c';
+} from '../components/ui.js?v=20261224a';
+import { reviewsSectionHtml, bindReviewsSection, peekCombinedSummary } from '../components/reviewSection.js?v=20261224a';
+import { itemCollectionActionsHtml, bindItemCollectionActions } from '../components/collectionWidgets.js?v=20261224a';
+import { followButtonHtml, bindFollowButtons } from '../components/followButton.js?v=20261224a';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261224a';
+import { itemDetailsSkeletonHtml } from './itemSkeleton.js?v=20261224a';
 
 /** Safe Mode from settings, guarded — any failure means Full mode. */
 function safeModeOn() {

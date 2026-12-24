@@ -130,8 +130,8 @@ function botSafeModeOn(env) {
     || String(env?.SAFE_MODE || '').toLowerCase() === 'true';
 }
 
-const BOT_CACHE = 'public, max-age=3600, s-maxage=86400';
-const BOT_CACHE_SHORT = 'public, max-age=300, s-maxage=3600';
+const BOT_CACHE = 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=3600, stale-if-error=86400';
+const BOT_CACHE_SHORT = 'public, max-age=300, s-maxage=3600, stale-while-revalidate=300';
 
 // Email-uploader privacy (user-approved): /uploader/<value> whose
 // decoded value contains '@' is an email address, not a public
@@ -254,7 +254,12 @@ async function shellHtml(env, url) {
 async function shellResponse(env, url, next) {
   try {
     const res = await env.ASSETS.fetch(new URL('/index.html', url.origin));
-    if (res && res.ok) return res;
+    if (res && res.ok) {
+      const headers = new Headers(res.headers);
+      headers.set('cache-control', 'no-cache');
+      headers.set('vary', 'User-Agent');
+      return new Response(res.body, { status: res.status, headers });
+    }
   } catch { /* fall through */ }
   return next();
 }
@@ -298,6 +303,8 @@ async function noindexShellResponse(env, url, next) {
     headers.delete('content-length');
     headers.delete('etag');
     headers.set('x-robots-tag', 'noindex');
+    headers.set('vary', 'User-Agent');
+    headers.set('cache-control', 'no-cache');
     const isHtml = /text\/html/i.test(headers.get('content-type') || '');
     return new Response(
       isHtml ? applyNoindex(await fallback.text()) : fallback.body,
@@ -310,7 +317,7 @@ async function noindexShellResponse(env, url, next) {
 async function notFoundResponse(env, url) {
   const headers = {
     'content-type': 'text/html; charset=UTF-8',
-    'cache-control': 'public, max-age=300',
+    'cache-control': 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600',
     'x-robots-tag': 'noindex, follow',
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'strict-origin-when-cross-origin'
@@ -446,7 +453,7 @@ async function humanItemPreloadResponse({ url, env, next }, rawId) {
         // preconnect hints on item pages (>4). Cover/CSS preloads
         // stay: starting them from headers/103 is their purpose,
         // and the matching <link> tags are deduped by the browser.
-        link: `<${cover}>; rel=preload; as=image; fetchpriority=high, </css/tokens.css?v=20261222c>; rel=preload; as=style, </css/layout.css?v=20261222c>; rel=preload; as=style, </css/components.css?v=20261222c>; rel=preload; as=style, </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"`,
+        link: `<${cover}>; rel=preload; as=image; fetchpriority=high, </css/tokens.css?v=20261224a>; rel=preload; as=style, </css/layout.css?v=20261224a>; rel=preload; as=style, </css/components.css?v=20261224a>; rel=preload; as=style, </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"`,
         vary: 'User-Agent'
       }
     });
@@ -1185,8 +1192,10 @@ export async function onRequest(context) {
             }
           });
         }
-        return Response.redirect(
-          `${url.origin}/${kind}/${target.slug}`, 301);
+        return new Response(null, { status: 301, headers: {
+          location: `${url.origin}/${kind}/${target.slug}`,
+          'cache-control': 'public, max-age=86400, s-maxage=604800'
+        } });
       }
       if (BOT_UA_REGEX.test(ua)) {
         if (!target) {

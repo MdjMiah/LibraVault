@@ -384,3 +384,41 @@
 # --- Param app routes: shell for any id ---
 /offline/* /index.html 200
 /product/* /index.html 200
+
+# --- Quota cut (2026-12-24): zero-value Function routes -> static ---
+# Human response was byte-identical shell; bots lose per-page head on
+# these utility pages only (legal/trust + section hubs stay Function).
+/search /index.html 200
+/search/ /index.html 200
+/contact /index.html 200
+/contact/ /index.html 200
+/faq /index.html 200
+/faq/ /index.html 200
+/leaderboard /index.html 200
+/leaderboard/ /index.html 200
+/pro /index.html 200
+/pro/ /index.html 200
+/donate /index.html 200
+/donate/ /index.html 200
+/products /index.html 200
+/products/ /index.html 200
+/quiz /index.html 200
+/quiz/ /index.html 200
+/updates /index.html 200
+/updates/ /index.html 200
+/collection/* /index.html 200
+# Trailing-slash hubs: exact _routes patterns do not match /books/
+/books/ /books 301
+/audio/ /audio 301
+/video/ /video 301
+/images/ /images 301
+/software/ /software 301
+/bengali/ /bengali 301
+/collections/ /collections 301
+/about/ /about 301
+/privacy/ /privacy 301
+/terms/ /terms 301
+/dmca/ /dmca 301
+/features/ /features 301
+/blog/ /blog 301
+/download/* /dl/:splat 301

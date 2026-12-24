@@ -4,14 +4,14 @@
  * checkout via the payment service, thank-you state and a donor wall.
  * In demo mode no real money moves.
  */
-import { escapeHtml, icon, getInitials } from '../utils/format.js?v=20261222c';
-import { updatePageSeo } from '../utils/seo.js?v=20261222c';
-import { showToast } from '../components/ui.js?v=20261222c';
-import { authStore } from '../store/authStore.js?v=20261222c';
-import { getSettings, addDonation, listDonations, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261222c';
-import { pay } from '../services/paymentService.js?v=20261222c';
-import { mountCouponField } from '../components/couponField.js?v=20261222c';
-import { mountNewsletter } from '../components/commerceWidgets.js?v=20261222c';
+import { escapeHtml, icon, getInitials } from '../utils/format.js?v=20261224a';
+import { updatePageSeo } from '../utils/seo.js?v=20261224a';
+import { showToast } from '../components/ui.js?v=20261224a';
+import { authStore } from '../store/authStore.js?v=20261224a';
+import { getSettings, addDonation, listDonations, isDemoMode, computeCouponDiscount } from '../services/dataService.js?v=20261224a';
+import { pay } from '../services/paymentService.js?v=20261224a';
+import { mountCouponField } from '../components/couponField.js?v=20261224a';
+import { mountNewsletter } from '../components/commerceWidgets.js?v=20261224a';
 
 const inr = (n) => {
   const v = Number(n) || 0;

@@ -371,10 +371,11 @@ function escXml(str) {
 }
 
 function buildXml(entries, priority) {
-  const today = new Date().toISOString().slice(0, 10);
+  // No lastmod/changefreq/priority: stamping today on ~800k URLs
+  // every fetch destroys lastmod trust and invites needless
+  // recrawl (quota). Google ignores changefreq/priority anyway.
   const urls = entries.map((loc) =>
-    `  <url><loc>${escXml(loc)}</loc><lastmod>${today}</lastmod>` +
-    `<changefreq>weekly</changefreq><priority>${priority}</priority></url>`);
+    `  <url><loc>${escXml(loc)}</loc></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
     `${urls.join('\n')}\n</urlset>\n`;
@@ -688,7 +689,7 @@ export async function onRequest(context) {
       // instead of stampeding the Function at expiry.
       'cache-control': cacheControl || ((result.isFallback || safeMode)
         ? 'public, max-age=300, s-maxage=300'
-        : `public, max-age=${CACHE_TTL}, s-maxage=${CACHE_TTL}, stale-while-revalidate=300`)
+        : `public, max-age=1800, s-maxage=86400, stale-while-revalidate=86400, stale-if-error=86400`)
     }
   });
 }

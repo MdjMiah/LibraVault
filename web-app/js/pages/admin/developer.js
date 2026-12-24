@@ -27,9 +27,9 @@
  * unknown keys; other tabs' saves merge over the settings cache).
  * Legacy saved {pages} values are still read as partitions.
  */
-import { esc, icon } from './shared.js?v=20261222c';
-import { showToast } from '../../components/ui.js?v=20261222c';
-import { getSettings } from '../../services/dataService.js?v=20261222c';
+import { esc, icon } from './shared.js?v=20261224a';
+import { showToast } from '../../components/ui.js?v=20261224a';
+import { getSettings } from '../../services/dataService.js?v=20261224a';
 
 const SITE = 'https://ebookmela.co.in';
 const INDEX_URL = `${SITE}/sitemap-index.xml`;
@@ -405,6 +405,15 @@ const ext = (href, label) =>
 
 const HELP = [
   { cat: '🌐 Sitemap ও SEO', guides: [
+    { icon: 'tools', title: 'Cloudflare quota (100k/day) + Cache Rules — manual setup',
+      kw: 'cloudflare quota workers pages functions limit cache rule transform rule paid 100k invocation',
+      body: `<p><b>সমস্যা:</b> Free plan-এ Pages Functions দিনে <b>100,000 request</b>। Google ~8 lakh sitemap URL crawl করলে এটা শেষ হয়ে যায়; তখন site মানুষের জন্য খোলে কিন্তু bot SEO/sitemap/legacy redirect বন্ধ হয়ে যায় (fail-open)। Reset প্রতিদিন <b>সকাল 5:30 IST</b>।</p>
+      <p><b>Code-এ করা আছে:</b> utility page static, legacy 301 edge-cacheable header, bot page s-maxage 1 দিন, sitemap s-maxage 1 দিন, duplicate /item/+/read/ bot link বাদ, robots-এ duplicate বন্ধ। <b>কিন্তু header একাই cache করে না</b> — নিচের dashboard rule লাগবে।</p>
+      <p><b>Manual ১ — Cache Rule (bot):</b> Cloudflare dashboard → ebookmela.co.in → Caching → Cache Rules → Create: User-Agent-এ googlebot/bingbot/duckduckbot/applebot/yandex/baiduspider/slurp/facebookexternalhit/twitterbot/whatsapp/telegrambot/linkedinbot/discordbot থাকলে → <b>Eligible for cache</b>, Edge TTL <b>Respect origin</b>, query string ignore (থাকলে)। <b>সাবধান:</b> সব visitor-এর জন্য cache-everything কখনো নয় — bot HTML মানুষকে / shell Google-কে চলে যাবে।</p>
+      <p><b>Manual ২ — Cache Rule (sitemap):</b> path = /sitemap-index.xml বা /sitemap-items.xml → Eligible, Respect origin, query string <b>রাখতে হবে</b> (type/part আলাদা file)।</p>
+      <p><b>Manual ৩ (ঐচ্ছিক) — Transform Rule:</b> bot নয় এমন visitor-এর hub/taxonomy page /index.html-এ rewrite করলে human quota বাঁচে। Expression-এ bot token বাদ দিতে হবে, live test ছাড়া চালু নয়।</p>
+      <p><b>Safe Mode flip / বড় deploy-এর পর:</b> Cloudflare → Caching → <b>Purge Everything</b> — নইলে পুরনো cached bot page 1 দিন পর্যন্ত থাকতে পারে।</p>
+      <p><b>তবু quota শেষ হলে:</b> Workers Paid <b>$5/month = 10 million/month</b>। প্রথম crawl-এর সময় এটাই নিরাপদ; crawl শান্ত হলে Free-তে ফেরা যায়।</p>` },
     { icon: 'files', title: 'Sitemap system + Search Console-এ submit',
       kw: 'sitemap google search console bing index submit xml disjoint priority dedupe duplicate filter partition count bengali popular librivox',
       body: `<p><b>কী করে:</b> server নিজে থেকেই বড় sitemap বানায় — একটা index file (<code>sitemap-index.xml</code>), তার ভেতরে <b>প্রতিটা filter-এর নিজের আলাদা sitemap file</b>। Filter মানে type: books, bengali, popular, audio, audiobooks, video, images, software, creators, tags, collections, languages, years, publishers — মোট ১৪টা filter, প্রতিটার নিজের <b>partition</b> file সেট (<code>/sitemap-items.xml?type=&lt;key&gt;&amp;part=&lt;n&gt;</code>)। কোনো filter-এর link অন্য filter-এর file-এ মেশে না। বড় filter downloads-range অনুযায়ী কয়েকটা partition-এ ভাগ হয় (প্রতি file-এ সর্বোচ্চ ৯,৫০০ URL (hard cap), জনপ্রিয় item আগের partition-এ — archive.org-এর deep-paging সীমা এড়াতে)। এর বাইরে hub/static page-এর জন্য আলাদা <code>sitemap.xml</code>। Default কাঠামোতে index-এ ≈৮৩টা file (৮২ partition + ১ static)। নতুন item এলে নিজে থেকেই ঠিক filter-এর file-এ আসে, হাতে কিছু করতে হয় না।</p>

@@ -15,20 +15,20 @@
  * slug segment resolves back to the local shelf by slug match.
  * The shelf NAME is display text, never the lookup key.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261222c';
-import { updatePageSeo } from '../utils/seo.js?v=20261222c';
-import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261222c';
+import { escapeHtml, icon } from '../utils/format.js?v=20261224a';
+import { updatePageSeo } from '../utils/seo.js?v=20261224a';
+import { renderMediaCard, bindImageFallbacks, showToast } from '../components/ui.js?v=20261224a';
 import {
   listCollections, getCollection, createCollection, updateCollection,
   deleteCollection, removeItemFromCollection, decodeCollectionShare,
   collectionShareUrl, importSharedCollection
-} from '../services/collectionService.js?v=20261222c';
-import { isFinished, toggleFinished } from '../services/goalService.js?v=20261222c';
+} from '../services/collectionService.js?v=20261224a';
+import { isFinished, toggleFinished } from '../services/goalService.js?v=20261224a';
 import {
   injectCollectionWidgetCss, enhanceCardCollectionButtons
-} from '../components/collectionWidgets.js?v=20261222c';
-import { taxonomySlug, isCleanSlug } from '../services/slug.js?v=20261222c';
-import { replaceUrlPath } from './taxonomyPage.js?v=20261222c';
+} from '../components/collectionWidgets.js?v=20261224a';
+import { taxonomySlug, isCleanSlug } from '../services/slug.js?v=20261224a';
+import { replaceUrlPath } from './taxonomyPage.js?v=20261224a';
 
 /** Canonical URL segment for a shelf id (exact if already clean). */
 const collectionSlug = (id) => {

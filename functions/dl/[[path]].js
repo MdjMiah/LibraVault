@@ -97,7 +97,7 @@ export function safeModeBlockResponse({ status, heading, message, itemId }) {
 export async function onRequest(context) {
   const { request, params, env } = context;
   if (request.method !== 'GET' && request.method !== 'HEAD') {
-    return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
+    return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
   }
 
   // Pages catch-all param is an array; fall back to parsing the URL.
@@ -138,6 +138,17 @@ export async function onRequest(context) {
   }
 
   const upstreamUrl = 'https://archive.org/download/' + parts.map(encodeURIComponent).join('/');
+  // Quota hybrid: non-renderable files are saved by the browser
+  // anyway, so 302 to archive.org caps cost at 1 invocation and
+  // Range/manager chunks bypass us. Renderable types keep proxy
+  // attachment. Safe gate above already ran. no-store so a cached
+  // redirect can never bypass a later Safe Mode flip.
+  const NON_RENDERABLE = /\.(epub|mobi|azw3?|djvu|cbz|cbr|zip|rar|7z|tar|gz|bz2|xz|iso|exe|msi|apk|dmg|mkv|avi|flac|ogg|opus|bin|deb|rpm)$/i;
+  if (NON_RENDERABLE.test(parts[parts.length - 1])) {
+    return new Response(null, { status: 302, headers: {
+      location: upstreamUrl, 'cache-control': 'no-store',
+      'x-robots-tag': 'noindex' } });
+  }
   const upstreamHeaders = { 'user-agent': 'LibraVault/1.0 (+https://ebookmela.co.in)' };
   const range = request.headers.get('range');
   if (range) upstreamHeaders.range = range;
@@ -176,6 +187,7 @@ export async function onRequest(context) {
   }
   if (!headers.has('content-type')) headers.set('content-type', 'application/octet-stream');
   headers.set('cache-control', 'private, no-store');
+  headers.set('x-robots-tag', 'noindex');
   headers.set('x-content-type-options', 'nosniff');
 
   return new Response(request.method === 'HEAD' ? null : upstream.body, {

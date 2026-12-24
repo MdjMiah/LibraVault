@@ -50,7 +50,7 @@
  * ad-blocker, offline) the queue is simply discarded — analytics
  * must never break or block the page.
  */
-import { FIREBASE_CONFIG } from '../config/firebase.js?v=20261222c';
+import { FIREBASE_CONFIG } from '../config/firebase.js?v=20261224a';
 
 const CONSENT_KEY = 'libravault_analytics_consent_v1';
 const QUEUE_CAP = 50;

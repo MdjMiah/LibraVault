@@ -7,11 +7,11 @@
  * once per activity type per day: read 10, play 8, download 6,
  * visit 2. All-time and last-7-days views share one fetch.
  */
-import { authStore } from '../store/authStore.js?v=20261222c';
-import { escapeHtml, icon, getInitials } from '../utils/format.js?v=20261222c';
-import { updatePageSeo } from '../utils/seo.js?v=20261222c';
-import { getLeaderboard, getMyStreak, ACTIVITY_POINTS } from '../services/activityService.js?v=20261222c';
-import { ACCOUNT_CSS } from './accountStyles.js?v=20261222c';
+import { authStore } from '../store/authStore.js?v=20261224a';
+import { escapeHtml, icon, getInitials } from '../utils/format.js?v=20261224a';
+import { updatePageSeo } from '../utils/seo.js?v=20261224a';
+import { getLeaderboard, getMyStreak, ACTIVITY_POINTS } from '../services/activityService.js?v=20261224a';
+import { ACCOUNT_CSS } from './accountStyles.js?v=20261224a';
 
 const LB_CSS = `
 .lb-hero{text-align:center;padding:26px 16px 4px}

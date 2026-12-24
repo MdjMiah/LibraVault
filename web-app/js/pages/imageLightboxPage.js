@@ -3,14 +3,14 @@
  * Wheel/button/double-click zoom, drag pan, multi-image navigation + arrow keys,
  * EXIF/metadata panel, and direct high-resolution download.
  */
-import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261222c';
-import { libraryStore } from '../store/libraryStore.js?v=20261222c';
-import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261222c';
-import { updatePageSeo, reviewJsonLd, siteOrigin } from '../utils/seo.js?v=20261222c';
-import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261222c';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261222c';
-import { imageSkeletonHtml } from './itemSkeleton.js?v=20261222c';
-import { taxonomySlug } from '../services/slug.js?v=20261222c';
+import { getItemMetadata, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261224a';
+import { libraryStore } from '../store/libraryStore.js?v=20261224a';
+import { escapeHtml, formatBytes, icon } from '../utils/format.js?v=20261224a';
+import { updatePageSeo, reviewJsonLd, siteOrigin } from '../utils/seo.js?v=20261224a';
+import { shareItem, showToast, openCitationModal } from '../components/ui.js?v=20261224a';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261224a';
+import { imageSkeletonHtml } from './itemSkeleton.js?v=20261224a';
+import { taxonomySlug } from '../services/slug.js?v=20261224a';
 
 export async function renderImageLightboxPage({ root, params }) {
   const id = params.id;

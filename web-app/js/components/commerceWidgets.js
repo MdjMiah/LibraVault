@@ -5,11 +5,11 @@
  * All persistence via commerceService (demo/local-first); checkout via
  * paymentService.pay (demo modal or Razorpay test/live per settings).
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261222c';
-import { showToast } from './ui.js?v=20261222c';
-import { authStore } from '../store/authStore.js?v=20261222c';
-import { getSettings } from '../services/dataService.js?v=20261222c';
-import { pay } from '../services/paymentService.js?v=20261222c';
+import { escapeHtml, icon } from '../utils/format.js?v=20261224a';
+import { showToast } from './ui.js?v=20261224a';
+import { authStore } from '../store/authStore.js?v=20261224a';
+import { getSettings } from '../services/dataService.js?v=20261224a';
+import { pay } from '../services/paymentService.js?v=20261224a';
 import {
   isWishlisted, toggleWishlist,
   subscribePriceAlert, listPriceAlerts, removePriceAlert,
@@ -17,7 +17,7 @@ import {
   createGift, redeemGift,
   subscribeNewsletter, unsubscribeNewsletter, subscriberStatus,
   isValidEmail, normalizeEmail
-} from '../services/commerceService.js?v=20261222c';
+} from '../services/commerceService.js?v=20261224a';
 
 const esc = escapeHtml;
 const inr = (n) => '₹' + (Number(n) || 0).toLocaleString('en-IN',
