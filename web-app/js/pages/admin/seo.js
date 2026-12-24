@@ -4,9 +4,9 @@
  * ctx: { state, me, panel, alive, renderPanel, goto, confirmBox,
  *        persistSettings, loadAll, refreshList, demoBanner, errorBanner, dsExtra }
  */
-import { esc, icon } from './shared.js?v=20261224a';
-import { showToast } from '../../components/ui.js?v=20261224a';
-import { SEO_PAGES, sanitizeSeoOverrides, setSeoOverrides, effectiveSeoTitle, SEO_TITLE_MAX, SEO_DESCRIPTION_MAX } from '../../utils/seo.js?v=20261224a';
+import { esc, icon } from './shared.js?v=20261224b';
+import { showToast } from '../../components/ui.js?v=20261224b';
+import { SEO_PAGES, sanitizeSeoOverrides, setSeoOverrides, effectiveSeoTitle, SEO_TITLE_MAX, SEO_DESCRIPTION_MAX } from '../../utils/seo.js?v=20261224b';
 
 /* ---------- SEO tab ---------- */
 const seoCountClass = (kind, len) => kind === 'title'

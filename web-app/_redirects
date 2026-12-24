@@ -12,34 +12,39 @@
 # functions/[[path]].js; the rewrites below cover real app routes
 # that deliberately do not invoke a Function (direct load/refresh
 # of /library, /admin … used to static-404).
+# Shell rewrites MUST target "/" not "/index.html": Cloudflare Pages
+# pretty-URL canonicalisation answers /index.html with 308 -> /, and
+# a 200-rewrite to it inherits that 308 (live-verified 2026-12-24:
+# /search, /library, /login … all bounced home). Rewriting to "/"
+# serves the same shell at the requested URL, 200, zero Function quota.
 # Tables mirror functions/_legacy.js + web-app/js/app.js ALIAS_ROUTES;
 # tests/legacy-alias-test.mjs locks all three together.
 
 # --- Real app routes: serve the SPA shell (200 rewrite, URL kept) ---
-/library /index.html 200
-/library/ /index.html 200
-/offline /index.html 200
-/offline/ /index.html 200
-/tools /index.html 200
-/tools/ /index.html 200
-/settings /index.html 200
-/settings/ /index.html 200
-/login /index.html 200
-/login/ /index.html 200
-/signup /index.html 200
-/signup/ /index.html 200
-/dashboard /index.html 200
-/dashboard/ /index.html 200
-/admin /index.html 200
-/admin/ /index.html 200
-/download /index.html 200
-/download/ /index.html 200
-/wishlist /index.html 200
-/wishlist/ /index.html 200
-/redeem /index.html 200
-/redeem/ /index.html 200
-/gift /index.html 200
-/gift/ /index.html 200
+/library / 200
+/library/ / 200
+/offline / 200
+/offline/ / 200
+/tools / 200
+/tools/ / 200
+/settings / 200
+/settings/ / 200
+/login / 200
+/login/ / 200
+/signup / 200
+/signup/ / 200
+/dashboard / 200
+/dashboard/ / 200
+/admin / 200
+/admin/ / 200
+/download / 200
+/download/ / 200
+/wishlist / 200
+/wishlist/ / 200
+/redeem / 200
+/redeem/ / 200
+/gift / 200
+/gift/ / 200
 
 # --- Old/bookmarked aliases -> live equivalent (301) ---
 /about-us /about 301
@@ -382,31 +387,31 @@
 /bengali-books/* /bengali 301
 
 # --- Param app routes: shell for any id ---
-/offline/* /index.html 200
-/product/* /index.html 200
+/offline/* / 200
+/product/* / 200
 
 # --- Quota cut (2026-12-24): zero-value Function routes -> static ---
 # Human response was byte-identical shell; bots lose per-page head on
 # these utility pages only (legal/trust + section hubs stay Function).
-/search /index.html 200
-/search/ /index.html 200
-/contact /index.html 200
-/contact/ /index.html 200
-/faq /index.html 200
-/faq/ /index.html 200
-/leaderboard /index.html 200
-/leaderboard/ /index.html 200
-/pro /index.html 200
-/pro/ /index.html 200
-/donate /index.html 200
-/donate/ /index.html 200
-/products /index.html 200
-/products/ /index.html 200
-/quiz /index.html 200
-/quiz/ /index.html 200
-/updates /index.html 200
-/updates/ /index.html 200
-/collection/* /index.html 200
+/search / 200
+/search/ / 200
+/contact / 200
+/contact/ / 200
+/faq / 200
+/faq/ / 200
+/leaderboard / 200
+/leaderboard/ / 200
+/pro / 200
+/pro/ / 200
+/donate / 200
+/donate/ / 200
+/products / 200
+/products/ / 200
+/quiz / 200
+/quiz/ / 200
+/updates / 200
+/updates/ / 200
+/collection/* / 200
 # Trailing-slash hubs: exact _routes patterns do not match /books/
 /books/ /books 301
 /audio/ /audio 301

@@ -8,11 +8,11 @@
  * readers. No server push exists yet, and the card says so plainly.
  * Unsupported / denied browsers get guidance, never a dead control.
  */
-import { icon } from '../utils/format.js?v=20261224a';
-import { showToast } from './ui.js?v=20261224a';
+import { icon } from '../utils/format.js?v=20261224b';
+import { showToast } from './ui.js?v=20261224b';
 import {
   getNotificationState, enableNotifications, disableNotifications, sendTestNotification
-} from '../services/notificationService.js?v=20261224a';
+} from '../services/notificationService.js?v=20261224b';
 
 function ensureStyles() {
   if (document.getElementById('lv-notif-card-styles')) return;

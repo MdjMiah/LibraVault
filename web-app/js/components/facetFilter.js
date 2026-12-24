@@ -7,7 +7,7 @@
  * search: ticking more tags broadens), while different facets combine
  * with AND in the caller's query.
  */
-import { escapeHtml, formatCount, icon } from '../utils/format.js?v=20261224a';
+import { escapeHtml, formatCount, icon } from '../utils/format.js?v=20261224b';
 
 /** 1.2K / 1.2M / 1.2B short count (formatCount stops at M). */
 export function formatApproxCount(num) {

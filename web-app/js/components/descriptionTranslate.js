@@ -25,8 +25,8 @@
  * does not collide with dictionary work there; they can move into
  * STRINGS later. Unknown languages fall back to English labels.
  */
-import { getLang, onLangChange } from '../i18n.js?v=20261224a';
-import { translateDescription, descriptionPlainText } from '../services/translateService.js?v=20261224a';
+import { getLang, onLangChange } from '../i18n.js?v=20261224b';
+import { translateDescription, descriptionPlainText } from '../services/translateService.js?v=20261224b';
 
 const LABELS = {
   en: { auto: 'Auto-translated', original: 'Show original', translation: 'Show translation', loading: 'Translating…' },

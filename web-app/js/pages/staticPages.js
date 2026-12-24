@@ -8,9 +8,9 @@
  * Contact / Privacy / Terms / DMCA. Confirm that mailbox exists (or change
  * it here, in this one place) before relying on it for AdSense / DMCA mail.
  */
-import { escapeHtml, icon } from '../utils/format.js?v=20261224a';
-import { updatePageSeo } from '../utils/seo.js?v=20261224a';
-import { showToast } from '../components/ui.js?v=20261224a';
+import { escapeHtml, icon } from '../utils/format.js?v=20261224b';
+import { updatePageSeo } from '../utils/seo.js?v=20261224b';
+import { showToast } from '../components/ui.js?v=20261224b';
 
 const CONTACT_EMAIL = 'contact@ebookmela.co.in';
 const LAST_UPDATED = '19 December 2026';

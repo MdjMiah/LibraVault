@@ -9,10 +9,10 @@
  * Breakpoints are viewport-based; the panel is ~260px narrower than the
  * viewport above 860px (sidebar) and full-width below it.
  */
-import { esc, icon, money, num } from './shared.js?v=20261224a';
-import { showToast } from '../../components/ui.js?v=20261224a';
-import { listDownloadEvents, clearDownloadEvents, getConnectionState } from '../../services/dataService.js?v=20261224a';
-import { FIREBASE_CONFIG } from '../../config/firebase.js?v=20261224a';
+import { esc, icon, money, num } from './shared.js?v=20261224b';
+import { showToast } from '../../components/ui.js?v=20261224b';
+import { listDownloadEvents, clearDownloadEvents, getConnectionState } from '../../services/dataService.js?v=20261224b';
+import { FIREBASE_CONFIG } from '../../config/firebase.js?v=20261224b';
 
 const STYLE = `<style>
 .adm-an>*:first-child{margin-top:0}

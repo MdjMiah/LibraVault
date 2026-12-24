@@ -13,7 +13,7 @@
  *      version lives in its own tiny module so the shell does not
  *      download this whole history file on first paint.
  */
-import { APP_VERSION } from '../config/version.js?v=20261224a';
+import { APP_VERSION } from '../config/version.js?v=20261224b';
 export { APP_VERSION };
 
 export const UPDATES = [

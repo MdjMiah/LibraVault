@@ -3,20 +3,20 @@
  * Hero Spotlight Carousel, Continue Rail (localStorage), 4 Live Curated Shelves,
  * and Subject Collections Grid.
  */
-import { searchArchive, isSafeModeOn, getSafeSettings, getItemMetadata } from '../services/archiveApi.js?v=20261224a';
-import { adultCardState } from '../services/adultContent.js?v=20261224a';
-import { t } from '../i18n.js?v=20261224a';
-import { mountDailyCard } from '../components/dailyCard.js?v=20261224a';
-import { libraryStore } from '../store/libraryStore.js?v=20261224a';
-import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261224a';
-import { updatePageSeo } from '../utils/seo.js?v=20261224a';
+import { searchArchive, isSafeModeOn, getSafeSettings, getItemMetadata } from '../services/archiveApi.js?v=20261224b';
+import { adultCardState } from '../services/adultContent.js?v=20261224b';
+import { t } from '../i18n.js?v=20261224b';
+import { mountDailyCard } from '../components/dailyCard.js?v=20261224b';
+import { libraryStore } from '../store/libraryStore.js?v=20261224b';
+import { escapeHtml, icon, mediaTypeMeta } from '../utils/format.js?v=20261224b';
+import { updatePageSeo } from '../utils/seo.js?v=20261224b';
 import {
   renderMediaCard,
   renderSkeletonCards,
   bindImageFallbacks,
   getItemRoute
-} from '../components/ui.js?v=20261224a';
-import { taxonomySlug } from '../services/slug.js?v=20261224a';
+} from '../components/ui.js?v=20261224b';
+import { taxonomySlug } from '../services/slug.js?v=20261224b';
 
 const SUBJECT_COLLECTIONS = [
   { titleKey: 'subjectSciFi', subKey: 'subjectSciFiSub', kind: 'tag', value: 'science fiction', type: 'texts' },

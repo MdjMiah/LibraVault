@@ -28,13 +28,13 @@
  *   (reviews are not needed for SEO); functions/ bot rendering
  *   never calls Firebase or this code at all.
  */
-import { escapeHtml, getInitials } from '../utils/format.js?v=20261224a';
-import { authStore } from '../store/authStore.js?v=20261224a';
-import { showToast } from './ui.js?v=20261224a';
+import { escapeHtml, getInitials } from '../utils/format.js?v=20261224b';
+import { authStore } from '../store/authStore.js?v=20261224b';
+import { showToast } from './ui.js?v=20261224b';
 import {
   listReviews, addReview, deleteLocalReview,
   REVIEW_MAX_BODY, REVIEW_MAX_TITLE, REVIEW_MAX_NAME
-} from '../services/reviewService.js?v=20261224a';
+} from '../services/reviewService.js?v=20261224b';
 
 export const REVIEW_FIRST_PAGE = 10;
 export const REVIEW_PAGE_SIZE = 10;

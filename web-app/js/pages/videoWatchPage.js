@@ -7,15 +7,15 @@
  * - Conditional Multi-Episode Playlist (NEVER shown for same-video quality variants!)
  * - 4-Tier Up Next Discovery + 5-Second Auto-Play Next Countdown
  */
-import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261224a';
+import { getItemMetadata, getRelatedItems, getArchiveDetailsUrl } from '../services/archiveApi.js?v=20261224b';
 import {
   getVideoQualityLabel,
   getShortQualityTag,
   getCleanFormatLabel,
   isBrowserPlayableVideo
-} from '../utils/fileGrouper.js?v=20261224a';
-import { libraryStore } from '../store/libraryStore.js?v=20261224a';
-import { audioEngine } from '../components/audioEngine.js?v=20261224a';
+} from '../utils/fileGrouper.js?v=20261224b';
+import { libraryStore } from '../store/libraryStore.js?v=20261224b';
+import { audioEngine } from '../components/audioEngine.js?v=20261224b';
 import {
   escapeHtml,
   formatTimecode,
@@ -25,13 +25,13 @@ import {
   deterministicFollowerCount,
   icon,
   cleanSubjectTags
-} from '../utils/format.js?v=20261224a';
-import { updatePageSeo, reviewJsonLd, isoDurationFromSeconds, siteOrigin } from '../utils/seo.js?v=20261224a';
-import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261224a';
-import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261224a';
-import { watchSkeletonHtml } from './itemSkeleton.js?v=20261224a';
-import { trackEvent } from '../services/analytics.js?v=20261224a';
-import { taxonomySlug } from '../services/slug.js?v=20261224a';
+} from '../utils/format.js?v=20261224b';
+import { updatePageSeo, reviewJsonLd, isoDurationFromSeconds, siteOrigin } from '../utils/seo.js?v=20261224b';
+import { openCitationModal, shareItem, showToast } from '../components/ui.js?v=20261224b';
+import { bindDescriptionTranslate } from '../components/descriptionTranslate.js?v=20261224b';
+import { watchSkeletonHtml } from './itemSkeleton.js?v=20261224b';
+import { trackEvent } from '../services/analytics.js?v=20261224b';
+import { taxonomySlug } from '../services/slug.js?v=20261224b';
 
 const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const ASPECTS = [
